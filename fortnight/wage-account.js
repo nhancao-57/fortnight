@@ -1,15 +1,35 @@
 'use strict';
 
-const cloud = globalThis.supabase?.createClient(
-  'https://hpmwothzhqgdevtrdviy.supabase.co',
-  'sb_publishable_TeHFWVzh52J7MMaMI-SW5w_gKeJqlu3',
-  { auth: { detectSessionInUrl: false } }
-);
+const cloudOrigin = 'https://hpmwothzhqgdevtrdviy.supabase.co';
+const cloudPublishableKey = 'sb_publishable_TeHFWVzh52J7MMaMI-SW5w_gKeJqlu3';
+const cloudTableName = 'fortnight_state';
+const cloud = globalThis.supabase?.createClient(cloudOrigin, cloudPublishableKey, {
+  auth: { detectSessionInUrl: false },
+  global: { fetch: fetchCloudRequest }
+});
 const revisionPath = 'data->>_syncRevision';
 let trackerAccount;
 
+async function fetchCloudRequest(input, init) {
+  const response = await fetch(input, init);
+  if ((response.status !== 400 && response.status !== 401) ||
+      (typeof input !== 'string' && !(input instanceof URL)) ||
+      !cloudPublishableKey.startsWith('sb_publishable_')) return response;
+
+  const url = new URL(input);
+  if (url.origin !== cloudOrigin || url.pathname !== `/rest/v1/${cloudTableName}` ||
+      url.searchParams.has('apikey')) return response;
+  const error = await response.clone().json().catch(() => null);
+  if (error?.message !== 'No API key found in request') return response;
+
+  // The gateway rejected the request before it could reach the table.
+  // Retry with only the public project key in the URL and keep the session token in the header.
+  url.searchParams.set('apikey', cloudPublishableKey);
+  return fetch(url, { ...init, redirect: 'error' });
+}
+
 function cloudTable() {
-  return cloud.from('fortnight_state');
+  return cloud.from(cloudTableName);
 }
 
 function cloudRequestError(error, status) {
