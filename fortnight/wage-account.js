@@ -1,0 +1,295 @@
+'use strict';
+
+const cloud = globalThis.supabase?.createClient(
+  'https://hpmwothzhqgdevtrdviy.supabase.co',
+  'sb_publishable_TeHFWVzh52J7MMaMI-SW5w_gKeJqlu3',
+  { auth: { detectSessionInUrl: false } }
+);
+const revisionPath = 'data->>_syncRevision';
+let trackerAccount;
+
+function emptyTrackerData() {
+  return { settings: defaults(), shifts: [], rateOverrides: {} };
+}
+
+function cloudTable() {
+  return cloud.from('fortnight_state');
+}
+
+async function readCloud(account) {
+  const { data: row, error } = await cloudTable()
+    .select('data')
+    .eq('user_id', account.id)
+    .maybeSingle();
+  if (error) throw error;
+  return row;
+}
+
+function rowRevision(row) {
+  // An existing row without a revision can be loaded and upgraded on its next save.
+  return row ? row.data._syncRevision ?? null : undefined;
+}
+
+function readLegacyData() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? validate(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+function readDraft(account) {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(account.draftKey));
+    return draft && { ...draft, data: validate(draft.data) };
+  } catch {
+    return null;
+  }
+}
+
+function storeDraft(account) {
+  try {
+    if (!account.pending) {
+      sessionStorage.removeItem(account.draftKey);
+      return;
+    }
+    sessionStorage.setItem(account.draftKey, JSON.stringify({
+      ...account.pending,
+      baseRevision: account.revision,
+      attemptedRevision: account.attempt?.revision
+    }));
+  } catch {
+    // Saving still works when tab storage is unavailable. Keep the draft in memory.
+  }
+}
+
+function showSaveStatus(account, message) {
+  $('saveState').textContent = message;
+  $('saveState').classList.toggle('warn', account.failed || account.conflict);
+  $('retrySave').hidden = !account.failed || account.conflict || account.saving;
+  $('loadCloud').hidden = !account.conflict;
+}
+
+function persist() {
+  const account = trackerAccount;
+  if (!account?.ready) return;
+  account.pending = {
+    data: structuredClone(data),
+    revision: Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, '0')).join('')
+  };
+  storeDraft(account);
+  void savePending(account);
+}
+
+async function writeCloud(account, draft) {
+  const payload = { ...draft.data, _syncRevision: draft.revision };
+  if (account.revision === undefined) {
+    const { error } = await cloudTable().insert({ user_id: account.id, data: payload });
+    if (!error) return true;
+    if (error.code !== '23505') throw error;
+  } else {
+    let query = cloudTable().update({ data: payload }).eq('user_id', account.id);
+    query = account.revision === null
+      ? query.is(revisionPath, null)
+      : query.eq(revisionPath, account.revision);
+    const { data: row, error } = await query.select('user_id').maybeSingle();
+    if (error) throw error;
+    if (row) return true;
+  }
+  // A retry can arrive after the previous request reached the server but lost its response.
+  return rowRevision(await readCloud(account)) === draft.revision;
+}
+
+async function savePending(account) {
+  if (!account?.pending || account.saving || account.conflict || account !== trackerAccount) return;
+  account.saving = true;
+  account.failed = false;
+  $('signOut').disabled = true;
+  showSaveStatus(account, 'Saving to Supabase…');
+  try {
+    while (account.pending && account === trackerAccount) {
+      account.attempt ??= account.pending;
+      const attempt = account.attempt;
+      storeDraft(account);
+      const saved = await writeCloud(account, attempt);
+      if (account !== trackerAccount) return;
+      if (!saved) {
+        account.conflict = true;
+        break;
+      }
+      account.revision = attempt.revision;
+      account.attempt = null;
+      if (account.pending === attempt) account.pending = null;
+      storeDraft(account);
+    }
+  } catch {
+    account.failed = true;
+  } finally {
+    account.saving = false;
+    if (account === trackerAccount) {
+      $('signOut').disabled = false;
+      const message = account.conflict ? 'Cloud copy changed. Export your edits before loading it.'
+        : account.failed ? 'Cloud save failed. Your edits are still in this tab.'
+        : 'Saved to Supabase';
+      showSaveStatus(account, message);
+    }
+  }
+}
+
+async function loadAccount(account) {
+  $('accountStatus').textContent = 'Loading your tracker…';
+  $('accountError').textContent = '';
+  $('retryLoad').hidden = true;
+  try {
+    const row = await readCloud(account);
+    if (account !== trackerAccount) return;
+    const cloudData = row ? validate(row.data) : null;
+    const draft = readDraft(account);
+    account.revision = rowRevision(row);
+    account.ready = true;
+
+    if (draft && draft.revision !== account.revision) {
+      account.pending = { data: draft.data, revision: draft.revision };
+      const priorAttemptSaved = draft.attemptedRevision !== undefined
+        && draft.attemptedRevision === account.revision;
+      account.conflict = draft.baseRevision !== account.revision && !priorAttemptSaved;
+      data = draft.data;
+    } else if (cloudData) {
+      data = cloudData;
+      storeDraft(account);
+    } else {
+      const legacy = readLegacyData();
+      const importLegacy = legacy && confirm(
+        'Copy the tracker data saved in this browser to your account? Choose Cancel to start with an empty tracker.'
+      );
+      data = importLegacy ? legacy : emptyTrackerData();
+    }
+
+    showPeriod(today());
+    $('accountScreen').hidden = true;
+    $('tracker').hidden = false;
+    if (account.conflict) {
+      showSaveStatus(account, 'Cloud copy changed. Export your edits before loading it.');
+    } else if (account.pending) {
+      void savePending(account);
+    } else if (!row) {
+      persist();
+    } else {
+      showSaveStatus(account, 'Saved to Supabase');
+    }
+  } catch (error) {
+    if (account !== trackerAccount) return;
+    account.ready = false;
+    $('accountStatus').textContent = '';
+    $('accountError').textContent = error.code === 'PGRST205' || error.code === '42P01'
+      ? 'Fortnight could not find its table in Supabase. Check the database setup and retry.'
+      : 'Could not load your tracker. Check your connection and retry.';
+    $('retryLoad').hidden = false;
+  }
+}
+
+function applySession(session) {
+  const id = session?.user.id;
+  if (trackerAccount !== undefined && trackerAccount?.id === id) return;
+  trackerAccount = id ? { id, draftKey: `${KEY}:draft:${id}` } : null;
+
+  $('tracker').hidden = true;
+  $('tracker').inert = false;
+  $('accountScreen').hidden = false;
+  $('loginForm').hidden = Boolean(id);
+  $('exitAccount').hidden = !id;
+  $('signOut').disabled = false;
+  $('retryLoad').hidden = true;
+  $('accountError').textContent = '';
+  $('accountStatus').textContent = '';
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  data = emptyTrackerData();
+  activeShift = null;
+  activeDate = null;
+  showPeriod(today());
+  if (trackerAccount) void loadAccount(trackerAccount);
+}
+
+async function signOut() {
+  const account = trackerAccount;
+  if (account?.saving) return;
+  if (account?.pending && !confirm('Some edits are awaiting a cloud save. Sign out anyway?')) return;
+  const button = account?.ready ? $('signOut') : $('exitAccount');
+  button.disabled = true;
+  try {
+    const { error } = await cloud.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+    applySession(null);
+  } catch {
+    if (account?.ready) toast('Could not sign out. Please try again.');
+    else $('accountError').textContent = 'Could not sign out. Please try again.';
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$('loginForm').onsubmit = async (event) => {
+  event.preventDefault();
+  $('accountError').textContent = '';
+  $('loginButton').disabled = true;
+  try {
+    const { data: auth, error } = await cloud.auth.signInWithPassword({
+      email: $('loginEmail').value.trim(),
+      password: $('loginPassword').value
+    });
+    if (error) throw error;
+    applySession(auth.session);
+  } catch (error) {
+    $('accountError').textContent = error.code === 'invalid_credentials'
+      ? 'Check your email and password.'
+      : 'Could not sign in. Check your connection and try again.';
+  } finally {
+    $('loginPassword').value = '';
+    $('loginButton').disabled = false;
+  }
+};
+
+$('loadCloud').onclick = async () => {
+  const account = trackerAccount;
+  if (!confirm('Replace the edits in this tab with the cloud copy?')) return;
+  $('tracker').inert = true;
+  try {
+    const row = await readCloud(account);
+    if (account !== trackerAccount) return;
+    data = row ? validate(row.data) : emptyTrackerData();
+    account.revision = rowRevision(row);
+    account.pending = null;
+    account.attempt = null;
+    account.conflict = false;
+    storeDraft(account);
+    showPeriod(today());
+    showSaveStatus(account, row ? 'Saved to Supabase' : 'No cloud save yet');
+  } catch {
+    toast('Could not load the cloud copy. Your edits are still in this tab.');
+  } finally {
+    if (account === trackerAccount) $('tracker').inert = false;
+  }
+};
+
+$('retryLoad').onclick = () => void loadAccount(trackerAccount);
+$('retrySave').onclick = () => void savePending(trackerAccount);
+$('signOut').onclick = signOut;
+$('exitAccount').onclick = signOut;
+window.addEventListener('online', () => void savePending(trackerAccount));
+window.addEventListener('beforeunload', (event) => {
+  if (!trackerAccount?.pending) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
+
+if (cloud) {
+  cloud.auth.onAuthStateChange((event, session) => {
+    if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT'].includes(event)) {
+      setTimeout(() => applySession(session), 0);
+    }
+  });
+} else {
+  $('accountStatus').textContent = '';
+  $('accountError').textContent = 'Could not load Supabase. Check your connection and reload.';
+}
