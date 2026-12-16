@@ -131,6 +131,11 @@
 
       <section class="metrics" aria-label="Pay summary" aria-live="polite">
         <div class="metric hero">
+          <div class="metric-label">Estimated take-home pay</div>
+          <div class="amount" id="takeHome">—</div>
+          <div class="small muted" id="withholdingSummary"></div>
+        </div>
+        <div class="metric">
           <div class="metric-label">Estimated gross wage</div>
           <div class="amount" id="gross">$0.00</div>
           <div class="small muted">Before tax</div>
@@ -168,6 +173,10 @@
             </tfoot>
           </table>
           <p class="note" id="totalPackage"></p>
+          <p class="note">
+            Take-home pay uses the period end as the payday and includes the first aid allowance.
+            It excludes study loan withholding, tax offsets, family Medicare adjustments and other payslip deductions.
+          </p>
         </section>
         <section class="compliance-card" aria-labelledby="complianceTitle">
           <header class="compliance-top">
@@ -249,8 +258,26 @@
           >
           <p class="note">
             Default rates apply across all periods and assume casual loading is included. Estimates exclude
-            separate public holiday, overtime, tax and award adjustments.
+            separate public holiday, overtime and award adjustments.
           </p>
+          <hr class="section-rule" />
+          <h3>Take-home pay</h3>
+          <div class="field">
+            <label for="withholdingScale">PAYG withholding scale</label>
+            <select id="withholdingScale" aria-describedby="withholdingHelp">
+              <option value="2">Resident · Claim tax-free threshold</option>
+              <option value="1">Resident · No tax-free threshold</option>
+              <option value="3">Foreign resident for tax purposes</option>
+              <option value="5">Resident · Full Medicare levy exemption</option>
+              <option value="6">Resident · Half Medicare levy exemption</option>
+              <option value="residentNoTfn">Resident · No TFN provided</option>
+              <option value="foreignNoTfn">Foreign resident · No TFN provided</option>
+            </select>
+            <span id="withholdingHelp" class="small muted">
+              Choose the scale that matches your payroll declaration. This applies to all periods.
+              ATO Schedule 1 estimates cover 1 July 2024 to 30 June 2027.
+            </span>
+          </div>
           <hr class="section-rule" />
           <h3>Payroll calendar</h3>
           <div class="field">
@@ -413,6 +440,7 @@
     <div id="toast" class="toast" role="status" hidden></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="wage-tax.js"></script>
     <script src="wage-main.js"></script>
     <script src="wage-account.js"></script>
   </body>

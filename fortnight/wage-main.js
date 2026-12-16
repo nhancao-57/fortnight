@@ -45,6 +45,7 @@ const defaults = () => ({
   superRate: 12,
   allowance: 33.58,
   includeAllowance: true,
+  withholdingScale: defaultWithholdingScale,
   anchor: monday(today()),
   compliance: true
 });
@@ -97,6 +98,8 @@ function validate(obj) {
       throw Error('Invalid setting: ' + k);
   for (const k of ['includeAllowance', 'compliance'])
     if (typeof s[k] !== 'boolean') throw Error('Invalid setting: ' + k);
+  const { withholdingScale = defaultWithholdingScale } = s;
+  if (!isWithholdingScale(withholdingScale)) throw Error('Invalid PAYG withholding scale.');
   if (!isDate(s.anchor)) throw Error('Invalid payroll anchor.');
   const { rateOverrides = {} } = obj;
   if (!rateOverrides || typeof rateOverrides !== 'object' || Array.isArray(rateOverrides))
@@ -136,7 +139,7 @@ function validate(obj) {
     totals.set(x.date, t);
   }
   return {
-    settings: { ...s },
+    settings: { ...s, withholdingScale },
     rateOverrides: { ...rateOverrides },
     shifts: obj.shifts.map((x) => ({
       id: x.id,
@@ -206,6 +209,7 @@ function calculate(periodStart) {
   });
   const wages = sum([...Object.values(groups), ...exceptions], (group) => group.amount);
   const gross = round(wages + data.settings.allowance);
+  const withholding = fortnightlyWithholding(gross, periodEnd, data.settings.withholdingScale);
   const superAllowance = data.settings.includeAllowance ? data.settings.allowance : 0;
   const superGross = round(((wages + superAllowance) * data.settings.superRate) / 100);
 
@@ -217,6 +221,8 @@ function calculate(periodStart) {
     exceptions,
     wages,
     gross,
+    withholding,
+    takeHome: withholding === null ? null : round(gross - withholding),
     superGross,
     hours: sum(paid, (x) => x.hours),
     visa: sum(shifts, (x) => x.visa)
@@ -244,6 +250,10 @@ function render() {
   $('periodTitle').textContent = range(start, pay.periodEnd);
   $('periodLabel').textContent = start === periodFor(today()) ? 'Current pay period' : 'Pay period';
   $('gross').textContent = money(pay.gross);
+  $('takeHome').textContent = pay.takeHome === null ? '—' : money(pay.takeHome);
+  $('withholdingSummary').textContent = pay.withholding === null
+    ? 'PAYG rates unavailable for this period'
+    : `${money(pay.withholding)} estimated PAYG withheld`;
   $('super').textContent = money(pay.superGross);
   $('superSub').textContent = `${settings.superRate}% of eligible earnings`;
   $('hours').textContent = hrs(pay.hours);
@@ -425,7 +435,7 @@ function renderBreakdown(pay) {
 let settingsPageScroll = 0;
 function openSettings() {
   const s = data.settings;
-  for (const k of ['weekday', 'saturday', 'sunday', 'superRate', 'allowance', 'anchor'])
+  for (const k of ['weekday', 'saturday', 'sunday', 'superRate', 'allowance', 'anchor', 'withholdingScale'])
     $(k).value = s[k];
   for (const k of ['includeAllowance', 'compliance']) $(k).checked = s[k];
   $('settingsError').textContent = '';
@@ -444,6 +454,7 @@ $('settingsForm').onsubmit = (e) => {
   for (const k of ['weekday', 'saturday', 'sunday', 'superRate', 'allowance'])
     s[k] = Number($(k).value);
   s.anchor = $('anchor').value;
+  s.withholdingScale = $('withholdingScale').value;
   for (const k of ['includeAllowance', 'compliance']) s[k] = $(k).checked;
   try {
     data = validate({ ...data, settings: s });
