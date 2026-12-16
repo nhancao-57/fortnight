@@ -43,7 +43,7 @@ const hrs = (n) => round(n).toLocaleString('en-AU', { maximumFractionDigits: 2 }
 // Tracker state and backup validation
 function emptyTrackerData() {
   return {
-    settings: { anchor: monday(today()), compliance: true },
+    settings: { anchor: monday(today()), compliance: true, courseBreaks: [] },
     jobs: [{
       id: originalJobId,
       name: originalJobName,
@@ -127,9 +127,12 @@ function validateJob(job) {
 function validate(obj) {
   if (!obj || typeof obj !== 'object' || !obj.settings || !Array.isArray(obj.shifts))
     throw Error('Invalid tracker backup.');
-  const { anchor, compliance } = obj.settings;
+  const { anchor, compliance, courseBreaks = [] } = obj.settings;
   if (!isDate(anchor)) throw Error('Invalid payroll anchor.');
   if (typeof compliance !== 'boolean') throw Error('Invalid compliance setting.');
+  if (!Array.isArray(courseBreaks) || courseBreaks.some((entry) =>
+    !isDate(entry?.start) || !isDate(entry?.end) || entry.start > entry.end
+  )) throw Error('Enter valid course break dates with the last day on or after the first day.');
   const legacy = obj.jobs === undefined;
   const profiles = legacy
     ? [{ ...obj.settings, id: originalJobId, name: originalJobName, rateOverrides: obj.rateOverrides }]
@@ -181,7 +184,12 @@ function validate(obj) {
     totals.set(x.date, t);
   }
   return {
-    settings: { anchor, compliance },
+    settings: {
+      anchor,
+      compliance,
+      courseBreaks: courseBreaks.map(({ start, end }) => ({ start, end }))
+        .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end))
+    },
     jobs,
     dismissedRosterDrafts: [...new Set(dismissedRosterDrafts)],
     shifts: shifts.map((x) => ({
@@ -290,9 +298,19 @@ function calculateJob(job, paid, periodEnd) {
 }
 function visaWindows(a, b) {
   const windows = [];
+  const { courseBreaks } = data.settings;
   for (let d = add(monday(a), -7); d <= b; d = add(d, 7)) {
     const end = add(d, 13);
-    if (end >= a) windows.push({ start: d, end, hours: sum(inRange(d, end), (x) => x.visa) });
+    if (end < a) continue;
+    const breakDates = new Set();
+    for (let date = d; date <= end; date = add(date, 1)) {
+      if (courseBreaks.some((entry) => entry.start <= date && date <= entry.end)) breakDates.add(date);
+    }
+    const shifts = inRange(d, end);
+    const hours = sum(shifts, (shift) => shift.visa);
+    const breakHours = sum(shifts.filter((shift) => breakDates.has(shift.date)), (shift) => shift.visa);
+    const session = breakDates.size === 0 ? 'in-session' : breakDates.size === 14 ? 'break' : 'mixed';
+    windows.push({ start: d, end, hours, breakHours, session });
   }
   return windows;
 }
@@ -334,32 +352,47 @@ function renderCompliance(periodEnd) {
     st.textContent = 'Paused';
     return;
   }
-  const w = visaWindows(start, periodEnd),
-    worst = w.reduce((a, b) => (b.hours > a.hours ? b : a)),
-    risk = worst.hours > 48;
-  st.className = 'status' + (risk ? ' risk' : '');
-  st.textContent = risk ? 'Over limit' : 'Within limit';
-  $('barFill').style.width = Math.min((worst.hours / 48) * 100, 100) + '%';
-  $('barFill').className = risk ? 'risk' : worst.hours >= 42 ? 'near' : '';
-  $('bar').setAttribute('aria-valuenow', Math.min(worst.hours, 48));
-  $('bar').setAttribute('aria-valuetext', `${hrs(worst.hours)} recorded out of 48 hours`);
-  $('complianceHours').textContent = hrs(worst.hours);
-  $('remaining').textContent = risk
-    ? `${hrs(worst.hours - 48)} over limit`
-    : `${hrs(48 - worst.hours)} remaining`;
-  $('remaining').classList.toggle('risk-text', risk);
-  $('complianceNote').textContent = `Busiest fortnight · ${range(worst.start, worst.end)}`;
+  const windows = visaWindows(start, periodEnd);
+  const checked = windows.filter((fortnight) => fortnight.session === 'in-session');
+  const worst = checked.reduce(
+    (busiest, fortnight) => !busiest || fortnight.hours > busiest.hours ? fortnight : busiest,
+    null
+  );
+  const review = windows.some((fortnight) => fortnight.session === 'mixed');
+  const risk = worst?.hours > 48;
+  st.className = 'status' + (risk ? ' risk' : review || !worst ? ' off' : '');
+  st.textContent = risk ? 'Over limit' : review ? 'Review' : worst ? 'Within limit' : 'Scheduled break';
+
+  const breakNote = $('complianceBreakNote');
+  breakNote.hidden = !review && Boolean(worst);
+  breakNote.textContent = review
+    ? 'Check the overlapping fortnights for hours on course break and in-session dates. Hours are grouped by shift start date.'
+    : 'All overlapping fortnights fall within scheduled course breaks.';
+  $('complianceMeter').hidden = !worst;
+  if (worst) {
+    $('barFill').style.width = Math.min((worst.hours / 48) * 100, 100) + '%';
+    $('barFill').className = risk ? 'risk' : worst.hours >= 42 ? 'near' : '';
+    $('bar').setAttribute('aria-valuenow', Math.min(worst.hours, 48));
+    $('bar').setAttribute('aria-valuetext', `${hrs(worst.hours)} recorded out of 48 hours`);
+    $('complianceHours').textContent = hrs(worst.hours);
+    $('remaining').textContent = risk
+      ? `${hrs(worst.hours - 48)} over limit`
+      : `${hrs(48 - worst.hours)} remaining`;
+    $('remaining').classList.toggle('risk-text', risk);
+    $('complianceNote').textContent = `Busiest in-session fortnight · ${range(worst.start, worst.end)}`;
+  }
   const el = $('windows');
   el.replaceChildren();
-  for (const x of w) {
+  for (const { start, end, hours, breakHours, session } of windows) {
+    const overLimit = session === 'in-session' && hours > 48;
+    let label = hrs(hours);
+    if (session === 'break') label += ' · Scheduled break';
+    if (session === 'mixed') label = `${hrs(hours - breakHours)} in session · ${hrs(breakHours)} on break · Review`;
+    if (overLimit) label += ' · over limit';
     const row = node('li', 'window-row');
     row.append(
-      node('span', '', range(x.start, x.end)),
-      node(
-        'span',
-        x.hours > 48 ? 'risk-text' : '',
-        hrs(x.hours) + (x.hours > 48 ? ' · over limit' : '')
-      )
+      node('span', '', range(start, end)),
+      node('span', overLimit ? 'risk-text' : '', label)
     );
     el.append(row);
   }
@@ -504,7 +537,7 @@ function renderBreakdown(pay) {
     for (const { date, hours, amount } of exceptions) {
       addRow([`Exception rate (${fmt(date, { day: 'numeric', month: 'short' })})`, hrs(hours), money(amount)]);
     }
-    if (!showJobs || job.allowance) addRow(['First aid allowance', '—', money(job.allowance)]);
+    if (!showJobs || job.allowance) addRow(['Allowance', '—', money(job.allowance)]);
   }
   addRow(['Gross wage', hrs(pay.hours), money(pay.gross)]);
   $('breakdownSuper').textContent = money(pay.superGross);
@@ -514,10 +547,31 @@ function renderBreakdown(pay) {
 
 // Settings dialog
 let settingsPageScroll = 0;
+function appendCourseBreakRow({ start = '', end = '' } = {}) {
+  const row = $('courseBreakTemplate').content.firstElementChild.cloneNode(true);
+  const first = row.querySelector('[name="courseBreakStart"]');
+  const last = row.querySelector('[name="courseBreakEnd"]');
+  first.value = start;
+  last.value = end;
+  const earliest = last.min;
+  const updateEndMin = () => { last.min = first.value || earliest; };
+  first.addEventListener('input', updateEndMin);
+  updateEndMin();
+  row.querySelector('button').onclick = () => {
+    row.remove();
+    $('addCourseBreak').focus();
+  };
+  $('courseBreakList').append(row);
+  return first;
+}
+$('addCourseBreak').onclick = () => appendCourseBreakRow().focus();
+
 function openSettings() {
   const s = data.settings;
   $('anchor').value = s.anchor;
   $('compliance').checked = s.compliance;
+  $('courseBreakList').replaceChildren();
+  for (const entry of s.courseBreaks) appendCourseBreakRow(entry);
   renderJobs();
   $('settingsError').textContent = '';
   settingsPageScroll = window.scrollY;
@@ -531,7 +585,11 @@ $('settingsDialog').addEventListener('close', () => {
 });
 $('settingsForm').onsubmit = (e) => {
   e.preventDefault();
-  const settings = { anchor: $('anchor').value, compliance: $('compliance').checked };
+  const courseBreaks = Array.from($('courseBreakList').children, (row) => ({
+    start: row.querySelector('[name="courseBreakStart"]').value,
+    end: row.querySelector('[name="courseBreakEnd"]').value
+  }));
+  const settings = { anchor: $('anchor').value, compliance: $('compliance').checked, courseBreaks };
   try {
     data = validate({ ...data, settings });
     const updatedStart = periodFor(start);

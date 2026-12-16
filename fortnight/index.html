@@ -186,7 +186,7 @@
             <span id="status" class="status" role="status"></span>
           </header>
           <div id="complianceActive">
-            <div class="compliance-meter">
+            <div id="complianceMeter" class="compliance-meter">
               <div class="compliance-info">
                 <div class="compliance-total">
                   <strong id="complianceHours"></strong> <span>/ 48 h</span>
@@ -196,7 +196,7 @@
               <div
                 class="bar"
                 role="progressbar"
-                aria-label="Hours in the busiest visa fortnight"
+                aria-label="Hours in the busiest in-session fortnight"
                 aria-valuemin="0"
                 aria-valuemax="48"
                 id="bar"
@@ -205,6 +205,7 @@
               </div>
               <p id="complianceNote"></p>
             </div>
+            <p id="complianceBreakNote" class="note" hidden></p>
             <details class="visa-windows">
               <summary>Overlapping visa fortnights</summary>
               <ul id="windows"></ul>
@@ -260,13 +261,32 @@
           <label class="check"
             ><input id="compliance" type="checkbox" /><span
               ><strong>Enable 48-hour compliance check</strong><br /><span class="small muted"
-                >Applies to all periods. Pause only when eligible for unrestricted hours.</span
+                >Leave enabled to apply your scheduled course break dates.</span
               ></span
             ></label
           >
           <div class="callout">
             Visa fortnights start every Monday. Log hours from every job.
           </div>
+          <section class="course-breaks" aria-labelledby="courseBreaksTitle">
+            <h4 id="courseBreaksTitle">Scheduled course breaks</h4>
+            <p class="note">Use the first and last day of each official break from your education provider.</p>
+            <div id="courseBreakList"></div>
+            <button id="addCourseBreak" type="button">+ Add break</button>
+            <template id="courseBreakTemplate">
+              <div class="course-break-row" role="group" aria-label="Course break">
+                <label class="field">
+                  <span>First day</span>
+                  <input name="courseBreakStart" type="date" min="1900-01-01" max="2099-12-31" required />
+                </label>
+                <label class="field">
+                  <span>Last day</span>
+                  <input name="courseBreakEnd" type="date" min="1900-01-01" max="2099-12-31" required />
+                </label>
+                <button type="button">Remove break</button>
+              </div>
+            </template>
+          </section>
           <hr class="section-rule" />
           <h3>Data & backup</h3>
           <div class="actions">
@@ -317,14 +337,14 @@
               ><input id="superRate" type="number" min="0" max="100" step="0.01" required />
             </div>
             <div class="field">
-              <label for="allowance">First aid allowance / fortnight ($)</label
+              <label for="allowance">Allowance per fortnight ($)</label
               ><input id="allowance" type="number" min="0" max="10000" step="0.01" required />
             </div>
           </div>
           <p id="allowanceHelp" class="note"></p>
           <label class="check"
             ><input id="includeAllowance" type="checkbox" /><strong
-              >Include first aid allowance in super</strong
+              >Include allowance in super</strong
             ></label
           >
           <p class="note">
