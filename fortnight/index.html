@@ -71,6 +71,7 @@
           </summary>
           <div class="app-menu-panel">
             <button id="settingsBtn" type="button" aria-haspopup="dialog">Settings</button>
+            <button id="humanforceButton" type="button" aria-haspopup="dialog">Humanforce calendar</button>
             <button id="signOut" type="button">Sign out</button>
             <div class="app-menu-footer">
               <span id="saveState" class="saved" role="status"></span>
@@ -118,6 +119,7 @@
             + Add today
           </button>
         </div>
+        <p id="rosterStatus" class="small muted" role="status" hidden></p>
         <div class="week-picker" role="group" aria-label="Calendar week">
           <button type="button" id="week1Btn" aria-pressed="true" aria-controls="calendarWeek1">
             Week 1 <span id="week1Dates"></span>
@@ -319,6 +321,28 @@
       </form>
     </dialog>
 
+    <dialog id="humanforceDialog" aria-labelledby="humanforceTitle">
+      <form id="humanforceForm">
+        <div class="modal-head">
+          <h2 id="humanforceTitle">Humanforce calendar</h2>
+          <button type="button" class="icon" data-close="humanforceDialog" aria-label="Close Humanforce calendar">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="field">
+            <label for="rosterLink">Calendar subscription link</label>
+            <input id="rosterLink" type="password" required autocomplete="off" spellcheck="false" aria-describedby="rosterHelp" />
+            <span id="rosterHelp" class="small muted">Copy the link from Humanforce Work → Profile → Calendar settings. The connection is saved in this browser for your Fortnight account.</span>
+          </div>
+          <p id="rosterMessage" class="small muted" role="status"></p>
+        </div>
+        <div class="modal-footer">
+          <button id="disconnectRoster" type="button" hidden>Disconnect</button>
+          <button id="refreshRoster" type="button" hidden>Refresh</button>
+          <button id="connectRoster" type="submit" class="primary">Connect</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="shiftDialog" aria-labelledby="shiftTitle">
       <form id="shiftForm">
         <div class="modal-head">
@@ -329,6 +353,7 @@
         </div>
         <div class="modal-body">
           <p id="shiftDate" class="muted"></p>
+          <p id="rosterShiftNote" class="note" hidden></p>
           <div class="field">
             <label for="shiftType">Job</label
             ><select id="shiftType">
@@ -406,13 +431,17 @@
             />
             <span class="small muted" id="exceptionRateHelp">Applies to all paid shifts on this date.</span>
           </div>
+          <label id="logRosterShiftField" class="check" for="logRosterShift" hidden>
+            <input id="logRosterShift" type="checkbox" />
+            <span>Log as worked</span>
+          </label>
           <div class="callout" id="shiftEstimate"></div>
           <p class="error" id="shiftError" role="alert"></p>
         </div>
         <div class="modal-footer">
           <button type="button" id="deleteShift" class="danger" hidden>Remove shift</button
           ><button type="button" data-close="shiftDialog">Cancel</button
-          ><button type="submit" class="primary">Save shift</button>
+          ><button id="saveShift" type="submit" class="primary">Save shift</button>
         </div>
       </form>
     </dialog>
@@ -442,6 +471,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="wage-tax.js"></script>
     <script src="wage-main.js"></script>
+    <script src="wage-roster.js"></script>
     <script src="wage-account.js"></script>
   </body>
 </html>

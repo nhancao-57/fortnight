@@ -835,6 +835,10 @@ h3 {
 .shift.other {
   background: var(--other-shift);
 }
+.shift.roster-shift {
+  border: 1px dashed var(--muted);
+  background: transparent;
+}
 .shift button {
   padding: 2px 3px;
   border: none;

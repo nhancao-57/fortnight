@@ -170,6 +170,7 @@ async function loadAccount(account) {
       data = importLegacy ? legacy : emptyTrackerData();
     }
 
+    initRoster(account);
     showPeriod(today());
     $('accountScreen').hidden = true;
     $('tracker').hidden = false;
@@ -182,6 +183,7 @@ async function loadAccount(account) {
     } else {
       showSaveStatus(account, 'Synced to server');
     }
+    void refreshHumanforce(account);
   } catch (error) {
     if (account !== trackerAccount) return;
     account.ready = false;
@@ -212,6 +214,7 @@ function applySession(session) {
   data = emptyTrackerData();
   activeShift = null;
   activeDate = null;
+  activeRosterDraft = null;
   showPeriod(today());
   if (trackerAccount) void loadAccount(trackerAccount);
 }

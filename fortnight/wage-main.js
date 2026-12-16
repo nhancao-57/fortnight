@@ -54,6 +54,7 @@ let start;
 let selectedWeek = 1;
 let activeShift = null;
 let activeDate = null;
+let activeRosterDraft = null;
 let toastTimer;
 const isDate = (s) =>
   typeof s === 'string' &&
@@ -126,12 +127,17 @@ function validate(obj) {
       !Number.isFinite(x.visa) ||
       x.visa < 0 ||
       x.visa > 24 ||
-      (x.type === 'other' && x.visa !== x.hours)
+      (x.type === 'other' && x.visa !== x.hours) ||
+      (x.scheduled !== undefined && x.scheduled !== true) ||
+      (x.rosterSlot !== undefined &&
+        (typeof x.rosterSlot !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}-\d{2}:\d{2}$/.test(x.rosterSlot))) ||
+      (x.scheduled && !x.rosterSlot)
     )
       throw Error('Invalid shift in backup.');
     if (x.timing !== undefined && (!x.timing || timedHours(x.timing) !== x.hours))
       throw Error('Shift times do not match saved hours in backup.');
     ids.add(x.id);
+    if (x.scheduled) continue;
     const t = totals.get(x.date) || [0, 0];
     t[0] += x.type === 'paid' ? x.hours : 0;
     t[1] += x.visa;
@@ -147,6 +153,8 @@ function validate(obj) {
       type: x.type,
       hours: x.hours,
       visa: x.visa,
+      ...(x.rosterSlot && { rosterSlot: x.rosterSlot }),
+      ...(x.scheduled && { scheduled: true }),
       ...(x.timing && {
         timing: {
           start: x.timing.start,
@@ -178,7 +186,7 @@ function rate(d) {
   return data.rateOverrides[d] ?? data.settings[kind(d)];
 }
 function inRange(a, b) {
-  return data.shifts.filter((x) => x.date >= a && x.date <= b);
+  return data.shifts.filter((x) => !x.scheduled && x.date >= a && x.date <= b);
 }
 function sum(arr, fn) {
   return round(arr.reduce((n, x) => n + fn(x), 0));
@@ -306,12 +314,19 @@ function renderCompliance(periodEnd) {
 function renderCalendar() {
   const host = $('calendar');
   const currentDate = today();
+  const roster = trackerAccount?.roster;
+  const savedIds = new Set(data.shifts.map((x) => x.id));
+  const drafts = roster ? [...roster.shifts.values()].filter((x) => !savedIds.has(x.id)) : [];
+  $('rosterStatus').hidden = !roster?.url;
+  $('rosterStatus').textContent = roster?.message ?? '';
   $('addToday').hidden = currentDate < start || currentDate > add(start, 13);
   host.replaceChildren();
   for (let w = 0; w < 2; w++) {
     const a = add(start, w * 7),
       b = add(a, 6),
-      list = inRange(a, b),
+      saved = data.shifts.filter((x) => x.date >= a && x.date <= b),
+      list = saved.filter((x) => !x.scheduled),
+      visible = [...saved, ...drafts.filter((x) => x.date >= a && x.date <= b)],
       week = node('div', 'calendar-week'),
       header = node('div', 'week-header');
     const dates = `${fmt(a, { day: 'numeric', month: 'short' })} – ${fmt(b, { day: 'numeric', month: 'short' })}`;
@@ -329,7 +344,7 @@ function renderCalendar() {
     for (let i = 0; i < 7; i++) {
       const d = add(a, i),
         k = kind(d),
-        shifts = list.filter((x) => x.date === d),
+        shifts = visible.filter((x) => x.date === d),
         day = node(
           'article',
           'day ' +
@@ -355,20 +370,25 @@ function renderCalendar() {
         const hourlyRate = rate(d);
         for (const x of shifts) {
           const paid = x.type === 'paid';
-          const details = paid
+          const planned = x.draft || x.scheduled;
+          const latest = roster?.shifts.get(x.id);
+          const changed = x.scheduled && latest && latest.rosterSlot !== x.rosterSlot;
+          let details = paid
             ? `${hrs(x.hours)} · ${money(hourlyRate)}/h`
             : `${hrs(x.hours)} visa`;
-          const chip = node('div', paid ? 'shift' : 'shift other');
+          if (planned) details = x.timing ? `${x.timing.start}–${x.timing.end}` : hrs(x.hours);
+          const label = x.draft ? 'Humanforce draft' : x.scheduled ? 'Scheduled shift' : shiftJobs[x.type];
+          const chip = node('div', planned ? 'shift roster-shift' : paid ? 'shift' : 'shift other');
           const edit = node('button', 'edit');
           edit.type = 'button';
-          edit.title = 'Edit shift';
+          edit.title = x.draft ? 'Review draft' : 'Edit shift';
           edit.append(
-            node('span', 'shift-job', shiftJobs[x.type]),
-            node('span', 'shift-details', details)
+            node('span', 'shift-job', label),
+            node('span', 'shift-details', changed ? `${details} · Roster changed` : details)
           );
           edit.setAttribute(
             'aria-label',
-            `Edit ${shiftJobs[x.type]} shift on ${d}, ${details}`
+            `${x.draft ? 'Review' : 'Edit'} ${label} on ${d}, ${details}${changed ? ', roster changed' : ''}`
           );
           edit.onclick = () => openShift(d, x);
           const del = node('button', '', '×');
@@ -376,11 +396,12 @@ function renderCalendar() {
           del.title = 'Remove shift';
           del.setAttribute('aria-label', `Remove shift on ${d}`);
           del.onclick = () => removeShift(x.id);
-          chip.append(edit, del);
+          chip.append(edit);
+          if (!x.draft) chip.append(del);
           wrap.append(chip);
         }
         day.append(wrap);
-        const paid = shifts.filter((x) => x.type === 'paid');
+        const paid = list.filter((x) => x.date === d && x.type === 'paid');
         if (paid.length) {
           const hours = sum(paid, (x) => x.hours);
           day.append(
@@ -473,7 +494,17 @@ $('settingsForm').onsubmit = (e) => {
 function openShift(d, x = null) {
   activeDate = d;
   activeShift = x?.id || null;
-  $('shiftTitle').textContent = x ? 'Edit shift' : 'Add shift';
+  activeRosterDraft = x?.draft ? x : null;
+  const scheduled = Boolean(x?.draft || x?.scheduled);
+  const latest = x?.scheduled && trackerAccount?.roster?.shifts.get(x.id);
+  const rosterChanged = latest && latest.rosterSlot !== x.rosterSlot;
+  $('shiftTitle').textContent = x?.draft ? 'Review Humanforce shift' : x ? 'Edit shift' : 'Add shift';
+  $('logRosterShiftField').hidden = !scheduled;
+  $('logRosterShift').checked = false;
+  $('rosterShiftNote').hidden = !scheduled;
+  $('rosterShiftNote').textContent = rosterChanged
+    ? `Humanforce now shows ${fmt(latest.date, { day: 'numeric', month: 'short' })}, ${latest.timing.start}–${latest.timing.end}. Check your actual times before logging.`
+    : 'Check your actual times and unpaid break before logging this shift as worked.';
   $('shiftDate').textContent = fmt(d, {
     weekday: 'long',
     day: 'numeric',
@@ -490,7 +521,7 @@ function openShift(d, x = null) {
   $('shiftEnd').value = x?.timing?.end ?? '';
   $('shiftBreak').value = x?.timing?.breakMinutes ?? 0;
   $('visaHours').value = x && x.type === 'paid' && x.visa !== x.hours ? x.visa : '';
-  $('deleteShift').hidden = !x;
+  $('deleteShift').hidden = !x || Boolean(x.draft);
   $('shiftError').textContent = '';
   shiftPreview();
   $('shiftDialog').showModal();
@@ -506,16 +537,18 @@ function readShiftTiming() {
 function shiftPreview() {
   const paid = $('shiftType').value === 'paid';
   const useTimes = $('useShiftTimes').checked;
-  const useExceptionRate = paid && $('useExceptionRate').checked;
+  const scheduled = !$('logRosterShiftField').hidden && !$('logRosterShift').checked;
+  const showPayFields = paid && !scheduled;
+  const useExceptionRate = showPayFields && $('useExceptionRate').checked;
   const exceptionRate = $('exceptionRate');
   const hoursLabel = paid ? 'Payable hours' : 'Visa-counted hours';
   $('hoursLabel').textContent = `${hoursLabel} (decimal)`;
-  $('exceptionRateToggle').hidden = !paid;
-  $('useExceptionRate').disabled = !paid;
+  $('exceptionRateToggle').hidden = !showPayFields;
+  $('useExceptionRate').disabled = !showPayFields;
   $('exceptionRateField').hidden = !useExceptionRate;
   exceptionRate.disabled = !useExceptionRate;
-  $('visaOverrideField').hidden = !paid;
-  $('visaHours').disabled = !paid;
+  $('visaOverrideField').hidden = !showPayFields;
+  $('visaHours').disabled = !showPayFields;
   $('manualHoursField').hidden = useTimes;
   $('shiftHours').disabled = useTimes;
   $('shiftTiming').hidden = !useTimes;
@@ -537,7 +570,10 @@ function shiftPreview() {
     }
   }
   $('calculatedHours').textContent = calculated;
-  if (paid) {
+  $('saveShift').textContent = scheduled ? 'Save scheduled shift' : 'Save shift';
+  if (scheduled) {
+    $('shiftEstimate').textContent = 'Scheduled shifts count toward your totals when you log them as worked.';
+  } else if (paid) {
     if (useExceptionRate && !exceptionRate.validity.valid) {
       $('shiftEstimate').textContent = 'Enter an exception rate to see estimated earnings.';
       return;
@@ -553,23 +589,34 @@ function shiftPreview() {
 }
 for (const k of [
   'shiftType', 'shiftHours', 'visaHours', 'useShiftTimes', 'shiftStart', 'shiftEnd', 'shiftBreak',
-  'useExceptionRate', 'exceptionRate'
+  'useExceptionRate', 'exceptionRate', 'logRosterShift'
 ])
   $(k).addEventListener('input', shiftPreview);
 $('shiftForm').onsubmit = (e) => {
   e.preventDefault();
   try {
+    if (activeRosterDraft && trackerAccount.roster?.shifts.get(activeShift)?.rosterSlot !== activeRosterDraft.rosterSlot) {
+      throw Error('The roster changed. Close this draft and review the latest shift.');
+    }
+    const original = data.shifts.find((x) => x.id === activeShift);
+    const rosterSlot = original?.rosterSlot ?? activeRosterDraft?.rosterSlot;
+    const scheduled = !$('logRosterShiftField').hidden && !$('logRosterShift').checked;
     const type = $('shiftType').value;
     const timing = $('useShiftTimes').checked ? readShiftTiming() : null;
     const hours = timing ? timedHours(timing) : Number($('shiftHours').value);
-    const visa = type === 'other' || $('visaHours').value === '' ? hours : Number($('visaHours').value);
+    const visa = scheduled || type === 'other' || $('visaHours').value === '' ? hours : Number($('visaHours').value);
     const id =
       activeShift ||
       globalThis.crypto?.randomUUID?.() ||
       Date.now().toString(36) + Math.random().toString(36);
-    const shift = { id, date: activeDate, type, hours, visa, ...(timing && { timing }) };
+    const shift = {
+      id, date: activeDate, type, hours, visa,
+      ...(timing && { timing }),
+      ...(rosterSlot && { rosterSlot }),
+      ...(scheduled && { scheduled: true })
+    };
     const rateOverrides = { ...data.rateOverrides };
-    if (type === 'paid') {
+    if (type === 'paid' && !scheduled) {
       if ($('useExceptionRate').checked) rateOverrides[activeDate] = $('exceptionRate').valueAsNumber;
       else delete rateOverrides[activeDate];
     }
