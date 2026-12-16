@@ -1200,6 +1200,14 @@ button.job-row-button {
   html {
     touch-action: pan-x pan-y;
   }
+  /* Use the app's pressed colors without the browser's tap overlay. */
+  button,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .visa-windows summary:active {
+    background-color: var(--pale);
+  }
   /* Avoid focus zoom on large tablets outside the compact layout. */
   .field input,
   .field select {
