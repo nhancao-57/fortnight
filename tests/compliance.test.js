@@ -85,3 +85,121 @@ test('mixed fortnights retain the break split and full course breaks skip the li
   assert.equal(app.visaSummary(windows).review, true);
   assert.equal(app.visaSummary(windows).worst, null);
 });
+
+function timed(app, date, start, end, extra = {}, breakMinutes = 0) {
+  const timing = { start, end, breakMinutes };
+  return shift(date + start, date, app.timedHours(timing), { timing, ...extra });
+}
+
+test('checks all overlapping Mondays for every pay anchor across the year boundary', () => {
+  const app = tracker();
+  const date = (offset) => new Date(Date.UTC(2026, 11, 21 + offset)).toISOString().slice(0, 10);
+  for (let i = -14; i < 35; i++) app.data.shifts.push(shift(String(i), date(i), Math.abs(i % 9) + 1));
+  for (let anchor = 0; anchor < 7; anchor++) {
+    const windows = app.visaWindows(date(anchor), date(anchor + 13));
+    const expected = [];
+    for (let i = -14; i <= 21; i += 7) {
+      if (i + 13 < anchor || i > anchor + 13) continue;
+      const hours = app.data.shifts.filter((s) => date(i) <= s.date && s.date <= date(i + 13))
+        .reduce((n, s) => n + s.visa, 0);
+      expected.push([date(i), date(i + 13), hours]);
+    }
+    assert.deepEqual(Array.from(windows, (w) => [w.start, w.end, w.hours]), expected);
+  }
+});
+
+test('the middle fortnight can be over while both payroll fortnights are under', () => {
+  const app = tracker();
+  for (const [week, total] of [15, 30, 30, 10].entries()) {
+    for (let i = 0; i < 5; i++) {
+      const date = new Date(Date.UTC(2026, 11, 7 + 7 * week + i)).toISOString().slice(0, 10);
+      app.data.shifts.push(shift(date, date, total / 5));
+    }
+  }
+  assert.equal(app.calculate('2026-12-07').visa, 45);
+  assert.equal(app.calculate('2026-12-21').visa, 40);
+  assert.equal(app.visaSummary(app.visaWindows(monday, monday)).workedOver.hours, 60);
+});
+
+test('compares the actual minutes even where stored payroll hours round to 48', () => {
+  const app = tracker();
+  for (let day = 14; day < 19; day++) app.data.shifts.push(timed(app, `2026-12-${day}`, '09:00', '17:02'));
+  for (const [end, minutes] of [['16:49', 2879], ['16:50', 2880], ['16:51', 2881]]) {
+    const last = timed(app, '2026-12-19', '09:00', end);
+    const preview = app.visaSummary(app.visaWindows(monday, monday, { proposal: last }));
+    assert.equal(Math.round(preview.worst.hours * 60), minutes);
+    assert.equal(Boolean(preview.workedOver), minutes > 2880);
+    app.data.shifts.push(last);
+    assert.equal(app.calculate(monday).visa, preview.worst.hours);
+    app.data.shifts.pop();
+  }
+  const draft = timed(app, '2026-12-19', '09:00', '16:51', { draft: true });
+  app.trackerAccount.roster.shifts.set(draft.id, draft);
+  const forecast = app.visaSummary(app.visaWindows(monday, monday));
+  assert.equal(app.visaBalance(forecast.worst.hours), '1 min over limit');
+  assert.equal(forecast.workedOver, undefined);
+});
+
+test('Sunday overnight preview checks the next Monday and allocates only the hours inside each window', () => {
+  const app = tracker();
+  const sunday = '2026-12-13';
+  for (let day = 21; day <= 25; day++) app.data.shifts.push(shift(String(day), `2026-12-${day}`, 9));
+  const proposal = timed(app, sunday, '22:00', '04:00', { scheduled: true });
+  const windows = app.visaWindows(sunday, sunday, { proposal });
+  assert.deepEqual(Array.from(windows, (w) => w.hours), [2, 6, 49]);
+  assert.equal(app.visaSummary(windows).worst.start, monday);
+  app.data.shifts.push(proposal);
+  assert.equal(app.visaWindows(monday, monday)[1].scheduled, 4);
+  assert.equal(app.calculate(monday).visa, 45);
+  const midnight = timed(app, sunday, '22:00', '00:00');
+  assert.deepEqual(Array.from(app.visaWindows(sunday, sunday, { proposal: midnight }), (w) => w.hours), [2, 2]);
+});
+
+test('ambiguous overnight breaks, explicit overrides and changing clocks get appropriate treatment', () => {
+  const app = tracker();
+  const night = timed(app, '2026-12-13', '22:00', '04:00', {}, 30);
+  const windows = app.visaWindows(monday, monday, { proposal: night });
+  assert.deepEqual(Array.from(windows, (w) => w.hours), [5.5, 4]);
+  assert.equal(app.visaSummary(windows).review, true);
+  assert.equal(app.visaWindows(monday, monday, { proposal: { ...night, visa: 0 } })[0].hours, 0);
+  const date = '2026-04-05';
+  const repeatedHour = timed(app, date, '01:00', '04:00');
+  assert.equal(app.visaSummary(app.visaWindows(date, date, { proposal: repeatedHour })).review, true);
+});
+
+test('mixed periods over 48 are flagged even when no fully in-session window is over', () => {
+  const app = tracker();
+  app.data.settings.courseBreaks.push({ start: '2026-12-25', end: '2026-12-27' });
+  for (let i = 21; i <= 25; i++) app.data.shifts.push(shift(String(i), `2026-12-${i}`, 10));
+  const summary = app.visaSummary(app.visaWindows(monday, monday));
+  assert.equal(summary.mixedRisk, true);
+  assert.equal(summary.workedOver, undefined);
+  assert.match(summary.warnings.join(' '), /50 h/);
+});
+
+test('incomplete feeds warn until a clean refresh, and moved shifts flag both dates', async () => {
+  const app = tracker();
+  const account = app.trackerAccount;
+  account.ready = true;
+  account.roster.url = 'test';
+  app.renderSchedule = app.renderForecast = () => {};
+  const review = (date) => app.visaSummary(app.visaWindows(date, date)).review;
+  const feed = { entries: [], skipped: 1 };
+  app.cloud = { functions: { invoke: async () => ({ data: feed }) } };
+  const pending = app.refreshHumanforce(account);
+  assert.equal(review(monday), true);
+  await pending;
+  assert.equal(review(monday), true);
+  feed.skipped = 0;
+  await app.refreshHumanforce(account);
+  assert.equal(review(monday), false);
+  const moved = '2027-02-01';
+  app.data.shifts.push(shift('saved', monday, 3, { scheduled: true, rosterSlot: monday + 'T09:00-12:00' }));
+  feed.entries.push({ id: 'saved', date: moved, start: '09:00', end: '17:00' });
+  await app.refreshHumanforce(account);
+  assert.equal(review(monday), true);
+  assert.equal(review(moved), true);
+  app.cloud.functions.invoke = async () => { throw Error('offline'); };
+  await app.refreshHumanforce(account);
+  assert.equal(review('2027-05-01'), true);
+});

@@ -76,7 +76,8 @@ function initRoster(account) {
   } catch {
     // The tracker can still work when browser storage is blocked.
   }
-  account.roster = { url, shifts: new Map(), message: '', busy: false, checkedAt: 0 };
+  account.roster = { url, shifts: new Map(), message: '', busy: false, checkedAt: 0,
+    warning: url ? 'Waiting for Humanforce shifts.' : '' };
 }
 
 function updateRosterStatus(account) {
@@ -98,7 +99,10 @@ async function refreshHumanforce(account, newUrl) {
   roster.busy = true;
   roster.checkedAt = Date.now();
   roster.message = 'Checking Humanforce roster…';
+  roster.warning = 'Checking Humanforce. The forecast may be incomplete.';
   updateRosterStatus(account);
+  renderForecast();
+  let changed = false;
   try {
     const { data: feed, error } = await cloud.functions.invoke('humanforce-roster', { body: { url } });
     if (account !== trackerAccount) return;
@@ -134,18 +138,23 @@ async function refreshHumanforce(account, newUrl) {
       roster.url = newUrl;
       $('rosterLink').value = '';
     }
-    const changed = roster.shifts.size !== shifts.size ||
+    changed = roster.shifts.size !== shifts.size ||
       [...shifts].some(([id, shift]) => roster.shifts.get(id)?.rosterSlot !== shift.rosterSlot);
     roster.shifts = shifts;
     roster.message = skipped
       ? `Humanforce refreshed. ${skipped} calendar ${skipped === 1 ? 'entry was' : 'entries were'} skipped.`
       : `Humanforce checked at ${new Intl.DateTimeFormat('en-AU', { timeStyle: 'short' }).format(new Date())}.`;
-    if (changed) renderSchedule();
+    roster.warning = skipped ? 'Humanforce skipped calendar entries. Check for missing shifts.' : '';
   } catch (error) {
     roster.message = error.message;
+    roster.warning = 'Humanforce refresh failed. Check for missing or outdated shifts.';
   } finally {
     roster.busy = false;
     updateRosterStatus(account);
+    if (account === trackerAccount) {
+      if (changed) renderSchedule();
+      else renderForecast();
+    }
   }
 }
 
