@@ -21,7 +21,6 @@
   --hero-muted: #c7ded2;
   --field-border: #bfcfc5;
   --login-field: #fafcf9;
-  --login-glow: #e3eee5;
   --other-shift: #eae8f4;
   --picker-bg: #e9ede8;
   --picker-border: #b9cfc2;
@@ -56,7 +55,6 @@
     --hero-muted: #d0e9db;
     --field-border: #526e5f;
     --login-field: #14201c;
-    --login-glow: #1e352a;
     --other-shift: #302a40;
     --picker-bg: #202f29;
     --picker-border: #587a68;
@@ -165,7 +163,6 @@ a {
   place-items: center;
   padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
     max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
-  background: radial-gradient(ellipse at 15% 0%, var(--login-glow) 0%, transparent 54%), var(--bg);
 }
 .account-card {
   display: grid;
@@ -175,7 +172,6 @@ a {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 26px;
-  box-shadow: 0 24px 64px var(--shadow);
   overflow: hidden;
 }
 .account-brand {
@@ -183,7 +179,7 @@ a {
   isolation: isolate;
   overflow: hidden;
   padding: 36px;
-  background: radial-gradient(ellipse at 100% 80%, #37755a, transparent 68%), #174838;
+  background: #174838;
   color: #fff;
 }
 .account-wordmark {
@@ -207,8 +203,7 @@ a {
   padding: 49px 17px 17px;
   border: 1px solid rgb(224 247 230 / 30%);
   border-radius: 21px;
-  background: linear-gradient(145deg, rgb(225 250 231 / 15%), rgb(13 53 39 / 40%));
-  box-shadow: 0 26px 60px rgb(10 41 31 / 25%);
+  background: #245441;
   transform: rotate(-12deg);
 }
 .account-calendar::before {
