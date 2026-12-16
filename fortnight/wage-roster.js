@@ -94,26 +94,37 @@ function updateRosterStatus(account) {
 async function refreshHumanforce(account, newUrl) {
   const roster = account?.roster;
   const url = newUrl ?? roster?.url;
-  if (!account?.ready || !url || roster.busy) return;
+  if (account !== trackerAccount || !account?.ready || account.signingOut || !url || roster.busy) return;
   roster.busy = true;
   roster.checkedAt = Date.now();
   roster.message = 'Checking Humanforce roster…';
   updateRosterStatus(account);
   try {
     const { data: feed, error } = await cloud.functions.invoke('humanforce-roster', { body: { url } });
+    if (account !== trackerAccount) return;
     if (error) {
       const details = await error.context?.json?.().catch(() => null);
       throw Error(details?.message ?? 'Could not refresh Humanforce. Check the connection and try again.');
     }
+    if (!Array.isArray(feed?.entries)) throw Error('Humanforce returned an unreadable calendar. Try again.');
     const shifts = new Map();
-    for (const { id, date, start, end } of feed.entries) {
-      if (!isDate(date) || shifts.has(id)) continue;
+    let skipped = Number.isSafeInteger(feed.skipped) && feed.skipped > 0 ? feed.skipped : 0;
+    for (const entry of feed.entries) {
+      const { id, date, start, end } = entry ?? {};
+      if (typeof id !== 'string' || !id || !isDate(date) || typeof start !== 'string' || typeof end !== 'string') {
+        skipped++;
+        continue;
+      }
+      const rosterSlot = `${date}T${start}-${end}`;
+      if (!isRosterSlot(rosterSlot) || shifts.has(id)) {
+        skipped++;
+        continue;
+      }
       const timing = { start, end, breakMinutes: 0 };
       const hours = timedHours(timing);
-      const rosterSlot = `${date}T${start}-${end}`;
       shifts.set(id, { id, date, type: 'paid', hours, visa: hours, timing, rosterSlot, draft: true });
     }
-    if (account !== trackerAccount) return;
+    if (feed.entries.length && !shifts.size) throw Error('Humanforce returned an unreadable calendar. Try again.');
     if (newUrl) {
       try {
         localStorage.setItem(rosterStorageKey(account), newUrl);
@@ -123,11 +134,13 @@ async function refreshHumanforce(account, newUrl) {
       roster.url = newUrl;
       $('rosterLink').value = '';
     }
+    const changed = roster.shifts.size !== shifts.size ||
+      [...shifts].some(([id, shift]) => roster.shifts.get(id)?.rosterSlot !== shift.rosterSlot);
     roster.shifts = shifts;
-    roster.message = feed.skipped
-      ? `Humanforce refreshed. ${feed.skipped} calendar ${feed.skipped === 1 ? 'entry was' : 'entries were'} skipped.`
+    roster.message = skipped
+      ? `Humanforce refreshed. ${skipped} calendar ${skipped === 1 ? 'entry was' : 'entries were'} skipped.`
       : `Humanforce checked at ${new Intl.DateTimeFormat('en-AU', { timeStyle: 'short' }).format(new Date())}.`;
-    renderCalendar();
+    if (changed) renderCalendar();
   } catch (error) {
     roster.message = error.message;
   } finally {
@@ -154,6 +167,7 @@ $('humanforceDialog').addEventListener('close', () => { $('rosterLink').value = 
 $('refreshRoster').onclick = () => void refreshHumanforce(trackerAccount);
 $('disconnectRoster').onclick = () => {
   const account = trackerAccount;
+  if (!account?.roster || account.roster.busy) return;
   try {
     localStorage.removeItem(rosterStorageKey(account));
   } catch {
@@ -165,15 +179,14 @@ $('disconnectRoster').onclick = () => {
   renderCalendar();
 };
 
-document.addEventListener('visibilitychange', () => {
+function checkRoster() {
   if (document.hidden) return;
   renderShiftReminder();
   const account = trackerAccount;
-  if (account?.roster && Date.now() - account.roster.checkedAt >= rosterRefreshInterval) {
+  if (account?.roster?.url && Date.now() - account.roster.checkedAt >= rosterRefreshInterval) {
     void refreshHumanforce(account);
   }
-});
+}
 
-setInterval(() => {
-  if (!document.hidden) renderShiftReminder();
-}, 30 * 1000);
+document.addEventListener('visibilitychange', checkRoster);
+setInterval(checkRoster, 30 * 1000);
