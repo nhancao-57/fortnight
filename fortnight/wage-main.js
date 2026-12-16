@@ -272,15 +272,16 @@ function renderCompliance(periodEnd) {
   $('barFill').className = risk ? 'risk' : worst.hours >= 42 ? 'near' : '';
   $('bar').setAttribute('aria-valuenow', Math.min(worst.hours, 48));
   $('bar').setAttribute('aria-valuetext', `${hrs(worst.hours)} recorded out of 48 hours`);
-  $('complianceHours').textContent = `${hrs(worst.hours)} / 48 h`;
+  $('complianceHours').textContent = hrs(worst.hours);
   $('remaining').textContent = risk
     ? `${hrs(worst.hours - 48)} over limit`
     : `${hrs(48 - worst.hours)} remaining`;
-  $('complianceNote').textContent = `Busiest visa fortnight: ${range(worst.start, worst.end)}`;
+  $('remaining').classList.toggle('risk-text', risk);
+  $('complianceNote').textContent = `Busiest fortnight · ${range(worst.start, worst.end)}`;
   const el = $('windows');
   el.replaceChildren();
   for (const x of w) {
-    const row = node('div', 'window-row');
+    const row = node('li', 'window-row');
     row.append(
       node('span', '', range(x.start, x.end)),
       node(

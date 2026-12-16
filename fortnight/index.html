@@ -169,39 +169,37 @@
           </table>
           <p class="note" id="totalPackage"></p>
         </section>
-        <section class="panel" aria-labelledby="complianceTitle">
-          <div class="compliance-top">
-            <div>
-              <h2 id="complianceTitle">Student visa hours</h2>
-              <div class="small muted">Condition 8105</div>
-            </div>
+        <section class="compliance-card" aria-labelledby="complianceTitle">
+          <header class="compliance-top">
+            <h2 id="complianceTitle">Student visa hours</h2>
             <span id="status" class="status" role="status"></span>
-          </div>
+          </header>
           <div id="complianceActive">
-            <div
-              class="bar"
-              role="progressbar"
-              aria-label="Highest recorded hours against visa cap"
-              aria-valuemin="0"
-              aria-valuemax="48"
-              id="bar"
-            >
-              <div id="barFill"></div>
+            <div class="compliance-meter">
+              <div class="compliance-info">
+                <div class="compliance-total">
+                  <strong id="complianceHours"></strong> <span>/ 48 h</span>
+                </div>
+                <span id="remaining"></span>
+              </div>
+              <div
+                class="bar"
+                role="progressbar"
+                aria-label="Hours in the busiest visa fortnight"
+                aria-valuemin="0"
+                aria-valuemax="48"
+                id="bar"
+              >
+                <div id="barFill"></div>
+              </div>
+              <p id="complianceNote"></p>
             </div>
-            <div class="compliance-info">
-              <strong id="complianceHours"></strong>
-              <span id="remaining" class="muted"></span>
-            </div>
-            <p class="note" id="complianceNote"></p>
-            <details class="details">
+            <details class="visa-windows">
               <summary>Overlapping visa fortnights</summary>
-              <div id="windows"></div>
+              <ul id="windows"></ul>
             </details>
-            <p class="note">Based only on logged hours, including planned shifts. Include every job.</p>
           </div>
-          <p id="complianceOff" class="note" hidden>
-            Paused for all periods. Re-enable when classes resume.
-          </p>
+          <p id="complianceOff" class="note" hidden>Paused for all periods.</p>
         </section>
       </div>
 
