@@ -8,10 +8,6 @@ const cloud = globalThis.supabase?.createClient(
 const revisionPath = 'data->>_syncRevision';
 let trackerAccount;
 
-function emptyTrackerData() {
-  return { settings: defaults(), shifts: [], rateOverrides: {} };
-}
-
 function cloudTable() {
   return cloud.from('fortnight_state');
 }

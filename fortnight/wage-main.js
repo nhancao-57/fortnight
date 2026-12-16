@@ -6,9 +6,11 @@ const DAY = 86400000;
 const mobileLayout = matchMedia(
   'screen and (max-width: 700px), screen and (hover: none) and (pointer: coarse)'
 );
-const shiftJobs = Object.fromEntries(
-  Array.from($('shiftType').options, (option) => [option.value, option.text])
-);
+const originalJobId = 'original-job';
+const originalJobName = 'IELTS Operations Assistant';
+const jobRateFields = ['weekday', 'saturday', 'sunday', 'superRate', 'allowance'];
+const newId = () => globalThis.crypto?.randomUUID?.() ||
+  Date.now().toString(36) + Math.random().toString(36);
 
 // Calendar dates and display formatting
 const dateNumber = (s) => Date.parse(s + 'T00:00:00Z') / DAY;
@@ -38,18 +40,26 @@ const round = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const hrs = (n) => round(n).toLocaleString('en-AU', { maximumFractionDigits: 2 }) + ' h';
 
 // Tracker state and backup validation
-const defaults = () => ({
-  weekday: 34.44,
-  saturday: 39.27,
-  sunday: 47.39,
-  superRate: 12,
-  allowance: 33.58,
-  includeAllowance: true,
-  withholdingScale: defaultWithholdingScale,
-  anchor: monday(today()),
-  compliance: true
-});
-let data = { settings: defaults(), shifts: [], rateOverrides: {} };
+function emptyTrackerData() {
+  return {
+    settings: { anchor: monday(today()), compliance: true },
+    jobs: [{
+      id: originalJobId,
+      name: originalJobName,
+      weekday: 34.44,
+      saturday: 39.27,
+      sunday: 47.39,
+      superRate: 12,
+      allowance: 33.58,
+      includeAllowance: true,
+      withholdingScale: defaultWithholdingScale,
+      rateOverrides: {}
+    }],
+    shifts: [],
+    dismissedRosterDrafts: []
+  };
+}
+let data = emptyTrackerData();
 let start;
 let selectedWeek = 1;
 let activeShift = null;
@@ -85,36 +95,57 @@ function timedHours({ start, end, breakMinutes }) {
   return round((duration - breakMinutes) / 60);
 }
 
-function validate(obj) {
-  if (!obj || typeof obj !== 'object' || !obj.settings || !Array.isArray(obj.shifts))
-    throw Error('Invalid tracker backup.');
-  const s = obj.settings;
-  for (const k of ['weekday', 'saturday', 'sunday', 'superRate', 'allowance'])
+function validateJob(job) {
+  if (!job || typeof job.id !== 'string' || !job.id || job.id === 'other' ||
+      typeof job.name !== 'string' || !job.name.trim() || job.name.length > 80 ||
+      (job.archived !== undefined && job.archived !== true))
+    throw Error('Invalid job profile.');
+  for (const k of jobRateFields)
     if (
-      typeof s[k] !== 'number' ||
-      !Number.isFinite(s[k]) ||
-      s[k] < 0 ||
-      s[k] > (k === 'superRate' ? 100 : 10000)
+      !Number.isFinite(job[k]) ||
+      job[k] < 0 ||
+      job[k] > (k === 'superRate' ? 100 : 10000)
     )
       throw Error('Invalid setting: ' + k);
-  for (const k of ['includeAllowance', 'compliance'])
-    if (typeof s[k] !== 'boolean') throw Error('Invalid setting: ' + k);
-  const { withholdingScale = defaultWithholdingScale } = s;
+  if (typeof job.includeAllowance !== 'boolean') throw Error('Invalid allowance setting.');
+  const { withholdingScale = defaultWithholdingScale, rateOverrides = {} } = job;
   if (!isWithholdingScale(withholdingScale)) throw Error('Invalid PAYG withholding scale.');
-  if (!isDate(s.anchor)) throw Error('Invalid payroll anchor.');
-  const { rateOverrides = {} } = obj;
   if (!rateOverrides || typeof rateOverrides !== 'object' || Array.isArray(rateOverrides))
     throw Error('Invalid exception pay rates in backup.');
-  const { dismissedRosterDrafts = [] } = obj;
-  if (!Array.isArray(dismissedRosterDrafts) || dismissedRosterDrafts.some((id) => typeof id !== 'string' || !id))
-    throw Error('Invalid dismissed Humanforce drafts in backup.');
   for (const [date, rate] of Object.entries(rateOverrides)) {
     if (!isDate(date) || !Number.isFinite(rate) || rate < 0 || rate > 10000 || round(rate) !== rate)
       throw Error('Invalid exception pay rate in backup.');
   }
+  const { id, name, weekday, saturday, sunday, superRate, allowance, includeAllowance, archived } = job;
+  return {
+    id, name: name.trim(), weekday, saturday, sunday, superRate, allowance, includeAllowance,
+    withholdingScale, rateOverrides: { ...rateOverrides }, ...(archived && { archived })
+  };
+}
+
+function validate(obj) {
+  if (!obj || typeof obj !== 'object' || !obj.settings || !Array.isArray(obj.shifts))
+    throw Error('Invalid tracker backup.');
+  const { anchor, compliance } = obj.settings;
+  if (!isDate(anchor)) throw Error('Invalid payroll anchor.');
+  if (typeof compliance !== 'boolean') throw Error('Invalid compliance setting.');
+  const legacy = obj.jobs === undefined;
+  const profiles = legacy
+    ? [{ ...obj.settings, id: originalJobId, name: originalJobName, rateOverrides: obj.rateOverrides }]
+    : obj.jobs;
+  if (!Array.isArray(profiles)) throw Error('Invalid job profiles.');
+  const jobs = profiles.map(validateJob);
+  const jobIds = new Set(jobs.map((job) => job.id));
+  if (jobIds.size !== jobs.length) throw Error('Duplicate job profiles.');
+  const { dismissedRosterDrafts = [] } = obj;
+  if (!Array.isArray(dismissedRosterDrafts) || dismissedRosterDrafts.some((id) => typeof id !== 'string' || !id))
+    throw Error('Invalid dismissed Humanforce drafts in backup.');
+  const shifts = legacy
+    ? obj.shifts.map((x) => x?.type === 'paid' ? { ...x, jobId: originalJobId } : x)
+    : obj.shifts;
   let ids = new Set(),
     totals = new Map();
-  for (const x of obj.shifts) {
+  for (const x of shifts) {
     if (
       !x ||
       typeof x.id !== 'string' ||
@@ -122,6 +153,7 @@ function validate(obj) {
       ids.has(x.id) ||
       !isDate(x.date) ||
       !['paid', 'other'].includes(x.type) ||
+      (x.type === 'paid' && !jobIds.has(x.jobId)) ||
       typeof x.hours !== 'number' ||
       !Number.isFinite(x.hours) ||
       x.hours <= 0 ||
@@ -148,15 +180,16 @@ function validate(obj) {
     totals.set(x.date, t);
   }
   return {
-    settings: { ...s, withholdingScale },
-    rateOverrides: { ...rateOverrides },
+    settings: { anchor, compliance },
+    jobs,
     dismissedRosterDrafts: [...new Set(dismissedRosterDrafts)],
-    shifts: obj.shifts.map((x) => ({
+    shifts: shifts.map((x) => ({
       id: x.id,
       date: x.date,
       type: x.type,
       hours: x.hours,
       visa: x.visa,
+      ...(x.type === 'paid' && { jobId: x.jobId }),
       ...(x.rosterSlot && { rosterSlot: x.rosterSlot }),
       ...(x.scheduled && { scheduled: true }),
       ...(x.timing && {
@@ -186,8 +219,11 @@ function periodFor(d) {
 function kind(d) {
   return dow(d) === 0 ? 'sunday' : dow(d) === 6 ? 'saturday' : 'weekday';
 }
-function rate(d) {
-  return data.rateOverrides[d] ?? data.settings[kind(d)];
+function jobFor(id) {
+  return data.jobs.find((job) => job.id === id);
+}
+function rate(date, job) {
+  return job.rateOverrides[date] ?? job[kind(date)];
 }
 function inRange(a, b) {
   return data.shifts.filter((x) => !x.scheduled && x.date >= a && x.date <= b);
@@ -199,11 +235,35 @@ function calculate(periodStart) {
   const periodEnd = add(periodStart, 13);
   const shifts = inRange(periodStart, periodEnd);
   const paid = shifts.filter((shift) => shift.type === 'paid');
+  const jobPay = [];
+  for (const job of data.jobs) {
+    const jobShifts = paid.filter((shift) => shift.jobId === job.id);
+    const originalActive = job.id === originalJobId && !job.archived;
+    if (jobShifts.length || originalActive) jobPay.push(calculateJob(job, jobShifts, periodEnd));
+  }
+  const gross = sum(jobPay, (pay) => pay.gross);
+  const withholding = jobPay.some((pay) => pay.withholding === null)
+    ? null
+    : sum(jobPay, (pay) => pay.withholding);
+
+  return {
+    periodEnd,
+    paid,
+    jobPay,
+    gross,
+    withholding,
+    takeHome: withholding === null ? null : round(gross - withholding),
+    superGross: sum(jobPay, (pay) => pay.superGross),
+    hours: sum(paid, (x) => x.hours),
+    visa: sum(shifts, (x) => x.visa)
+  };
+}
+function calculateJob(job, paid, periodEnd) {
   const groups = {};
   const exceptionHours = new Map();
 
   for (const shift of paid) {
-    if (data.rateOverrides[shift.date] !== undefined)
+    if (job.rateOverrides[shift.date] !== undefined)
       exceptionHours.set(shift.date, (exceptionHours.get(shift.date) ?? 0) + shift.hours);
   }
 
@@ -212,33 +272,20 @@ function calculate(periodStart) {
       paid.filter((shift) => !exceptionHours.has(shift.date) && kind(shift.date) === dayType),
       (shift) => shift.hours
     );
-    groups[dayType] = { hours, amount: round(hours * data.settings[dayType]) };
+    groups[dayType] = { hours, amount: round(hours * job[dayType]) };
   }
 
   const exceptions = [...exceptionHours.keys()].sort().map((date) => {
     const hours = round(exceptionHours.get(date));
-    return { date, hours, amount: round(hours * rate(date)) };
+    return { date, hours, amount: round(hours * rate(date, job)) };
   });
   const wages = sum([...Object.values(groups), ...exceptions], (group) => group.amount);
-  const gross = round(wages + data.settings.allowance);
-  const withholding = fortnightlyWithholding(gross, periodEnd, data.settings.withholdingScale);
-  const superAllowance = data.settings.includeAllowance ? data.settings.allowance : 0;
-  const superGross = round(((wages + superAllowance) * data.settings.superRate) / 100);
+  const gross = round(wages + job.allowance);
+  const withholding = fortnightlyWithholding(gross, periodEnd, job.withholdingScale);
+  const superAllowance = job.includeAllowance ? job.allowance : 0;
+  const superGross = round(((wages + superAllowance) * job.superRate) / 100);
 
-  return {
-    periodEnd,
-    shifts,
-    paid,
-    groups,
-    exceptions,
-    wages,
-    gross,
-    withholding,
-    takeHome: withholding === null ? null : round(gross - withholding),
-    superGross,
-    hours: sum(paid, (x) => x.hours),
-    visa: sum(shifts, (x) => x.visa)
-  };
+  return { job, groups, exceptions, gross, withholding, superGross, hours: sum(paid, (x) => x.hours) };
 }
 function visaWindows(a, b) {
   const windows = [];
@@ -258,7 +305,6 @@ function node(tag, cls, txt) {
 }
 function render() {
   const pay = calculate(start);
-  const settings = data.settings;
   $('periodTitle').textContent = range(start, pay.periodEnd);
   $('periodLabel').textContent = start === periodFor(today()) ? 'Current pay period' : 'Pay period';
   $('gross').textContent = money(pay.gross);
@@ -267,7 +313,9 @@ function render() {
     ? 'PAYG rates unavailable for this period'
     : `${money(pay.withholding)} estimated PAYG withheld`;
   $('super').textContent = money(pay.superGross);
-  $('superSub').textContent = `${settings.superRate}% of eligible earnings`;
+  $('superSub').textContent = pay.jobPay.length === 1
+    ? `${pay.jobPay[0].job.superRate}% of eligible earnings`
+    : 'Based on each job’s super rate';
   $('hours').textContent = hrs(pay.hours);
   $('hoursSub').textContent =
     `${pay.paid.length} paid shift${pay.paid.length === 1 ? '' : 's'} · ${hrs(pay.visa)} visa-counted`;
@@ -372,17 +420,17 @@ function renderCalendar() {
       }
       if (shifts.length) {
         const wrap = node('div', 'day-shifts');
-        const hourlyRate = rate(d);
         for (const x of shifts) {
           const paid = x.type === 'paid';
+          const job = jobFor(x.jobId);
           const planned = x.draft || x.scheduled;
           const latest = roster?.shifts.get(x.id);
           const changed = x.scheduled && latest && latest.rosterSlot !== x.rosterSlot;
-          let details = paid
-            ? `${hrs(x.hours)} · ${money(hourlyRate)}/h`
-            : `${hrs(x.hours)} visa`;
-          if (planned) details = x.timing ? `${x.timing.start}–${x.timing.end}` : hrs(x.hours);
-          const label = x.draft ? 'Humanforce draft' : x.scheduled ? 'Scheduled shift' : shiftJobs[x.type];
+          const label = x.draft ? 'Humanforce draft' : job?.name ?? 'Other work';
+          const details = planned
+            ? [x.scheduled && 'Scheduled', x.timing ? `${x.timing.start}–${x.timing.end}` : hrs(x.hours)]
+              .filter(Boolean).join(' · ')
+            : paid ? `${hrs(x.hours)} · ${money(rate(d, job))}/h` : `${hrs(x.hours)} visa`;
           const chip = node('div', planned ? 'shift roster-shift' : paid ? 'shift' : 'shift other');
           const edit = node('button', 'edit');
           edit.type = 'button';
@@ -407,10 +455,12 @@ function renderCalendar() {
         day.append(wrap);
         const paid = list.filter((x) => x.date === d && x.type === 'paid');
         if (paid.length) {
-          const hours = sum(paid, (x) => x.hours);
-          day.append(
-            node('div', 'day-total', `${hrs(hours)} · ${money(round(hours * hourlyRate))}`)
-          );
+          const hoursByJob = new Map();
+          for (const shift of paid) {
+            hoursByJob.set(shift.jobId, (hoursByJob.get(shift.jobId) ?? 0) + shift.hours);
+          }
+          const total = sum([...hoursByJob], ([id, hours]) => round(round(hours) * rate(d, jobFor(id))));
+          day.append(node('div', 'day-total', `${hrs(sum(paid, (x) => x.hours))} · ${money(total)}`));
         }
       }
       const btn = node('button', 'add', '+ Add shift');
@@ -434,23 +484,29 @@ function selectWeek(week) {
 function renderBreakdown(pay) {
   const t = $('breakdown');
   t.replaceChildren();
-  const rows = [
-    ['Weekday', hrs(pay.groups.weekday.hours), money(pay.groups.weekday.amount)],
-    ['Saturday', hrs(pay.groups.saturday.hours), money(pay.groups.saturday.amount)],
-    ['Sunday', hrs(pay.groups.sunday.hours), money(pay.groups.sunday.amount)],
-    ...pay.exceptions.map(({ date, hours, amount }) => [
-      `Exception rate (${fmt(date, { day: 'numeric', month: 'short' })})`,
-      hrs(hours),
-      money(amount)
-    ]),
-    ['First aid allowance', '—', money(data.settings.allowance)],
-    ['Gross wage', hrs(pay.hours), money(pay.gross)]
-  ];
-  for (const r of rows) {
+  function addRow(values, heading = false) {
     const tr = node('tr');
-    for (const v of r) tr.append(node('td', '', v));
+    values.forEach((value, i) => {
+      const cell = node(heading && i === 0 ? 'th' : 'td', '', value);
+      if (cell.tagName === 'TH') cell.scope = 'row';
+      tr.append(cell);
+    });
+    if (heading) tr.className = 'breakdown-job';
     t.append(tr);
   }
+  const showJobs = pay.jobPay.length > 1 || pay.jobPay.some(({ job }) => job.id !== originalJobId);
+  for (const { job, groups, exceptions, hours, gross } of pay.jobPay) {
+    if (showJobs) addRow([job.name, hrs(hours), money(gross)], true);
+    for (const [type, label] of [['weekday', 'Weekday'], ['saturday', 'Saturday'], ['sunday', 'Sunday']]) {
+      const group = groups[type];
+      if (!showJobs || group.hours) addRow([label, hrs(group.hours), money(group.amount)]);
+    }
+    for (const { date, hours, amount } of exceptions) {
+      addRow([`Exception rate (${fmt(date, { day: 'numeric', month: 'short' })})`, hrs(hours), money(amount)]);
+    }
+    if (!showJobs || job.allowance) addRow(['First aid allowance', '—', money(job.allowance)]);
+  }
+  addRow(['Gross wage', hrs(pay.hours), money(pay.gross)]);
   $('breakdownSuper').textContent = money(pay.superGross);
   $('totalPackage').textContent =
     `Gross wage + employer super: ${money(round(pay.gross + pay.superGross))}`;
@@ -460,9 +516,9 @@ function renderBreakdown(pay) {
 let settingsPageScroll = 0;
 function openSettings() {
   const s = data.settings;
-  for (const k of ['weekday', 'saturday', 'sunday', 'superRate', 'allowance', 'anchor', 'withholdingScale'])
-    $(k).value = s[k];
-  for (const k of ['includeAllowance', 'compliance']) $(k).checked = s[k];
+  $('anchor').value = s.anchor;
+  $('compliance').checked = s.compliance;
+  renderJobs();
   $('settingsError').textContent = '';
   settingsPageScroll = window.scrollY;
   document.documentElement.style.setProperty('--settings-page-top', `${-settingsPageScroll}px`);
@@ -475,14 +531,9 @@ $('settingsDialog').addEventListener('close', () => {
 });
 $('settingsForm').onsubmit = (e) => {
   e.preventDefault();
-  const s = {};
-  for (const k of ['weekday', 'saturday', 'sunday', 'superRate', 'allowance'])
-    s[k] = Number($(k).value);
-  s.anchor = $('anchor').value;
-  s.withholdingScale = $('withholdingScale').value;
-  for (const k of ['includeAllowance', 'compliance']) s[k] = $(k).checked;
+  const settings = { anchor: $('anchor').value, compliance: $('compliance').checked };
   try {
-    data = validate({ ...data, settings: s });
+    data = validate({ ...data, settings });
     const updatedStart = periodFor(start);
     if (updatedStart !== start) selectedWeek = 1;
     start = updatedStart;
@@ -492,6 +543,92 @@ $('settingsForm').onsubmit = (e) => {
   } catch (err) {
     $('settingsError').textContent = err.message;
   }
+};
+
+// Job profiles
+let editingJobId = null;
+function renderJobs(message = '') {
+  const list = $('jobList');
+  list.replaceChildren();
+  for (const job of data.jobs.filter((profile) => !profile.archived)) {
+    const row = node('li', 'job-row');
+    const button = node('button', 'job-row-button');
+    button.type = 'button';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.onclick = () => openJob(job);
+    const name = node('strong', 'job-row-name', job.name);
+    const pay = node('span', 'small muted', `${money(job.weekday)}/h weekday`);
+    const details = node('span', 'job-row-details');
+    details.append(name, pay);
+    button.append(details, node('span', 'chevron chevron-right'));
+    row.append(button);
+    list.append(row);
+  }
+  $('jobListStatus').textContent = message || (list.children.length ? '' : 'Add a job to track its pay.');
+}
+function openJob(job = null) {
+  editingJobId = job?.id ?? null;
+  $('jobTitle').textContent = job ? 'Edit job' : 'Add job';
+  $('jobName').value = job?.name ?? '';
+  for (const k of jobRateFields) $(k).value = job?.[k] ?? '';
+  $('superRate').value = job?.superRate ?? 12;
+  $('allowance').value = job?.allowance ?? 0;
+  $('includeAllowance').checked = job?.includeAllowance ?? true;
+  $('withholdingScale').value = job?.withholdingScale ?? (data.jobs.some((profile) => !profile.archived)
+    ? '1'
+    : defaultWithholdingScale);
+  $('allowanceHelp').textContent = job?.id === originalJobId
+    ? 'Included each fortnight while this job is active.'
+    : 'Included in fortnights with a logged paid shift for this job.';
+  $('removeJob').hidden = !job;
+  $('jobError').textContent = '';
+  $('jobDialog').showModal();
+  $('jobForm').querySelector('.modal-body').scrollTop = 0;
+}
+function saveJobs(jobs, message, focusId) {
+  data = validate({ ...data, jobs });
+  persist();
+  $('jobDialog').close();
+  renderJobs(message);
+  const index = data.jobs.filter((job) => !job.archived).findIndex((job) => job.id === focusId);
+  ($('jobList').children[index]?.firstElementChild ?? $('addJob')).focus();
+  render();
+}
+$('addJob').onclick = () => openJob();
+$('jobForm').onsubmit = (event) => {
+  event.preventDefault();
+  const name = $('jobName').value.trim();
+  if (!name) {
+    $('jobError').textContent = 'Enter a job name.';
+    $('jobName').focus();
+    return;
+  }
+  const original = jobFor(editingJobId);
+  const job = {
+    id: original?.id ?? newId(),
+    name,
+    includeAllowance: $('includeAllowance').checked,
+    withholdingScale: $('withholdingScale').value,
+    rateOverrides: original?.rateOverrides ?? {}
+  };
+  for (const k of jobRateFields) job[k] = $(k).valueAsNumber;
+  try {
+    const jobs = original ? data.jobs.map((profile) => profile.id === job.id ? job : profile) : [...data.jobs, job];
+    saveJobs(jobs, `${name} saved.`, job.id);
+  } catch (error) {
+    $('jobError').textContent = error.message;
+  }
+};
+$('removeJob').onclick = () => {
+  const job = jobFor(editingJobId);
+  if (!job) return;
+  const hasShifts = data.shifts.some((shift) => shift.jobId === job.id);
+  const message = hasShifts ? ' Its saved shifts and rates will be kept.' : '';
+  if (!confirm(`Remove “${job.name}” from your jobs?${message}`)) return;
+  const jobs = hasShifts
+    ? data.jobs.map((profile) => profile.id === job.id ? { ...profile, archived: true } : profile)
+    : data.jobs.filter((profile) => profile.id !== job.id);
+  saveJobs(jobs, `${job.name} removed.`);
 };
 
 // Shift editor
@@ -515,10 +652,18 @@ function openShift(d, x = null) {
     month: 'long',
     year: 'numeric'
   });
-  $('shiftType').value = x?.type || 'paid';
-  const exceptionRate = data.rateOverrides[d];
-  $('useExceptionRate').checked = exceptionRate !== undefined;
-  $('exceptionRate').value = exceptionRate ?? '';
+  const select = $('shiftType');
+  const available = data.jobs.filter((job) => !job.archived || job.id === x?.jobId);
+  const prompt = new Option('Choose a job', '');
+  prompt.disabled = true;
+  select.replaceChildren(
+    prompt,
+    ...available.map((job) => new Option(job.archived ? `${job.name} (removed)` : job.name, job.id)),
+    new Option('Other work – visa hours only', 'other')
+  );
+  select.value = x?.jobId ?? (x?.type === 'other' ? 'other' : available.length === 1 ? available[0].id : '');
+  if (!available.length) select.value = 'other';
+  loadShiftRate();
   $('shiftHours').value = x?.hours ?? '';
   $('useShiftTimes').checked = Boolean(x?.timing);
   $('shiftStart').value = x?.timing?.start ?? '';
@@ -532,6 +677,12 @@ function openShift(d, x = null) {
   $('shiftDialog').showModal();
   if (!mobileLayout.matches) $(x?.timing ? 'shiftStart' : 'shiftHours').focus();
 }
+function loadShiftRate() {
+  const job = jobFor($('shiftType').value);
+  const exceptionRate = job?.rateOverrides[activeDate];
+  $('useExceptionRate').checked = exceptionRate !== undefined;
+  $('exceptionRate').value = exceptionRate ?? '';
+}
 function readShiftTiming() {
   return {
     start: $('shiftStart').value,
@@ -540,13 +691,14 @@ function readShiftTiming() {
   };
 }
 function shiftPreview() {
-  const paid = $('shiftType').value === 'paid';
+  const job = jobFor($('shiftType').value);
+  const paid = Boolean(job);
   const useTimes = $('useShiftTimes').checked;
   const scheduled = !$('logRosterShiftField').hidden && !$('logRosterShift').checked;
   const showPayFields = paid && !scheduled;
   const useExceptionRate = showPayFields && $('useExceptionRate').checked;
   const exceptionRate = $('exceptionRate');
-  const hoursLabel = paid ? 'Payable hours' : 'Visa-counted hours';
+  const hoursLabel = $('shiftType').value === 'other' ? 'Visa-counted hours' : 'Payable hours';
   $('hoursLabel').textContent = `${hoursLabel} (decimal)`;
   $('exceptionRateToggle').hidden = !showPayFields;
   $('useExceptionRate').disabled = !showPayFields;
@@ -576,14 +728,16 @@ function shiftPreview() {
   }
   $('calculatedHours').textContent = calculated;
   $('saveShift').textContent = scheduled ? 'Save scheduled shift' : 'Save shift';
-  if (scheduled) {
+  if (!$('shiftType').value) {
+    $('shiftEstimate').textContent = 'Choose a job for this shift.';
+  } else if (scheduled) {
     $('shiftEstimate').textContent = 'Scheduled shifts count toward your totals when you log them as worked.';
   } else if (paid) {
     if (useExceptionRate && !exceptionRate.validity.valid) {
       $('shiftEstimate').textContent = 'Enter an exception rate to see estimated earnings.';
       return;
     }
-    const hourlyRate = useExceptionRate ? exceptionRate.valueAsNumber : data.settings[kind(activeDate)];
+    const hourlyRate = useExceptionRate ? exceptionRate.valueAsNumber : job[kind(activeDate)];
     const estimate = hours > 0
       ? ` · Estimated shift earnings: ${money(round(hours * hourlyRate))}`
       : '';
@@ -592,8 +746,12 @@ function shiftPreview() {
     $('shiftEstimate').textContent = 'Counts toward visa hours only.';
   }
 }
+$('shiftType').addEventListener('input', () => {
+  loadShiftRate();
+  shiftPreview();
+});
 for (const k of [
-  'shiftType', 'shiftHours', 'visaHours', 'useShiftTimes', 'shiftStart', 'shiftEnd', 'shiftBreak',
+  'shiftHours', 'visaHours', 'useShiftTimes', 'shiftStart', 'shiftEnd', 'shiftBreak',
   'useExceptionRate', 'exceptionRate', 'logRosterShift'
 ])
   $(k).addEventListener('input', shiftPreview);
@@ -606,28 +764,29 @@ $('shiftForm').onsubmit = (e) => {
     const original = data.shifts.find((x) => x.id === activeShift);
     const rosterSlot = original?.rosterSlot ?? activeRosterDraft?.rosterSlot;
     const scheduled = !$('logRosterShiftField').hidden && !$('logRosterShift').checked;
-    const type = $('shiftType').value;
+    const job = jobFor($('shiftType').value);
+    const type = job ? 'paid' : 'other';
     const timing = $('useShiftTimes').checked ? readShiftTiming() : null;
     const hours = timing ? timedHours(timing) : Number($('shiftHours').value);
     const visa = scheduled || type === 'other' || $('visaHours').value === '' ? hours : Number($('visaHours').value);
-    const id =
-      activeShift ||
-      globalThis.crypto?.randomUUID?.() ||
-      Date.now().toString(36) + Math.random().toString(36);
+    const id = activeShift || newId();
     const shift = {
       id, date: activeDate, type, hours, visa,
+      ...(job && { jobId: job.id }),
       ...(timing && { timing }),
       ...(rosterSlot && { rosterSlot }),
       ...(scheduled && { scheduled: true })
     };
-    const rateOverrides = { ...data.rateOverrides };
-    if (type === 'paid' && !scheduled) {
+    let jobs = data.jobs;
+    if (job && !scheduled) {
+      const rateOverrides = { ...job.rateOverrides };
       if ($('useExceptionRate').checked) rateOverrides[activeDate] = $('exceptionRate').valueAsNumber;
       else delete rateOverrides[activeDate];
+      jobs = jobs.map((profile) => profile.id === job.id ? { ...job, rateOverrides } : profile);
     }
     data = validate({
       ...data,
-      rateOverrides,
+      jobs,
       shifts: [...data.shifts.filter((x) => x.id !== id), shift]
     });
     persist();
@@ -701,7 +860,7 @@ $('jumpForm').onsubmit = (e) => {
 $('export').onclick = () => {
   const blob = new Blob(
       [
-        JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), ...data }, null, 2)
+        JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), ...data }, null, 2)
       ],
       { type: 'application/json' }
     ),

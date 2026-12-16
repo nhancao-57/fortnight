@@ -1051,6 +1051,65 @@ dialog .modal-head {
 .modal-body h3 {
   margin-bottom: 10px;
 }
+.jobs-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.jobs-heading h3 {
+  margin: 0;
+}
+.job-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.job-row:first-child {
+  border-top: 1px solid var(--line);
+}
+.job-row {
+  border-bottom: 1px solid var(--line);
+}
+button.job-row-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  text-align: left;
+}
+.job-row-button .chevron {
+  flex: none;
+}
+.job-row-details {
+  display: grid;
+  min-width: 0;
+}
+.job-row-name,
+.breakdown-job th {
+  overflow-wrap: anywhere;
+}
+#jobListStatus:empty {
+  display: none;
+}
+#jobForm .fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 0;
+}
+#jobForm .fields > :last-child {
+  grid-column: 1 / -1;
+}
+#removeJob {
+  margin-right: auto;
+}
+.breakdown-job {
+  background: var(--subtle);
+  font-weight: 700;
+}
 .callout {
   background: var(--subtle);
   border-radius: 4px;
@@ -1315,13 +1374,6 @@ dialog .modal-head {
     flex: 1;
     overflow-x: hidden;
     overscroll-behavior: none;
-  }
-  #settingsForm .fields {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-    row-gap: 0;
-  }
-  #settingsForm .fields > :last-child {
-    grid-column: 1 / -1;
   }
   #settingsForm .field {
     grid-template-columns: minmax(0, 1fr);

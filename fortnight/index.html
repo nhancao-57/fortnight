@@ -176,7 +176,7 @@
           </table>
           <p class="note" id="totalPackage"></p>
           <p class="note">
-            Take-home pay uses the period end as the payday and includes the first aid allowance.
+            Take-home pay estimates PAYG for each job using the period end as the payday.
             It excludes study loan withholding, tax offsets, family Medicare adjustments and other payslip deductions.
           </p>
         </section>
@@ -230,56 +230,14 @@
           </button>
         </div>
         <div class="modal-body">
-          <h3>Hourly pay rates (AUD)</h3>
-          <div class="fields">
-            <div class="field">
-              <label for="weekday">Monday – Friday</label
-              ><input id="weekday" type="number" min="0" max="10000" step="0.01" required />
+          <section aria-labelledby="jobsTitle">
+            <div class="jobs-heading">
+              <h3 id="jobsTitle">Jobs</h3>
+              <button id="addJob" type="button" aria-haspopup="dialog">+ Add job</button>
             </div>
-            <div class="field">
-              <label for="saturday">Saturday</label
-              ><input id="saturday" type="number" min="0" max="10000" step="0.01" required />
-            </div>
-            <div class="field">
-              <label for="sunday">Sunday</label
-              ><input id="sunday" type="number" min="0" max="10000" step="0.01" required />
-            </div>
-            <div class="field">
-              <label for="superRate">Superannuation (%)</label
-              ><input id="superRate" type="number" min="0" max="100" step="0.01" required />
-            </div>
-            <div class="field">
-              <label for="allowance">First aid allowance / fortnight ($)</label
-              ><input id="allowance" type="number" min="0" max="10000" step="0.01" required />
-            </div>
-          </div>
-          <label class="check"
-            ><input id="includeAllowance" type="checkbox" /><strong
-              >Include first aid allowance in super</strong
-            ></label
-          >
-          <p class="note">
-            Default rates apply across all periods and assume casual loading is included. Estimates exclude
-            separate public holiday, overtime and award adjustments.
-          </p>
-          <hr class="section-rule" />
-          <h3>Take-home pay</h3>
-          <div class="field">
-            <label for="withholdingScale">PAYG withholding scale</label>
-            <select id="withholdingScale" aria-describedby="withholdingHelp">
-              <option value="2">Resident · Claim tax-free threshold</option>
-              <option value="1">Resident · No tax-free threshold</option>
-              <option value="3">Foreign resident for tax purposes</option>
-              <option value="5">Resident · Full Medicare levy exemption</option>
-              <option value="6">Resident · Half Medicare levy exemption</option>
-              <option value="residentNoTfn">Resident · No TFN provided</option>
-              <option value="foreignNoTfn">Foreign resident · No TFN provided</option>
-            </select>
-            <span id="withholdingHelp" class="small muted">
-              Choose the scale that matches your payroll declaration. This applies to all periods.
-              ATO Schedule 1 estimates cover 1 July 2024 to 30 June 2027.
-            </span>
-          </div>
+            <ul id="jobList" class="job-list"></ul>
+            <p id="jobListStatus" class="note" role="status"></p>
+          </section>
           <hr class="section-rule" />
           <h3>Payroll calendar</h3>
           <div class="field">
@@ -315,8 +273,79 @@
           <p id="settingsError" class="error" role="alert"></p>
         </div>
         <div class="modal-footer">
-          <button type="button" data-close="settingsDialog">Cancel</button
+          <button type="button" data-close="settingsDialog">Close</button
           ><button class="primary" type="submit">Save settings</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="jobDialog" aria-labelledby="jobTitle">
+      <form id="jobForm">
+        <div class="modal-head">
+          <h2 id="jobTitle" tabindex="-1" autofocus>Add job</h2>
+          <button type="button" class="icon" data-close="jobDialog" aria-label="Close job editor">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="field">
+            <label for="jobName">Job name</label>
+            <input id="jobName" type="text" maxlength="80" required />
+          </div>
+          <h3>Hourly pay (AUD)</h3>
+          <div class="fields">
+            <div class="field">
+              <label for="weekday">Monday – Friday</label
+              ><input id="weekday" type="number" min="0" max="10000" step="0.01" required />
+            </div>
+            <div class="field">
+              <label for="saturday">Saturday</label
+              ><input id="saturday" type="number" min="0" max="10000" step="0.01" required />
+            </div>
+            <div class="field">
+              <label for="sunday">Sunday</label
+              ><input id="sunday" type="number" min="0" max="10000" step="0.01" required />
+            </div>
+            <div class="field">
+              <label for="superRate">Superannuation (%)</label
+              ><input id="superRate" type="number" min="0" max="100" step="0.01" required />
+            </div>
+            <div class="field">
+              <label for="allowance">First aid allowance / fortnight ($)</label
+              ><input id="allowance" type="number" min="0" max="10000" step="0.01" required />
+            </div>
+          </div>
+          <p id="allowanceHelp" class="note"></p>
+          <label class="check"
+            ><input id="includeAllowance" type="checkbox" /><strong
+              >Include first aid allowance in super</strong
+            ></label
+          >
+          <p class="note">
+            Rates include any casual loading. Set date-specific rates in the shift editor.
+          </p>
+          <hr class="section-rule" />
+          <h3>Take-home pay</h3>
+          <div class="field">
+            <label for="withholdingScale">PAYG withholding scale</label>
+            <select id="withholdingScale" aria-describedby="withholdingHelp">
+              <option value="2">Resident · Claim tax-free threshold</option>
+              <option value="1">Resident · No tax-free threshold</option>
+              <option value="3">Foreign resident for tax purposes</option>
+              <option value="5">Resident · Full Medicare levy exemption</option>
+              <option value="6">Resident · Half Medicare levy exemption</option>
+              <option value="residentNoTfn">Resident · No TFN provided</option>
+              <option value="foreignNoTfn">Foreign resident · No TFN provided</option>
+            </select>
+            <span id="withholdingHelp" class="small muted">
+              Choose the scale that matches your payroll declaration for this job.
+              ATO Schedule 1 estimates cover 1 July 2024 to 30 June 2027.
+            </span>
+          </div>
+          <p id="jobError" class="error" role="alert"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="removeJob" class="danger" hidden>Remove job</button>
+          <button type="button" data-close="jobDialog">Cancel</button>
+          <button type="submit" class="primary">Save job</button>
         </div>
       </form>
     </dialog>
@@ -356,10 +385,7 @@
           <p id="rosterShiftNote" class="note" hidden></p>
           <div class="field">
             <label for="shiftType">Job</label
-            ><select id="shiftType">
-              <option value="paid">IELTS Operations Assistant</option>
-              <option value="other" label="Other work – visa hours only">Other work</option>
-            </select>
+            ><select id="shiftType" required></select>
           </div>
           <label class="check" for="useShiftTimes">
             <input id="useShiftTimes" type="checkbox" aria-controls="shiftTiming" />
@@ -429,7 +455,7 @@
               required
               disabled
             />
-            <span class="small muted" id="exceptionRateHelp">Applies to all paid shifts on this date.</span>
+            <span class="small muted" id="exceptionRateHelp">Applies to paid shifts for this job on this date.</span>
           </div>
           <label id="logRosterShiftField" class="check" for="logRosterShift" hidden>
             <input id="logRosterShift" type="checkbox" />
