@@ -12,12 +12,28 @@ function cloudTable() {
   return cloud.from('fortnight_state');
 }
 
+function cloudRequestError(error, status) {
+  return Object.assign(new Error(error.message), { code: error.code, status });
+}
+
+function saveFailureMessage(error) {
+  const details = [];
+  if (error?.status > 0) details.push(`HTTP ${error.status}`);
+  if (typeof error?.code === 'string' && /^(?:[A-Z0-9]{5}|PGRST\d{3})$/.test(error.code)) {
+    details.push(error.code);
+  }
+  if (error?.status === 0) details.push('network request failed');
+  if (error?.message === 'No API key found in request') details.push('API key header missing');
+  const suffix = details.length ? ` (${details.join(' · ')})` : '';
+  return `Cloud save failed${suffix}. Your edits are still in this tab.`;
+}
+
 async function readCloud(account) {
-  const { data: row, error } = await cloudTable()
+  const { data: row, error, status } = await cloudTable()
     .select('data')
     .eq('user_id', account.id)
     .maybeSingle();
-  if (error) throw error;
+  if (error) throw cloudRequestError(error, status);
   return row;
 }
 
@@ -93,16 +109,16 @@ function persist() {
 async function writeCloud(account, draft) {
   const payload = { ...draft.data, _syncRevision: draft.revision };
   if (account.revision === undefined) {
-    const { error } = await cloudTable().insert({ user_id: account.id, data: payload });
+    const { error, status } = await cloudTable().insert({ user_id: account.id, data: payload });
     if (!error) return true;
-    if (error.code !== '23505') throw error;
+    if (error.code !== '23505') throw cloudRequestError(error, status);
   } else {
     let query = cloudTable().update({ data: payload }).eq('user_id', account.id);
     query = account.revision === null
       ? query.is(revisionPath, null)
       : query.eq(revisionPath, account.revision);
-    const { data: row, error } = await query.select('user_id').maybeSingle();
-    if (error) throw error;
+    const { data: row, error, status } = await query.select('user_id').maybeSingle();
+    if (error) throw cloudRequestError(error, status);
     if (row) return true;
   }
   return false;
@@ -112,6 +128,7 @@ async function savePending(account) {
   if (!account?.pending || account.saving || account.conflict || account !== trackerAccount) return;
   account.saving = true;
   account.failed = false;
+  let failureMessage;
   $('signOut').disabled = true;
   showSaveStatus(account, 'Syncing…');
   try {
@@ -133,15 +150,15 @@ async function savePending(account) {
       if (account.pending.revision === revision) account.pending = null;
       storeDraft(account);
     }
-  } catch {
+  } catch (error) {
     account.failed = true;
+    failureMessage = saveFailureMessage(error);
   } finally {
     account.saving = false;
     if (account === trackerAccount) {
       $('signOut').disabled = false;
       const message = account.conflict ? 'Cloud copy changed. Export your edits before loading it.'
-        : account.failed ? 'Cloud save failed. Your edits are still in this tab.'
-        : 'Synced to server';
+        : failureMessage ?? 'Synced to server';
       showSaveStatus(account, message);
     }
   }
