@@ -1,13 +1,71 @@
 :root {
+  color-scheme: light;
   --bg: #f6f7f4;
   --surface: #fff;
+  --surface-muted: #f0f3ef;
+  --subtle: #f1f6f2;
   --ink: #18332d;
   --muted: #63746e;
   --line: #dce5df;
   --green: #176448;
   --pale: #e8f3ec;
   --red: #9b302e;
+  --danger-bg: #fcecea;
+  --warning: #bc811d;
+  --primary: #176448;
+  --primary-hover: #11533c;
+  --primary-pressed: #104b35;
+  --pressed-bg: #dcece1;
+  --focus: #67a98c;
+  --hero: #174b39;
+  --hero-muted: #c7ded2;
+  --field-border: #bfcfc5;
+  --login-field: #fafcf9;
+  --login-glow: #e3eee5;
+  --other-shift: #eae8f4;
+  --picker-bg: #e9ede8;
+  --picker-border: #b9cfc2;
+  --backdrop: #142d2766;
+  --shadow: rgb(23 70 54 / 12%);
+  --dialog-shadow: #142d2750;
+  --toast-bg: #18332d;
+  --toast-fg: #fff;
   --radius: 8px;
+}
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #101916;
+    --surface: #182521;
+    --surface-muted: #1d2b26;
+    --subtle: #21312b;
+    --ink: #e7f2ec;
+    --muted: #afc1b7;
+    --line: #344a40;
+    --green: #9cddba;
+    --pale: #253d32;
+    --red: #ffb1aa;
+    --danger-bg: #452b29;
+    --warning: #e0ae5e;
+    --primary: #24694f;
+    --primary-hover: #2b7559;
+    --primary-pressed: #1d583f;
+    --pressed-bg: #2b4438;
+    --focus: #8bcfa9;
+    --hero: #214f3d;
+    --hero-muted: #d0e9db;
+    --field-border: #526e5f;
+    --login-field: #14201c;
+    --login-glow: #1e352a;
+    --other-shift: #302a40;
+    --picker-bg: #202f29;
+    --picker-border: #587a68;
+    --backdrop: #070d0acc;
+    --shadow: rgb(0 0 0 / 30%);
+    --dialog-shadow: rgb(0 0 0 / 55%);
+    --toast-bg: #d8eee0;
+    --toast-fg: #17362a;
+  }
 }
 * {
   box-sizing: border-box;
@@ -46,7 +104,7 @@ input:focus-visible,
 select:focus-visible,
 summary:focus-visible,
 a:focus-visible {
-  outline: 3px solid #67a98c;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 button {
@@ -60,13 +118,15 @@ button {
   font-weight: 600;
 }
 button:enabled:active {
-  background-color: var(--pressed-bg, #dcece1);
+  background-color: var(--pressed-bg);
 }
 button.primary {
-  --pressed-bg: #104b35;
-  background: var(--green);
-  border-color: var(--green);
+  background: var(--primary);
+  border-color: var(--primary);
   color: #fff;
+}
+button.primary:enabled:active {
+  background: var(--primary-pressed);
 }
 button.icon {
   display: grid;
@@ -102,7 +162,7 @@ a {
   place-items: center;
   padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
     max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
-  background: radial-gradient(ellipse at 15% 0%, #e3eee5 0%, transparent 54%), var(--bg);
+  background: radial-gradient(ellipse at 15% 0%, var(--login-glow) 0%, transparent 54%), var(--bg);
 }
 .account-card {
   display: grid;
@@ -110,9 +170,9 @@ a {
   width: min(100%, 900px);
   min-height: 520px;
   background: var(--surface);
-  border: 1px solid #d8e4dc;
+  border: 1px solid var(--line);
   border-radius: 26px;
-  box-shadow: 0 24px 64px rgb(23 70 54 / 11%);
+  box-shadow: 0 24px 64px var(--shadow);
   overflow: hidden;
 }
 .account-brand {
@@ -211,10 +271,10 @@ a {
   width: 100%;
   min-width: 0;
   min-height: 52px;
-  border: 1px solid #bfcfc5;
+  border: 1px solid var(--field-border);
   border-radius: 10px;
   padding: 12px 14px;
-  background: #fafcf9;
+  background: var(--login-field);
   color: var(--ink);
   font-size: 16px;
 }
@@ -250,7 +310,7 @@ a {
   margin: 16px 0 0;
   padding: 10px 12px;
   border-radius: 9px;
-  background: #fdf0ee;
+  background: var(--danger-bg);
 }
 .account-actions {
   display: flex;
@@ -264,9 +324,6 @@ a {
 .account-password button:hover,
 .account-actions button:hover {
   background: var(--pale);
-}
-#loginButton:enabled:hover {
-  background: #11533c;
 }
 
 @media (max-width: 680px) {
@@ -357,7 +414,7 @@ a {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 12px 32px rgb(23 70 54 / 12%);
+  box-shadow: 0 12px 32px var(--shadow);
 }
 .app-menu-panel button {
   width: 100%;
@@ -375,6 +432,27 @@ a {
 }
 .app-menu-footer .saved {
   padding: 5px 10px;
+}
+.appearance-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 4px 6px 4px 10px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.appearance-setting select {
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid var(--field-border);
+  border-radius: 7px;
+  padding: 5px 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
 }
 .muted {
   color: var(--muted);
@@ -500,11 +578,11 @@ h3 {
   border-left: 1px solid var(--line);
 }
 .metric.hero {
-  background: #174b39;
+  background: var(--hero);
   color: #fff;
 }
 .hero .muted {
-  color: #c7ded2;
+  color: var(--hero-muted);
 }
 .metric-label {
   font-size: 14px;
@@ -544,11 +622,11 @@ h3 {
   white-space: nowrap;
 }
 .status.risk {
-  background: #fcecea;
+  background: var(--danger-bg);
   color: var(--red);
 }
 .status.off {
-  background: #e9ede9;
+  background: var(--surface-muted);
   color: var(--muted);
 }
 .bar {
@@ -568,7 +646,7 @@ h3 {
   background: var(--red);
 }
 .bar > div.near {
-  background: #bc811d;
+  background: var(--warning);
 }
 .compliance-info {
   display: flex;
@@ -637,7 +715,7 @@ h3 {
 }
 .day.sat,
 .day.sun {
-  background: #f0f3ef;
+  background: var(--surface-muted);
 }
 .day.today {
   background: var(--pale);
@@ -681,7 +759,7 @@ h3 {
   min-width: 0;
 }
 .shift.other {
-  background: #eae8f4;
+  background: var(--other-shift);
 }
 .shift button {
   padding: 2px 3px;
@@ -690,7 +768,7 @@ h3 {
   font-size: 16px;
   line-height: 1;
   flex: none;
-  color: #62736a;
+  color: var(--muted);
 }
 .shift .edit {
   font-size: 12px;
@@ -728,10 +806,10 @@ h3 {
 
 @media (hover: hover) {
   button:enabled:hover:not(:active) {
-    background-color: #f1f6f2;
+    background-color: var(--subtle);
   }
   button.primary:enabled:hover:not(:active) {
-    background-color: var(--pressed-bg);
+    background-color: var(--primary-hover);
   }
   .shift button:enabled:hover:not(:active),
   .add:enabled:hover:not(:active) {
@@ -813,15 +891,16 @@ dialog {
   padding: 0;
   width: min(540px, calc(100vw - 28px));
   max-height: calc(100dvh - 32px);
-  box-shadow: 0 24px 80px #142d2750;
+  background: var(--surface);
+  box-shadow: 0 24px 80px var(--dialog-shadow);
 }
 dialog::backdrop {
-  background: #142d2766;
+  background: var(--backdrop);
 }
 dialog .modal-head {
   position: sticky;
   top: 0;
-  background: #fff;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
   padding: 18px 22px;
   display: flex;
@@ -835,7 +914,7 @@ dialog .modal-head {
 .modal-footer {
   position: sticky;
   bottom: 0;
-  background: #fff;
+  background: var(--surface);
   border-top: 1px solid var(--line);
   padding: 14px 22px;
   display: flex;
@@ -876,10 +955,10 @@ dialog .modal-head {
 .field select {
   width: 100%;
   min-width: 0;
-  border: 1px solid #bfcfc5;
+  border: 1px solid var(--field-border);
   border-radius: 6px;
   padding: 10px 11px;
-  background: white;
+  background: var(--surface);
   color: var(--ink);
 }
 .check {
@@ -904,7 +983,7 @@ dialog .modal-head {
   margin-bottom: 10px;
 }
 .callout {
-  background: #f1f6f2;
+  background: var(--subtle);
   border-radius: 4px;
   padding: 10px 12px;
   font-size: 12px;
@@ -927,8 +1006,8 @@ dialog .modal-head {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  background: #18332d;
-  color: white;
+  background: var(--toast-bg);
+  color: var(--toast-fg);
   border-radius: 6px;
   padding: 12px 18px;
   z-index: 5;
@@ -978,7 +1057,7 @@ dialog .modal-head {
     padding: 4px;
     margin-top: 10px;
     border-radius: var(--radius);
-    background: #e9ede8;
+    background: var(--picker-bg);
   }
   .week-picker button {
     line-height: 1.25;
@@ -987,7 +1066,7 @@ dialog .modal-head {
   }
   .week-picker button[aria-pressed='true'] {
     color: var(--green);
-    border-color: #b9cfc2;
+    border-color: var(--picker-border);
     background: var(--surface);
   }
   .week-picker button:enabled:active {

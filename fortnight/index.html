@@ -6,8 +6,9 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f6f7f4" />
+    <script src="wage-theme.js"></script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Fortnight" />
@@ -75,6 +76,14 @@
               <span id="saveState" class="saved" role="status"></span>
               <button id="retrySave" type="button" hidden>Retry sync</button>
               <button id="loadCloud" type="button" hidden>Load cloud copy</button>
+              <div class="appearance-setting">
+                <label for="themePreference">Appearance</label>
+                <select id="themePreference">
+                  <option value="system">System</option>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </div>
             </div>
           </div>
         </details>
