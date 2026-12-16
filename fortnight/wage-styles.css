@@ -198,8 +198,7 @@ a {
   color: var(--muted);
 }
 .account-message:empty,
-.account-actions:has(> [hidden]:only-of-type),
-.account-actions:not(:has(> :not([hidden]))) {
+.account-actions:not(:has(> button:not([hidden]))) {
   display: none;
 }
 .account-field {

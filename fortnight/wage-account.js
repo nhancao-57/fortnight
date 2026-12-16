@@ -229,10 +229,20 @@ async function signOut() {
   }
 }
 
+function setPasswordVisibility(visible) {
+  $('loginPassword').type = visible ? 'text' : 'password';
+  $('togglePassword').textContent = visible ? 'Hide' : 'Show';
+  $('togglePassword').setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+}
+
+$('togglePassword').onclick = () => setPasswordVisibility($('loginPassword').type === 'password');
+
 $('loginForm').onsubmit = async (event) => {
   event.preventDefault();
   $('accountError').textContent = '';
-  $('loginButton').disabled = true;
+  const button = $('loginButton');
+  button.disabled = true;
+  button.textContent = 'Signing in…';
   try {
     const { data: auth, error } = await cloud.auth.signInWithPassword({
       email: $('loginEmail').value.trim(),
@@ -246,7 +256,9 @@ $('loginForm').onsubmit = async (event) => {
       : 'Could not sign in. Check your connection and try again.';
   } finally {
     $('loginPassword').value = '';
-    $('loginButton').disabled = false;
+    setPasswordVisibility(false);
+    button.textContent = 'Sign in';
+    button.disabled = false;
   }
 };
 
