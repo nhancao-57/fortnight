@@ -893,7 +893,7 @@ h3 {
   }
 }
 
-/* Wage breakdown and footer */
+/* Wage breakdown */
 .bottom-grid {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
@@ -939,15 +939,6 @@ h3 {
   font-size: 13px;
   color: var(--muted);
   margin: 9px 0;
-}
-.footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-size: 12px;
-  color: var(--muted);
-  padding: 8px 2px;
 }
 .saved {
   font-size: 12px;
@@ -1436,7 +1427,6 @@ dialog .modal-head {
   #jump .chevron,
   .add,
   .shift button:not(.edit),
-  .footer,
   dialog {
     display: none !important;
   }
