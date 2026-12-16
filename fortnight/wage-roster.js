@@ -1,6 +1,68 @@
 'use strict';
 
 const rosterRefreshInterval = 5 * 60 * 1000;
+const rosterClock = new Intl.DateTimeFormat('en-AU', {
+  timeZone: trackerTimeZone,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23'
+});
+
+function visibleRosterDrafts() {
+  const roster = trackerAccount?.roster;
+  if (!roster) return [];
+  const hiddenDraftIds = new Set(data.dismissedRosterDrafts);
+  for (const shift of data.shifts) hiddenDraftIds.add(shift.id);
+  return [...roster.shifts.values()].filter((shift) => !hiddenDraftIds.has(shift.id));
+}
+
+function scheduledShiftEnd(shift, latest) {
+  const source = latest && latest.rosterSlot !== shift.rosterSlot ? latest : shift;
+  const { date, timing, rosterSlot } = source;
+  const start = timing?.start ?? rosterSlot.slice(11, 16);
+  const end = timing?.end ?? rosterSlot.slice(17);
+  return `${end < start ? add(date, 1) : date}T${end}`;
+}
+
+function renderShiftReminder(drafts = visibleRosterDrafts()) {
+  const reminder = $('shiftReminder');
+  const account = trackerAccount;
+  const message = $('shiftReminderMessage');
+  if (!account?.ready) {
+    reminder.hidden = true;
+    message.textContent = '';
+    return;
+  }
+
+  const parts = Object.fromEntries(rosterClock.formatToParts(new Date()).map(({ type, value }) => [type, value]));
+  const now = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+  const dismissed = account.dismissedShiftReminders;
+  const pending = [...data.shifts.filter((shift) => shift.scheduled), ...drafts]
+    .map((shift) => ({ shift, end: scheduledShiftEnd(shift, account.roster?.shifts.get(shift.id)) }))
+    .filter(({ shift, end }) => end <= now && dismissed.get(shift.id) !== end)
+    .sort((a, b) => b.end.localeCompare(a.end));
+  const next = pending[0];
+  reminder.hidden = !next;
+  if (!next) {
+    message.textContent = '';
+    return;
+  }
+
+  const { shift } = next;
+  const date = fmt(next.end.slice(0, 10), { weekday: 'short', day: 'numeric', month: 'short' });
+  const summary = pending.length === 1
+    ? `Confirm your hours for the shift that ended ${date} at ${next.end.slice(11)}.`
+    : `Confirm your hours for ${pending.length} shifts. The latest ended ${date} at ${next.end.slice(11)}.`;
+  if (message.textContent !== summary) message.textContent = summary;
+  $('reviewShiftReminder').onclick = () => openShift(shift.date, shift);
+  $('dismissShiftReminder').onclick = () => {
+    for (const { shift, end } of pending) dismissed.set(shift.id, end);
+    renderShiftReminder();
+  };
+}
 
 function rosterStorageKey(account) {
   return `${KEY}:humanforce:${account.id}`;
@@ -104,8 +166,14 @@ $('disconnectRoster').onclick = () => {
 };
 
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  renderShiftReminder();
   const account = trackerAccount;
-  if (!document.hidden && account?.roster && Date.now() - account.roster.checkedAt >= rosterRefreshInterval) {
+  if (account?.roster && Date.now() - account.roster.checkedAt >= rosterRefreshInterval) {
     void refreshHumanforce(account);
   }
 });
+
+setInterval(() => {
+  if (!document.hidden) renderShiftReminder();
+}, 30 * 1000);

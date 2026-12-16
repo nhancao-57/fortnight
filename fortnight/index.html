@@ -214,6 +214,14 @@
         </section>
       </div>
 
+      <aside id="shiftReminder" class="shift-reminder" aria-label="Shift reminder" hidden>
+        <p id="shiftReminderMessage" role="status"></p>
+        <div class="shift-reminder-actions">
+          <button id="reviewShiftReminder" type="button" class="primary"
+            aria-haspopup="dialog" aria-describedby="shiftReminderMessage">Review shift</button>
+          <button id="dismissShiftReminder" type="button">Dismiss</button>
+        </div>
+      </aside>
     </main>
 
     <dialog id="settingsDialog" aria-labelledby="settingsTitle">

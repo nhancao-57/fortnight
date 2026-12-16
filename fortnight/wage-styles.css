@@ -1142,6 +1142,26 @@ button.job-row-button {
   max-width: 90vw;
   font-size: 13px;
 }
+.shift-reminder {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  right: max(16px, env(safe-area-inset-right));
+  width: min(340px, calc(100% - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right))));
+  z-index: 4;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+.shift-reminder p {
+  margin: 0 0 10px;
+}
+.shift-reminder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
 /* Narrow screens and printing */
 @media screen and (max-width: 850px) {
@@ -1469,6 +1489,7 @@ button.job-row-button {
 
 @media print {
   .app-menu,
+  .shift-reminder,
   .period-step,
   #current,
   #jump .chevron,

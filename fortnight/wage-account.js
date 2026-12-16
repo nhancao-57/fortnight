@@ -194,7 +194,7 @@ async function loadAccount(account) {
 function applySession(session) {
   const id = session?.user.id;
   if (trackerAccount !== undefined && trackerAccount?.id === id) return;
-  trackerAccount = id ? { id, draftKey: `${KEY}:draft:${id}` } : null;
+  trackerAccount = id ? { id, draftKey: `${KEY}:draft:${id}`, dismissedShiftReminders: new Map() } : null;
 
   appMenu.open = false;
   $('tracker').hidden = true;

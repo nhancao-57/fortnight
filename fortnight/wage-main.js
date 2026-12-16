@@ -3,6 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const KEY = 'fortnight-wage-tracker-v1';
 const DAY = 86400000;
+const trackerTimeZone = 'Australia/Melbourne';
 const mobileLayout = matchMedia(
   'screen and (max-width: 700px), screen and (hover: none) and (pointer: coarse)'
 );
@@ -20,7 +21,7 @@ const dow = (s) => new Date(dateNumber(s) * DAY).getUTCDay();
 const monday = (s) => add(s, -((dow(s) + 6) % 7));
 const today = () => {
   const p = new Intl.DateTimeFormat('en-AU', {
-    timeZone: 'Australia/Melbourne',
+    timeZone: trackerTimeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'
@@ -367,9 +368,7 @@ function renderCalendar() {
   const host = $('calendar');
   const currentDate = today();
   const roster = trackerAccount?.roster;
-  const hiddenDraftIds = new Set(data.dismissedRosterDrafts);
-  for (const shift of data.shifts) hiddenDraftIds.add(shift.id);
-  const drafts = roster ? [...roster.shifts.values()].filter((x) => !hiddenDraftIds.has(x.id)) : [];
+  const drafts = visibleRosterDrafts();
   $('rosterStatus').hidden = !roster?.url;
   $('rosterStatus').textContent = roster?.message ?? '';
   $('addToday').hidden = currentDate < start || currentDate > add(start, 13);
@@ -474,6 +473,7 @@ function renderCalendar() {
     host.append(week);
   }
   selectWeek(selectedWeek);
+  renderShiftReminder(drafts);
 }
 function selectWeek(week) {
   selectedWeek = week;
