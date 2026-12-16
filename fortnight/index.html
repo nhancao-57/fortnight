@@ -203,7 +203,9 @@
               >
                 <div id="barFill"></div>
               </div>
+              <div id="complianceBreakdown" class="small"></div>
               <p id="complianceNote"></p>
+              <div id="workedWarning" class="small risk-text" hidden></div>
             </div>
             <p id="complianceBreakNote" class="note" hidden></p>
             <details class="visa-windows">
@@ -261,12 +263,13 @@
           <label class="check"
             ><input id="compliance" type="checkbox" /><span
               ><strong>Enable 48-hour compliance check</strong><br /><span class="small muted"
-                >Applies scheduled course break dates when enabled.</span
+                >Counts hours worked, scheduled shifts and visible Humanforce drafts.</span
               ></span
             ></label
           >
           <div class="callout">
-            Visa fortnights start every Monday. Log hours from every job.
+            Visa fortnights start every Monday. Include every job. Drafts use the full rostered
+            time until you save any unpaid breaks. Remove drafts for shifts you already logged manually.
           </div>
           <section class="course-breaks" aria-labelledby="courseBreaksTitle">
             <h4 id="courseBreaksTitle">Scheduled course breaks</h4>
@@ -493,6 +496,7 @@
           <p class="error" id="shiftError" role="alert"></p>
         </div>
         <div class="modal-footer">
+          <div id="shiftCompliance" class="small" role="status" hidden></div>
           <button type="button" id="deleteShift" class="danger" hidden>Remove shift</button
           ><button type="button" data-close="shiftDialog">Cancel</button
           ><button id="saveShift" type="submit" class="primary">Save shift</button>

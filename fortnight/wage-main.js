@@ -304,9 +304,12 @@ function calculateJob(job, paid, periodEnd) {
 
   return { job, groups, exceptions, gross, withholding, superGross, hours: sum(paid, (x) => x.hours) };
 }
-function visaWindows(a, b, shifts = data.shifts) {
+function visaWindows(a, b, { drafts = visibleRosterDrafts(), proposal } = {}) {
   const windows = [];
   const { courseBreaks } = data.settings;
+  // Visible drafts already exclude dismissed and saved roster IDs. An edit replaces either source.
+  let shifts = [...data.shifts, ...drafts];
+  if (proposal) shifts = [...shifts.filter((x) => x.id !== proposal.id), proposal];
   for (let d = add(monday(a), -7); d <= b; d = add(d, 7)) {
     const end = add(d, 13);
     if (end < a) continue;
@@ -315,12 +318,13 @@ function visaWindows(a, b, shifts = data.shifts) {
       if (courseBreaks.some((entry) => entry.start <= date && date <= entry.end)) breakDates.add(date);
     }
     const entries = inRange(d, end, shifts);
-    const worked = sum(entries.filter((shift) => !shift.scheduled), (shift) => shift.visa);
+    const worked = sum(entries.filter((shift) => !shift.scheduled && !shift.draft), (shift) => shift.visa);
     const scheduled = sum(entries.filter((shift) => shift.scheduled), (shift) => shift.visa);
-    const hours = round(worked + scheduled);
+    const draft = sum(entries.filter((shift) => shift.draft), (shift) => shift.visa);
+    const hours = round(worked + scheduled + draft);
     const breakHours = sum(entries.filter((shift) => breakDates.has(shift.date)), (shift) => shift.visa);
     const session = breakDates.size === 0 ? 'in-session' : breakDates.size === 14 ? 'break' : 'mixed';
-    windows.push({ start: d, end, hours, worked, scheduled, breakHours, session });
+    windows.push({ start: d, end, hours, worked, scheduled, draft, breakHours, session });
   }
   return windows;
 }
@@ -340,6 +344,12 @@ function visaBalance(hours) {
   return hours > visaLimit
     ? `${hrs(hours - visaLimit)} over limit`
     : `${hrs(visaLimit - hours)} remaining`;
+}
+function visaBreakdown({ worked, scheduled, draft }) {
+  const parts = [`${hrs(worked)} worked`];
+  if (scheduled) parts.push(`${hrs(scheduled)} scheduled`);
+  if (draft) parts.push(`${hrs(draft)} in drafts`);
+  return parts.join(' · ');
 }
 
 // Pay summary, compliance panel, shift calendar and wage breakdown
@@ -366,12 +376,17 @@ function render() {
     : 'Based on each job’s super rate';
   $('hours').textContent = hrs(pay.hours);
   $('hoursSub').textContent =
-    `${pay.paid.length} paid shift${pay.paid.length === 1 ? '' : 's'} · ${hrs(pay.visa)} visa-counted`;
-  renderCompliance(pay.periodEnd);
-  renderCalendar();
+    `${pay.paid.length} paid shift${pay.paid.length === 1 ? '' : 's'} · ${hrs(pay.visa)} confirmed visa hours`;
+  renderSchedule();
   renderBreakdown(pay);
 }
-function renderCompliance(periodEnd) {
+function renderSchedule() {
+  const drafts = visibleRosterDrafts();
+  renderCompliance(add(start, 13), drafts);
+  renderCalendar(drafts);
+  if ($('shiftDialog').open) shiftPreview();
+}
+function renderCompliance(periodEnd, drafts) {
   const enabled = data.settings.compliance,
     st = $('status');
   $('complianceActive').hidden = !enabled;
@@ -381,16 +396,12 @@ function renderCompliance(periodEnd) {
     st.textContent = 'Paused';
     return;
   }
-  const windows = visaWindows(start, periodEnd);
-  const checked = windows.filter((fortnight) => fortnight.session === 'in-session');
-  const worst = checked.reduce(
-    (busiest, fortnight) => !busiest || fortnight.hours > busiest.hours ? fortnight : busiest,
-    null
-  );
-  const review = windows.some((fortnight) => fortnight.session === 'mixed');
-  const risk = worst?.hours > 48;
+  const windows = visaWindows(start, periodEnd, { drafts });
+  const { worst, workedOver, review } = visaSummary(windows);
+  const risk = worst?.hours > visaLimit;
   st.className = 'status' + (risk ? ' risk' : review || !worst ? ' off' : '');
-  st.textContent = risk ? 'Over limit' : review ? 'Review' : worst ? 'Within limit' : 'Scheduled break';
+  st.textContent = workedOver ? 'Over limit' : risk ? 'Projected over limit' : review ? 'Review'
+    : !worst ? 'Scheduled break' : worst.hours === visaLimit ? 'At limit' : 'Within limit';
 
   const breakNote = $('complianceBreakNote');
   breakNote.hidden = !review && Boolean(worst);
@@ -399,38 +410,43 @@ function renderCompliance(periodEnd) {
     : 'All overlapping fortnights fall within scheduled course breaks.';
   $('complianceMeter').hidden = !worst;
   if (worst) {
-    $('barFill').style.width = Math.min((worst.hours / 48) * 100, 100) + '%';
+    const breakdown = visaBreakdown(worst);
+    $('barFill').style.width = Math.min((worst.hours / visaLimit) * 100, 100) + '%';
     $('barFill').className = risk ? 'risk' : worst.hours >= 42 ? 'near' : '';
-    $('bar').setAttribute('aria-valuenow', Math.min(worst.hours, 48));
-    $('bar').setAttribute('aria-valuetext', `${hrs(worst.hours)} recorded out of 48 hours`);
+    $('bar').setAttribute('aria-valuenow', Math.min(worst.hours, visaLimit));
+    $('bar').setAttribute('aria-valuetext', `${hrs(worst.hours)} of ${visaLimit} h · ${breakdown}`);
     $('complianceHours').textContent = hrs(worst.hours);
-    $('remaining').textContent = risk
-      ? `${hrs(worst.hours - 48)} over limit`
-      : `${hrs(48 - worst.hours)} remaining`;
+    $('complianceBreakdown').textContent = breakdown;
+    $('remaining').textContent = visaBalance(worst.hours);
     $('remaining').classList.toggle('risk-text', risk);
     $('complianceNote').textContent = `Busiest in-session fortnight · ${range(worst.start, worst.end)}`;
+    $('workedWarning').hidden = !workedOver || workedOver === worst;
+    if (workedOver && workedOver !== worst) {
+      $('workedWarning').textContent = `${hrs(workedOver.worked)} already worked · ${range(workedOver.start, workedOver.end)}`;
+    }
   }
   const el = $('windows');
   el.replaceChildren();
-  for (const { start, end, hours, breakHours, session } of windows) {
-    const overLimit = session === 'in-session' && hours > 48;
+  for (const fortnight of windows) {
+    const { start, end, hours, worked, scheduled, draft, breakHours, session } = fortnight;
+    const overLimit = session === 'in-session' && hours > visaLimit;
     let label = hrs(hours);
     if (session === 'break') label += ' · Scheduled break';
     if (session === 'mixed') label = `${hrs(hours - breakHours)} in session · ${hrs(breakHours)} on break · Review`;
-    if (overLimit) label += ' · over limit';
+    if (overLimit) label += worked > visaLimit ? ' · over limit' : ' · projected over limit';
     const row = node('li', 'window-row');
     row.append(
       node('span', '', range(start, end)),
       node('span', overLimit ? 'risk-text' : '', label)
     );
+    if (scheduled || draft) row.append(node('span', 'window-breakdown muted', visaBreakdown(fortnight)));
     el.append(row);
   }
 }
-function renderCalendar() {
+function renderCalendar(drafts) {
   const host = $('calendar');
   const currentDate = today();
   const roster = trackerAccount?.roster;
-  const drafts = visibleRosterDrafts();
   $('rosterStatus').hidden = !roster?.url;
   $('rosterStatus').textContent = roster?.message ?? '';
   $('addToday').hidden = currentDate < start || currentDate > add(start, 13);
@@ -438,9 +454,11 @@ function renderCalendar() {
   for (let w = 0; w < 2; w++) {
     const a = add(start, w * 7),
       b = add(a, 6),
-      saved = data.shifts.filter((x) => x.date >= a && x.date <= b),
+      saved = inRange(a, b),
       list = saved.filter((x) => !x.scheduled),
-      visible = [...saved, ...drafts.filter((x) => x.date >= a && x.date <= b)],
+      visible = [...saved, ...inRange(a, b, drafts)],
+      paidHours = sum(list, (x) => x.type === 'paid' ? x.hours : 0),
+      visaHours = sum(visible, (x) => x.visa),
       week = node('div', 'calendar-week'),
       header = node('div', 'week-header');
     const dates = `${fmt(a, { day: 'numeric', month: 'short' })} – ${fmt(b, { day: 'numeric', month: 'short' })}`;
@@ -451,7 +469,7 @@ function renderCalendar() {
       node(
         'span',
         '',
-        `${hrs(sum(list, (x) => (x.type === 'paid' ? x.hours : 0)))} paid · ${hrs(sum(list, (x) => x.visa))} visa`
+        `${hrs(paidHours)} paid · ${hrs(visaHours)} ${visible.length > list.length ? 'projected visa hours' : 'visa hours'}`
       )
     );
     const grid = node('div', 'week-grid');
@@ -781,6 +799,32 @@ function readShiftTiming() {
     breakMinutes: Number($('shiftBreak').value)
   };
 }
+function shiftVisaHours(hours) {
+  const override = $('visaHours');
+  return override.disabled || override.value === '' ? hours : override.valueAsNumber;
+}
+function previewCompliance(hours, scheduled) {
+  const preview = $('shiftCompliance');
+  const manual = $('shiftHours');
+  const empty = !activeShift && !manual.disabled && manual.validity.valueMissing && !manual.validity.badInput;
+  const validHours = manual.disabled ? hours > 0 && $('shiftBreak').validity.valid : manual.validity.valid;
+  preview.hidden = !data.settings.compliance || (!empty && !validHours) ||
+    (!$('visaHours').disabled && !$('visaHours').validity.valid);
+  if (preview.hidden) return;
+
+  // Only the two Monday-based fortnights containing this date can change.
+  const proposal = empty ? null : { id: activeShift, date: activeDate, visa: shiftVisaHours(hours), scheduled };
+  const { worst, review } = visaSummary(visaWindows(activeDate, activeDate, { proposal }));
+  const parts = [];
+  if (worst) {
+    parts.push(`Visa forecast · ${hrs(worst.hours)} of ${visaLimit} h · ${visaBalance(worst.hours)}`);
+    parts.push(range(worst.start, worst.end));
+  }
+  if (review) parts.push('Review overlapping course breaks.');
+  else if (!worst) parts.push('This shift falls within a scheduled course break.');
+  preview.classList.toggle('risk-text', worst?.hours > visaLimit);
+  preview.textContent = parts.join(' · ');
+}
 function shiftPreview() {
   const job = jobFor($('shiftType').value);
   const paid = Boolean(job);
@@ -818,11 +862,12 @@ function shiftPreview() {
     }
   }
   $('calculatedHours').textContent = calculated;
+  previewCompliance(hours, scheduled);
   $('saveShift').textContent = scheduled ? 'Save scheduled shift' : 'Save shift';
   if (!$('shiftType').value) {
     $('shiftEstimate').textContent = 'Choose a job for this shift.';
   } else if (scheduled) {
-    $('shiftEstimate').textContent = 'Scheduled shifts count toward totals once logged as worked.';
+    $('shiftEstimate').textContent = 'Included in the visa forecast. Pay is added when you log the shift as worked.';
   } else if (paid) {
     if (useExceptionRate && !exceptionRate.validity.valid) {
       $('shiftEstimate').textContent = 'Enter an exception rate to see estimated earnings.';
@@ -859,7 +904,7 @@ $('shiftForm').onsubmit = (e) => {
     const type = job ? 'paid' : 'other';
     const timing = $('useShiftTimes').checked ? readShiftTiming() : null;
     const hours = timing ? timedHours(timing) : Number($('shiftHours').value);
-    const visa = scheduled || type === 'other' || $('visaHours').value === '' ? hours : Number($('visaHours').value);
+    const visa = shiftVisaHours(hours);
     const id = activeShift || newId();
     const shift = {
       id, date: activeDate, type, hours, visa,

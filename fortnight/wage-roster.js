@@ -140,7 +140,7 @@ async function refreshHumanforce(account, newUrl) {
     roster.message = skipped
       ? `Humanforce refreshed. ${skipped} calendar ${skipped === 1 ? 'entry was' : 'entries were'} skipped.`
       : `Humanforce checked at ${new Intl.DateTimeFormat('en-AU', { timeStyle: 'short' }).format(new Date())}.`;
-    if (changed) renderCalendar();
+    if (changed) renderSchedule();
   } catch (error) {
     roster.message = error.message;
   } finally {
@@ -176,7 +176,7 @@ $('disconnectRoster').onclick = () => {
   }
   account.roster = { url: '', shifts: new Map(), message: 'Humanforce disconnected.', busy: false, checkedAt: 0 };
   updateRosterStatus(account);
-  renderCalendar();
+  renderSchedule();
 };
 
 function checkRoster() {
