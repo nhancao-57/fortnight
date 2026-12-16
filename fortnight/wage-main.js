@@ -51,7 +51,6 @@ const defaults = () => ({
 let data = { settings: defaults(), shifts: [], rateOverrides: {} };
 let start;
 let selectedWeek = 1;
-let storageOK = true;
 let activeShift = null;
 let activeDate = null;
 let toastTimer;
@@ -156,30 +155,6 @@ function validate(obj) {
   };
 }
 
-// Browser storage and save feedback
-function setSaveState() {
-  const e = $('saveState');
-  e.textContent = storageOK ? 'Saved on device' : 'Not saved locally';
-  e.classList.toggle('warn', !storageOK);
-}
-try {
-  const raw = localStorage.getItem(KEY);
-  if (raw) data = validate(JSON.parse(raw));
-  else localStorage.setItem(KEY, JSON.stringify(data));
-} catch (e) {
-  storageOK = false;
-  console.warn(e);
-}
-function persist() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(data));
-    storageOK = true;
-  } catch (e) {
-    storageOK = false;
-  }
-  setSaveState();
-  if (!storageOK) toast('Local storage unavailable. Export a backup to keep your changes.');
-}
 function toast(msg) {
   const e = $('toast');
   e.textContent = msg;
@@ -277,7 +252,6 @@ function render() {
   renderCompliance(pay.periodEnd);
   renderCalendar();
   renderBreakdown(pay);
-  setSaveState();
 }
 function renderCompliance(periodEnd) {
   const enabled = data.settings.compliance,
@@ -659,15 +633,17 @@ $('import').onclick = () => $('importFile').click();
 $('importFile').onchange = async (e) => {
   const f = e.target.files[0];
   if (!f) return;
+  const account = trackerAccount;
   try {
     if (f.size > 10 * 1024 * 1024) throw Error('Backup exceeds 10 MB.');
     const incoming = validate(JSON.parse(await f.text()));
+    if (account !== trackerAccount || !account?.ready) return;
     if (confirm('Replace all saved settings and shifts with this backup?')) {
       data = incoming;
       persist();
       $('settingsDialog').close();
       showPeriod(today());
-      toast('Backup restored.');
+      toast('Backup loaded. Check the cloud save status.');
     }
   } catch (err) {
     $('settingsError').textContent = err.message;
@@ -697,4 +673,3 @@ if (window.visualViewport) {
   viewport.addEventListener('scroll', positionMobileDialogs);
 }
 
-showPeriod(today());

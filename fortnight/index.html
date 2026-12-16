@@ -18,15 +18,37 @@
     <link rel="stylesheet" href="wage-styles.css" />
   </head>
   <body>
-    <main class="shell">
+    <section id="accountScreen" class="shell account-screen" aria-labelledby="accountTitle">
+      <div class="panel account-panel">
+        <h1 id="accountTitle">Sign in to Fortnight</h1>
+        <p id="accountStatus" class="muted" role="status">Checking your session…</p>
+        <form id="loginForm" hidden>
+          <label class="field" for="loginEmail">
+            Email <input id="loginEmail" type="email" autocomplete="username" required />
+          </label>
+          <label class="field" for="loginPassword">
+            Password <input id="loginPassword" type="password" autocomplete="current-password" required />
+          </label>
+          <button id="loginButton" type="submit" class="primary">Sign in</button>
+        </form>
+        <p id="accountError" class="error" role="alert"></p>
+        <button id="retryLoad" type="button" hidden>Retry</button>
+        <button id="exitAccount" type="button" hidden>Sign out</button>
+      </div>
+    </section>
+
+    <main id="tracker" class="shell" hidden>
       <header class="top">
         <div class="brand">
           <strong>Fortnight</strong>
           <span class="small muted">Wage &amp; hours tracker</span>
         </div>
         <div class="top-actions">
-          <span id="saveState" class="saved">Saved on device</span>
+          <span id="saveState" class="saved" role="status"></span>
+          <button id="retrySave" type="button" hidden>Retry save</button>
+          <button id="loadCloud" type="button" hidden>Load cloud copy</button>
           <button id="settingsBtn" aria-haspopup="dialog">Settings</button>
+          <button id="signOut" type="button">Sign out</button>
         </div>
       </header>
 
@@ -233,7 +255,7 @@
           </div>
           <input type="file" accept="application/json,.json" id="importFile" hidden />
           <p class="note">
-            Export before clearing browser data or switching devices. Import replaces saved data.
+            Export to keep a separate copy. Import replaces the tracker data in your account.
           </p>
           <p id="settingsError" class="error" role="alert"></p>
         </div>
@@ -364,6 +386,8 @@
     </dialog>
     <div id="toast" class="toast" role="status" hidden></div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="wage-main.js"></script>
+    <script src="wage-account.js"></script>
   </body>
 </html>

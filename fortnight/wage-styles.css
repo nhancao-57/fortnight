@@ -90,6 +90,23 @@ a {
   margin: auto;
   padding: 20px 24px 40px;
 }
+.account-screen {
+  max-width: 460px;
+  padding-top: clamp(28px, 12vh, 100px);
+}
+.account-panel h1 {
+  margin: 0 0 12px;
+}
+.account-panel form {
+  display: grid;
+  gap: 14px;
+}
+.account-panel form button {
+  justify-self: start;
+}
+.account-panel form input {
+  width: 100%;
+}
 .top {
   display: flex;
   justify-content: space-between;
