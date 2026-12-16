@@ -107,7 +107,7 @@ a:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
-.touch-input :is(.modal-head h2, button, summary):focus {
+.touch-input :is(dialog, .modal-head h2, button, summary):focus {
   outline: none;
 }
 button {
