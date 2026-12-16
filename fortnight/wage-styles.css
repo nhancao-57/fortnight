@@ -931,19 +931,24 @@ h3 {
   font-size: 13px;
   color: var(--muted);
 }
+.breakdown tfoot th {
+  font-weight: inherit;
+}
 .breakdown tbody tr:last-child td,
-.breakdown tfoot {
+.breakdown .take-home {
   font-weight: 700;
 }
-.breakdown tfoot th,
-.breakdown tfoot td {
+.breakdown tfoot tr:last-child > * {
   border-bottom: 0;
-  background: var(--pale);
 }
-.breakdown tfoot th {
+.breakdown .take-home {
+  background: var(--pale);
+  color: var(--green);
+}
+.breakdown .take-home th {
   padding-left: 8px;
 }
-.breakdown tfoot td:last-child {
+.breakdown .take-home td:last-child {
   padding-right: 8px;
 }
 .note {

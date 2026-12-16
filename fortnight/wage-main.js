@@ -676,6 +676,8 @@ function renderBreakdown(pay) {
     if (!showJobs || job.allowance) addRow(['Allowance', '—', money(job.allowance)]);
   }
   addRow(['Gross wage', hrs(pay.hours), money(pay.gross)]);
+  $('breakdownWithholding').textContent = pay.withholding === null ? '—' : money(-pay.withholding || 0);
+  $('breakdownTakeHome').textContent = pay.takeHome === null ? '—' : money(pay.takeHome);
   $('breakdownSuper').textContent = money(pay.superGross);
   $('totalPackage').textContent =
     `Gross wage + employer super: ${money(round(pay.gross + pay.superGross))}`;
