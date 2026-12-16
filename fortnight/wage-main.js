@@ -694,7 +694,7 @@ $('removeJob').onclick = () => {
   if (!job) return;
   const hasShifts = data.shifts.some((shift) => shift.jobId === job.id);
   const message = hasShifts ? ' Its saved shifts and rates will be kept.' : '';
-  if (!confirm(`Remove “${job.name}” from your jobs?${message}`)) return;
+  if (!confirm(`Remove “${job.name}” from the job list?${message}`)) return;
   const jobs = hasShifts
     ? data.jobs.map((profile) => profile.id === job.id ? { ...profile, archived: true } : profile)
     : data.jobs.filter((profile) => profile.id !== job.id);
@@ -714,8 +714,8 @@ function openShift(d, x = null) {
   $('logRosterShift').checked = false;
   $('rosterShiftNote').hidden = !scheduled;
   $('rosterShiftNote').textContent = rosterChanged
-    ? `Humanforce now shows ${fmt(latest.date, { day: 'numeric', month: 'short' })}, ${latest.timing.start}–${latest.timing.end}. Check your actual times before logging.`
-    : 'Check your actual times and unpaid break before logging this shift as worked.';
+    ? `Humanforce now shows ${fmt(latest.date, { day: 'numeric', month: 'short' })}, ${latest.timing.start}–${latest.timing.end}. Check actual times before logging.`
+    : 'Check actual times and the unpaid break before logging this shift as worked.';
   $('shiftDate').textContent = fmt(d, {
     weekday: 'long',
     day: 'numeric',
@@ -802,7 +802,7 @@ function shiftPreview() {
   if (!$('shiftType').value) {
     $('shiftEstimate').textContent = 'Choose a job for this shift.';
   } else if (scheduled) {
-    $('shiftEstimate').textContent = 'Scheduled shifts count toward your totals when you log them as worked.';
+    $('shiftEstimate').textContent = 'Scheduled shifts count toward totals once logged as worked.';
   } else if (paid) {
     if (useExceptionRate && !exceptionRate.validity.valid) {
       $('shiftEstimate').textContent = 'Enter an exception rate to see estimated earnings.';

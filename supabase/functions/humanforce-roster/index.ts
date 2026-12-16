@@ -73,7 +73,7 @@ Deno.serve(async (request) => {
     }
     if (!user.ok) throw new Error('Account verification unavailable');
   } catch {
-    return reply({ message: 'Could not check your Fortnight session. Try again.' }, 503);
+    return reply({ message: 'Could not verify the Fortnight session. Try again.' }, 503);
   }
 
   let url: URL;

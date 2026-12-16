@@ -54,8 +54,8 @@ function renderShiftReminder(drafts = visibleRosterDrafts()) {
   const { shift } = next;
   const date = fmt(next.end.slice(0, 10), { weekday: 'short', day: 'numeric', month: 'short' });
   const summary = pending.length === 1
-    ? `Confirm your hours for the shift that ended ${date} at ${next.end.slice(11)}.`
-    : `Confirm your hours for ${pending.length} shifts. The latest ended ${date} at ${next.end.slice(11)}.`;
+    ? `Confirm hours for the shift that ended ${date} at ${next.end.slice(11)}.`
+    : `Confirm hours for ${pending.length} shifts. The latest ended ${date} at ${next.end.slice(11)}.`;
   if (message.textContent !== summary) message.textContent = summary;
   $('reviewShiftReminder').onclick = () => openShift(shift.date, shift);
   $('dismissShiftReminder').onclick = () => {

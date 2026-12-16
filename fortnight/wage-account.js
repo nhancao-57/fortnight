@@ -50,7 +50,7 @@ function saveFailureMessage(error) {
   if (error?.status === 0) details.push('network request failed');
   if (error?.message === 'No API key found in request') details.push('API key header missing');
   const suffix = details.length ? ` (${details.join(' · ')})` : '';
-  return `Cloud save failed${suffix}. Your edits are still in this tab.`;
+  return `Cloud save failed${suffix}. Unsynced edits are still in this tab.`;
 }
 
 async function readCloud(account) {
@@ -195,7 +195,7 @@ async function savePending(account) {
       $('signOut').disabled = false;
       if (retry) void savePending(account);
       else {
-        const message = account.conflict ? 'Cloud copy changed. Export your edits before loading it.'
+        const message = account.conflict ? 'Cloud copy changed. Export local edits before loading it.'
           : failureMessage ?? 'Synced to server';
         showSaveStatus(account, message);
       }
@@ -206,7 +206,7 @@ async function savePending(account) {
 async function loadAccount(account) {
   if (!account || account.loading || account !== trackerAccount) return;
   account.loading = true;
-  $('accountStatus').textContent = 'Loading your tracker…';
+  $('accountStatus').textContent = 'Loading tracker…';
   $('accountError').textContent = '';
   $('retryLoad').hidden = true;
   try {
@@ -235,7 +235,7 @@ async function loadAccount(account) {
     } else {
       const legacy = readLegacyData();
       const importLegacy = legacy && confirm(
-        'Copy the tracker data saved in this browser to your account? Choose Cancel to start with an empty tracker.'
+        'Copy the tracker data saved in this browser to the signed-in account? Choose Cancel to start with an empty tracker.'
       );
       data = importLegacy ? legacy : emptyTrackerData();
     }
@@ -245,7 +245,7 @@ async function loadAccount(account) {
     $('accountScreen').hidden = true;
     $('tracker').hidden = false;
     if (account.conflict) {
-      showSaveStatus(account, 'Cloud copy changed. Export your edits before loading it.');
+      showSaveStatus(account, 'Cloud copy changed. Export local edits before loading it.');
     } else if (account.pending) {
       void savePending(account);
     } else if (!row) {
@@ -260,7 +260,7 @@ async function loadAccount(account) {
     $('accountStatus').textContent = '';
     $('accountError').textContent = error?.code === 'PGRST205' || error?.code === '42P01'
       ? 'Fortnight could not find its table in Supabase. Check the database setup and retry.'
-      : 'Could not load your tracker. Check your connection and retry.';
+      : 'Could not load the tracker. Check the connection and retry.';
     $('retryLoad').hidden = false;
   } finally {
     account.loading = false;
@@ -343,8 +343,8 @@ $('loginForm').onsubmit = async (event) => {
     applySession(auth.session);
   } catch (error) {
     $('accountError').textContent = error.code === 'invalid_credentials'
-      ? 'Check your email and password.'
-      : 'Could not sign in. Check your connection and try again.';
+      ? 'Check the email address and password.'
+      : 'Could not sign in. Check the connection and try again.';
   } finally {
     $('loginPassword').value = '';
     setPasswordVisibility(false);
@@ -369,7 +369,7 @@ $('loadCloud').onclick = async () => {
     showPeriod(today());
     showSaveStatus(account, row ? 'Synced to server' : 'No cloud save yet');
   } catch {
-    toast('Could not load the cloud copy. Your edits are still in this tab.');
+    toast('Could not load the cloud copy. Unsynced edits are still in this tab.');
   } finally {
     if (account === trackerAccount) {
       $('tracker').inert = false;
@@ -404,5 +404,5 @@ if (cloud) {
   });
 } else {
   $('accountStatus').textContent = '';
-  $('accountError').textContent = 'Could not load Supabase. Check your connection and reload.';
+  $('accountError').textContent = 'Could not load Supabase. Check the connection and reload.';
 }

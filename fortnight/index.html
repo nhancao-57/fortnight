@@ -35,7 +35,7 @@
         </div>
         <section class="account-panel" aria-labelledby="accountTitle">
           <h1 id="accountTitle">Sign in</h1>
-          <p id="accountStatus" class="account-message" role="status">Checking your session…</p>
+          <p id="accountStatus" class="account-message" role="status">Checking session…</p>
           <form id="loginForm" hidden>
             <div class="account-field">
               <label for="loginEmail">Email address</label>
@@ -261,7 +261,7 @@
           <label class="check"
             ><input id="compliance" type="checkbox" /><span
               ><strong>Enable 48-hour compliance check</strong><br /><span class="small muted"
-                >Leave enabled to apply your scheduled course break dates.</span
+                >Applies scheduled course break dates when enabled.</span
               ></span
             ></label
           >
@@ -270,7 +270,7 @@
           </div>
           <section class="course-breaks" aria-labelledby="courseBreaksTitle">
             <h4 id="courseBreaksTitle">Scheduled course breaks</h4>
-            <p class="note">Use the first and last day of each official break from your education provider.</p>
+            <p class="note">Enter the first and last day of each official break listed by the education provider.</p>
             <div id="courseBreakList"></div>
             <button id="addCourseBreak" type="button">+ Add break</button>
             <template id="courseBreakTemplate">
@@ -296,7 +296,7 @@
           </div>
           <input type="file" accept="application/json,.json" id="importFile" hidden />
           <p class="note">
-            Export to keep a separate copy. Import replaces the tracker data in your account.
+            Export to keep a separate copy. Import replaces tracker data for the signed-in account.
           </p>
           <p id="settingsError" class="error" role="alert"></p>
         </div>
@@ -364,7 +364,7 @@
               <option value="foreignNoTfn">Foreign resident · No TFN provided</option>
             </select>
             <span id="withholdingHelp" class="small muted">
-              Choose the scale that matches your payroll declaration for this job.
+              Choose the scale that matches the payroll declaration for this job.
               ATO Schedule 1 estimates cover 1 July 2024 to 30 June 2027.
             </span>
           </div>
@@ -388,7 +388,7 @@
           <div class="field">
             <label for="rosterLink">Calendar subscription link</label>
             <input id="rosterLink" type="password" required autocomplete="off" spellcheck="false" aria-describedby="rosterHelp" />
-            <span id="rosterHelp" class="small muted">Copy the link from Humanforce Work → Profile → Calendar settings. The connection is saved in this browser for your Fortnight account.</span>
+            <span id="rosterHelp" class="small muted">Copy the link from Humanforce Work → Profile → Calendar settings. This browser stores the link for the signed-in Fortnight account.</span>
           </div>
           <p id="rosterMessage" class="small muted" role="status"></p>
         </div>
