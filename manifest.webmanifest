@@ -1,0 +1,26 @@
+{
+  "id": "/thien-wage-calculator",
+  "name": "Fortnight",
+  "short_name": "Fortnight",
+  "description": "Track shifts, estimated wages, and work hours.",
+  "lang": "en-AU",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f4",
+  "theme_color": "#f6f7f4",
+  "icons": [
+    {
+      "src": "icons/fortnight-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/fortnight-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
