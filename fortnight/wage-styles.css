@@ -920,12 +920,14 @@ h3 {
 .breakdown td {
   text-align: right;
   border-bottom: 1px solid var(--line);
-  padding: 10px 0;
+  padding: 10px 5px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .breakdown th:first-child,
 .breakdown td:first-child {
   text-align: left;
+  white-space: normal;
 }
 .breakdown thead th {
   font-size: 13px;
@@ -944,12 +946,6 @@ h3 {
 .breakdown .take-home {
   background: var(--pale);
   color: var(--green);
-}
-.breakdown .take-home th {
-  padding-left: 8px;
-}
-.breakdown .take-home td:last-child {
-  padding-right: 8px;
 }
 .note {
   font-size: 13px;
@@ -1084,7 +1080,7 @@ dialog .modal-head {
 }
 .course-break-row input,
 .course-break-row button {
-  min-height: 46px;
+  height: 48px;
 }
 @container (max-width: 460px) {
   .course-break-row {
