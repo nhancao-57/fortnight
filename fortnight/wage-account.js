@@ -38,7 +38,15 @@ function readLegacyData() {
 function readDraft(account) {
   try {
     const draft = JSON.parse(sessionStorage.getItem(account.draftKey));
-    return draft && { ...draft, data: validate(draft.data) };
+    if (!draft) return null;
+    const attemptedRevisions = Array.isArray(draft.attemptedRevisions)
+      ? draft.attemptedRevisions
+      : [draft.attemptedRevision];
+    return {
+      ...draft,
+      data: validate(draft.data),
+      attemptedRevisions: attemptedRevisions.filter((revision) => typeof revision === 'string')
+    };
   } catch {
     return null;
   }
@@ -53,7 +61,7 @@ function storeDraft(account) {
     sessionStorage.setItem(account.draftKey, JSON.stringify({
       ...account.pending,
       baseRevision: account.revision,
-      attemptedRevision: account.attempt?.revision
+      attemptedRevisions: [...account.attemptedRevisions]
     }));
   } catch {
     // Saving still works when tab storage is unavailable. Keep the draft in memory.
@@ -97,8 +105,7 @@ async function writeCloud(account, draft) {
     if (error) throw error;
     if (row) return true;
   }
-  // A retry can arrive after the previous request reached the server but lost its response.
-  return rowRevision(await readCloud(account)) === draft.revision;
+  return false;
 }
 
 async function savePending(account) {
@@ -109,18 +116,21 @@ async function savePending(account) {
   showSaveStatus(account, 'Syncing…');
   try {
     while (account.pending && account === trackerAccount) {
-      account.attempt ??= account.pending;
-      const attempt = account.attempt;
+      const attempt = account.pending;
+      account.attemptedRevisions.add(attempt.revision);
       storeDraft(account);
       const saved = await writeCloud(account, attempt);
       if (account !== trackerAccount) return;
-      if (!saved) {
+      // A previous request from this tab may have reached the server after the tab reloaded.
+      const revision = saved ? attempt.revision : rowRevision(await readCloud(account));
+      if (account !== trackerAccount) return;
+      if (!account.attemptedRevisions.has(revision)) {
         account.conflict = true;
         break;
       }
-      account.revision = attempt.revision;
-      account.attempt = null;
-      if (account.pending === attempt) account.pending = null;
+      account.revision = revision;
+      account.attemptedRevisions.clear();
+      if (account.pending.revision === revision) account.pending = null;
       storeDraft(account);
     }
   } catch {
@@ -147,13 +157,16 @@ async function loadAccount(account) {
     const cloudData = row ? validate(row.data) : null;
     const draft = readDraft(account);
     account.revision = rowRevision(row);
+    account.attemptedRevisions = new Set();
     account.ready = true;
 
     if (draft && draft.revision !== account.revision) {
       account.pending = { data: draft.data, revision: draft.revision };
-      const priorAttemptSaved = draft.attemptedRevision !== undefined
-        && draft.attemptedRevision === account.revision;
-      account.conflict = draft.baseRevision !== account.revision && !priorAttemptSaved;
+      const attemptedRevisions = new Set(draft.attemptedRevisions);
+      account.conflict = draft.baseRevision !== account.revision && !attemptedRevisions.has(account.revision);
+      // Keep the original base for a conflicting draft when further local edits are saved.
+      if (account.conflict) account.revision = draft.baseRevision;
+      if (draft.baseRevision === account.revision) account.attemptedRevisions = attemptedRevisions;
       data = draft.data;
     } else if (cloudData) {
       data = cloudData;
@@ -276,7 +289,7 @@ $('loadCloud').onclick = async () => {
     data = row ? validate(row.data) : emptyTrackerData();
     account.revision = rowRevision(row);
     account.pending = null;
-    account.attempt = null;
+    account.attemptedRevisions.clear();
     account.conflict = false;
     storeDraft(account);
     showPeriod(today());
