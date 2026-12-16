@@ -4,6 +4,8 @@ const $ = (id) => document.getElementById(id);
 const KEY = 'fortnight-wage-tracker-v1';
 const DAY = 86400000;
 const trackerTimeZone = 'Australia/Melbourne';
+const firstTrackerDate = '1900-01-01';
+const lastTrackerDate = '2099-12-31';
 const mobileLayout = matchMedia(
   'screen and (max-width: 700px), screen and (hover: none) and (pointer: coarse)'
 );
@@ -37,7 +39,7 @@ const range = (a, b) =>
   `${fmt(a, { day: 'numeric', month: 'short', ...(a.slice(0, 4) !== b.slice(0, 4) ? { year: 'numeric' } : {}) })} – ${fmt(b, { day: 'numeric', month: 'short', year: 'numeric' })}`;
 const money = (n) =>
   new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' }).format(n);
-const round = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+const round = (n) => Math.round((n + Math.abs(n) * Number.EPSILON) * 100) / 100;
 const hrs = (n) => round(n).toLocaleString('en-AU', { maximumFractionDigits: 2 }) + ' h';
 
 // Tracker state and backup validation
@@ -70,13 +72,19 @@ let toastTimer;
 const isDate = (s) =>
   typeof s === 'string' &&
   /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+  s >= firstTrackerDate &&
+  s <= lastTrackerDate &&
   Number.isFinite(dateNumber(s)) &&
-  dateISO(dateNumber(s)) === s &&
-  s >= '1900-01-01' &&
-  s <= '2099-12-31';
+  dateISO(dateNumber(s)) === s;
+const clockTime = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
+
+function isRosterSlot(slot) {
+  return typeof slot === 'string' && slot.length === 22 && slot[10] === 'T' && slot[16] === '-' &&
+    isDate(slot.slice(0, 10)) && clockTime.test(slot.slice(11, 16)) && clockTime.test(slot.slice(17)) &&
+    slot.slice(11, 16) !== slot.slice(17);
+}
 
 function timedHours({ start, end, breakMinutes }) {
-  const clockTime = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
   if (
     typeof start !== 'string' ||
     typeof end !== 'string' ||
@@ -168,8 +176,7 @@ function validate(obj) {
       x.visa > 24 ||
       (x.type === 'other' && x.visa !== x.hours) ||
       (x.scheduled !== undefined && x.scheduled !== true) ||
-      (x.rosterSlot !== undefined &&
-        (typeof x.rosterSlot !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}-\d{2}:\d{2}$/.test(x.rosterSlot))) ||
+      (x.rosterSlot !== undefined && !isRosterSlot(x.rosterSlot)) ||
       (x.scheduled && !x.rosterSlot)
     )
       throw Error('Invalid shift in backup.');
@@ -326,6 +333,8 @@ function render() {
   const pay = calculate(start);
   $('periodTitle').textContent = range(start, pay.periodEnd);
   $('periodLabel').textContent = start === periodFor(today()) ? 'Current pay period' : 'Pay period';
+  $('prev').disabled = start <= firstTrackerDate;
+  $('next').disabled = pay.periodEnd >= lastTrackerDate;
   $('gross').textContent = money(pay.gross);
   $('takeHome').textContent = pay.takeHome === null ? '—' : money(pay.takeHome);
   $('withholdingSummary').textContent = pay.withholding === null
@@ -497,6 +506,7 @@ function renderCalendar() {
       }
       const btn = node('button', 'add', '+ Add shift');
       btn.type = 'button';
+      btn.disabled = !isDate(d);
       btn.setAttribute('aria-label', 'Add shift on ' + d);
       btn.onclick = () => openShift(d);
       day.append(btn);
@@ -547,6 +557,7 @@ function renderBreakdown(pay) {
 
 // Settings dialog
 let settingsPageScroll = 0;
+let pendingBackupImport;
 function appendCourseBreakRow({ start = '', end = '' } = {}) {
   const row = $('courseBreakTemplate').content.firstElementChild.cloneNode(true);
   const first = row.querySelector('[name="courseBreakStart"]');
@@ -580,6 +591,7 @@ function openSettings() {
   $('settingsForm').querySelector('.modal-body').scrollTop = 0;
 }
 $('settingsDialog').addEventListener('close', () => {
+  pendingBackupImport = undefined;
   document.documentElement.style.removeProperty('--settings-page-top');
   window.scrollTo({ top: settingsPageScroll, behavior: 'instant' });
 });
@@ -592,7 +604,7 @@ $('settingsForm').onsubmit = (e) => {
   const settings = { anchor: $('anchor').value, compliance: $('compliance').checked, courseBreaks };
   try {
     data = validate({ ...data, settings });
-    const updatedStart = periodFor(start);
+    const updatedStart = periodFor(start < firstTrackerDate ? firstTrackerDate : start);
     if (updatedStart !== start) selectedWeek = 1;
     start = updatedStart;
     persist();
@@ -817,7 +829,7 @@ for (const k of [
 $('shiftForm').onsubmit = (e) => {
   e.preventDefault();
   try {
-    if (activeRosterDraft && trackerAccount.roster?.shifts.get(activeShift)?.rosterSlot !== activeRosterDraft.rosterSlot) {
+    if (activeRosterDraft && trackerAccount?.roster?.shifts.get(activeShift)?.rosterSlot !== activeRosterDraft.rosterSlot) {
       throw Error('The roster changed. Close this draft and review the latest shift.');
     }
     const original = data.shifts.find((x) => x.id === activeShift);
@@ -898,15 +910,19 @@ document
   .querySelectorAll('[data-close]')
   .forEach((b) => (b.onclick = () => $(b.dataset.close).close()));
 function showPeriod(date) {
+  if (!isDate(date)) return;
   start = periodFor(date);
   selectedWeek = date < add(start, 7) ? 1 : 2;
   render();
 }
-$('prev').onclick = () => showPeriod(add(start, -14));
+$('prev').onclick = () => {
+  const date = add(start, -14);
+  showPeriod(date < firstTrackerDate ? firstTrackerDate : date);
+};
 $('next').onclick = () => showPeriod(add(start, 14));
 $('current').onclick = () => showPeriod(today());
 $('jump').onclick = () => {
-  $('jumpDate').value = start;
+  $('jumpDate').value = start < firstTrackerDate ? firstTrackerDate : start;
   $('jumpDialog').showModal();
 };
 $('jumpForm').onsubmit = (e) => {
@@ -935,12 +951,17 @@ $('export').onclick = () => {
 $('import').onclick = () => $('importFile').click();
 $('importFile').onchange = async (e) => {
   const f = e.target.files[0];
+  e.target.value = '';
   if (!f) return;
   const account = trackerAccount;
+  pendingBackupImport = f;
+  $('settingsError').textContent = '';
+  const isCurrent = () => pendingBackupImport === f && account === trackerAccount && account?.ready && $('settingsDialog').open;
   try {
     if (f.size > 10 * 1024 * 1024) throw Error('Backup exceeds 10 MB.');
-    const incoming = validate(JSON.parse(await f.text()));
-    if (account !== trackerAccount || !account?.ready) return;
+    const contents = await f.text();
+    if (!isCurrent()) return;
+    const incoming = validate(JSON.parse(contents));
     if (confirm('Replace all saved settings and shifts with this backup?')) {
       data = incoming;
       persist();
@@ -949,9 +970,9 @@ $('importFile').onchange = async (e) => {
       toast('Backup restored.');
     }
   } catch (err) {
-    $('settingsError').textContent = err.message;
+    if (isCurrent()) $('settingsError').textContent = err.message;
   } finally {
-    e.target.value = '';
+    if (pendingBackupImport === f) pendingBackupImport = undefined;
   }
 };
 $('print').onclick = () => {

@@ -11,6 +11,11 @@ const revisionPath = 'data->>_syncRevision';
 let trackerAccount;
 
 async function fetchCloudRequest(input, init) {
+  const callerSignal = init?.signal ?? (input instanceof Request ? input.signal : null);
+  if (typeof AbortSignal.timeout === 'function' && (!callerSignal || typeof AbortSignal.any === 'function')) {
+    const timeout = AbortSignal.timeout(15000);
+    init = { ...init, signal: callerSignal ? AbortSignal.any([callerSignal, timeout]) : timeout };
+  }
   const response = await fetch(input, init);
   if ((response.status !== 400 && response.status !== 401) ||
       (typeof input !== 'string' && !(input instanceof URL)) ||
@@ -75,13 +80,16 @@ function readDraft(account) {
   try {
     const draft = JSON.parse(sessionStorage.getItem(account.draftKey));
     if (!draft) return null;
+    if (typeof draft.revision !== 'string' || !draft.revision ||
+        (draft.baseRevision != null && (typeof draft.baseRevision !== 'string' || !draft.baseRevision))) return null;
     const attemptedRevisions = Array.isArray(draft.attemptedRevisions)
       ? draft.attemptedRevisions
       : [draft.attemptedRevision];
     return {
-      ...draft,
+      revision: draft.revision,
+      baseRevision: draft.baseRevision,
       data: validate(draft.data),
-      attemptedRevisions: attemptedRevisions.filter((revision) => typeof revision === 'string')
+      attemptedRevisions: attemptedRevisions.filter((revision) => typeof revision === 'string' && revision)
     };
   } catch {
     return null;
@@ -151,7 +159,7 @@ async function writeCloud(account, draft) {
 }
 
 async function savePending(account) {
-  if (!account?.pending || account.saving || account.conflict || account !== trackerAccount) return;
+  if (!account?.pending || account.saving || account.conflict || account.signingOut || account !== trackerAccount) return;
   account.saving = true;
   account.failed = false;
   let failureMessage;
@@ -181,16 +189,21 @@ async function savePending(account) {
     failureMessage = saveFailureMessage(error);
   } finally {
     account.saving = false;
+    const retry = account.retryWhenIdle && account.failed;
+    account.retryWhenIdle = false;
     if (account === trackerAccount) {
       $('signOut').disabled = false;
       const message = account.conflict ? 'Cloud copy changed. Export your edits before loading it.'
         : failureMessage ?? 'Synced to server';
       showSaveStatus(account, message);
+      if (retry) void savePending(account);
     }
   }
 }
 
 async function loadAccount(account) {
+  if (!account || account.loading || account !== trackerAccount) return;
+  account.loading = true;
   $('accountStatus').textContent = 'Loading your tracker…';
   $('accountError').textContent = '';
   $('retryLoad').hidden = true;
@@ -201,6 +214,9 @@ async function loadAccount(account) {
     const draft = readDraft(account);
     account.revision = rowRevision(row);
     account.attemptedRevisions = new Set();
+    account.pending = null;
+    account.conflict = false;
+    account.failed = false;
     account.ready = true;
 
     if (draft && draft.revision !== account.revision) {
@@ -240,15 +256,17 @@ async function loadAccount(account) {
     if (account !== trackerAccount) return;
     account.ready = false;
     $('accountStatus').textContent = '';
-    $('accountError').textContent = error.code === 'PGRST205' || error.code === '42P01'
+    $('accountError').textContent = error?.code === 'PGRST205' || error?.code === '42P01'
       ? 'Fortnight could not find its table in Supabase. Check the database setup and retry.'
       : 'Could not load your tracker. Check your connection and retry.';
     $('retryLoad').hidden = false;
+  } finally {
+    account.loading = false;
   }
 }
 
 function applySession(session) {
-  const id = session?.user.id;
+  const id = session?.user?.id;
   if (trackerAccount !== undefined && trackerAccount?.id === id) return;
   trackerAccount = id ? { id, draftKey: `${KEY}:draft:${id}`, dismissedShiftReminders: new Map() } : null;
 
@@ -263,6 +281,8 @@ function applySession(session) {
   $('accountError').textContent = '';
   $('accountStatus').textContent = '';
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  $('toast').hidden = true;
+  pendingBackupImport = undefined;
   data = emptyTrackerData();
   activeShift = null;
   activeDate = null;
@@ -273,19 +293,25 @@ function applySession(session) {
 
 async function signOut() {
   const account = trackerAccount;
-  if (account?.saving) return;
-  if (account?.pending && !confirm('Some edits are awaiting a cloud save. Sign out anyway?')) return;
-  const button = account?.ready ? $('signOut') : $('exitAccount');
+  if (!account || account.saving || account.signingOut) return;
+  if (account.pending && !confirm('Some edits are awaiting a cloud save. Sign out anyway?')) return;
+  const button = account.ready ? $('signOut') : $('exitAccount');
+  account.signingOut = true;
   button.disabled = true;
+  $('tracker').inert = true;
   try {
     const { error } = await cloud.auth.signOut({ scope: 'local' });
     if (error) throw error;
-    applySession(null);
+    if (account === trackerAccount) applySession(null);
   } catch {
-    if (account?.ready) toast('Could not sign out. Please try again.');
-    else $('accountError').textContent = 'Could not sign out. Please try again.';
+    if (account === trackerAccount) {
+      if (account.ready) toast('Could not sign out. Please try again.');
+      else $('accountError').textContent = 'Could not sign out. Please try again.';
+    }
   } finally {
+    account.signingOut = false;
     button.disabled = false;
+    if (account === trackerAccount) $('tracker').inert = false;
   }
 }
 
@@ -354,7 +380,11 @@ $('retrySave').onclick = () => {
 };
 $('signOut').onclick = signOut;
 $('exitAccount').onclick = signOut;
-window.addEventListener('online', () => void savePending(trackerAccount));
+window.addEventListener('online', () => {
+  const account = trackerAccount;
+  if (account?.saving) account.retryWhenIdle = true;
+  else void savePending(account);
+});
 window.addEventListener('beforeunload', (event) => {
   if (!trackerAccount?.pending) return;
   event.preventDefault();
