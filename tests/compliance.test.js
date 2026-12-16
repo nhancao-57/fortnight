@@ -4,7 +4,12 @@ const { join } = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
 
-// Load the browser scripts without starting a cloud session or a roster timer.
+// Use the page's script order without starting a cloud session or a roster timer.
+const appDir = join(__dirname, '../fortnight');
+const html = readFileSync(join(appDir, 'index.html'), 'utf8');
+const scripts = Array.from(html.matchAll(/<script src="(wage-[^"]+\.js)"/g), ([, file]) => file)
+  .filter((file) => file !== 'wage-theme.js');
+
 function tracker() {
   const context = vm.createContext({
     document: {
@@ -12,14 +17,16 @@ function tracker() {
       querySelectorAll: () => [],
       addEventListener() {}
     },
-    window: {},
+    window: { addEventListener() {} },
     matchMedia: () => ({}),
     setInterval() {},
-    trackerAccount: { roster: { shifts: new Map() } }
+    supabase: { createClient: () => ({ auth: { onAuthStateChange() {} } }) }
   });
-  for (const file of ['wage-tax.js', 'wage-main.js', 'wage-roster.js']) {
-    vm.runInContext(readFileSync(join(__dirname, '../fortnight', file), 'utf8'), context, { filename: file });
+  for (const file of scripts) {
+    vm.runInContext(readFileSync(join(appDir, file), 'utf8'), context, { filename: file });
   }
+  context.trackerAccount = vm.runInContext('trackerAccount = { roster: { shifts: new Map() } }', context);
+  context.cloud = vm.runInContext('cloud', context);
   context.data = vm.runInContext('data', context);
   return context;
 }
@@ -44,6 +51,36 @@ test('counts visible drafts and scheduled shifts once while payroll uses worked 
   assert.equal(pay.visa, 8);
   const { worked, scheduled, draft, hours } = app.visaWindows(monday, monday)[0];
   assert.deepEqual([worked, scheduled, draft, hours], [8, 7.5, 8, 23.5]);
+});
+
+test('weekly headers show earned pay and only project pending paid shifts', () => {
+  const app = tracker();
+  const headers = [];
+  app.document.createElement = () => ({
+    setAttribute() {},
+    append(...children) {
+      if (this.className === 'week-header') headers.push(children[1].textContent);
+    }
+  });
+  app.document.getElementById = () => ({
+    dataset: {}, replaceChildren() {}, append() {}, setAttribute() {}
+  });
+  vm.runInContext(`start = '${monday}'`, app);
+  const sunday = '2026-12-20';
+  const nextMonday = '2026-12-21';
+  app.data.jobs[0].rateOverrides[monday] = 40;
+  app.data.shifts.push(
+    shift('worked', monday, 4, { visa: 2 }),
+    shift('weekend', sunday, 2),
+    shift('scheduled', sunday, 3, { scheduled: true }),
+    shift('other', nextMonday, 6, { type: 'other' }),
+    shift('next', nextMonday, 1)
+  );
+  const feed = app.trackerAccount.roster.shifts;
+  feed.set('scheduled', shift('scheduled', sunday, 3, { draft: true }));
+  feed.set('draft', shift('draft', monday, 4.5, { draft: true, jobId: undefined }));
+  app.renderCalendar(app.visibleRosterDrafts());
+  assert.deepEqual(headers, ['6 h paid · 13.5 h projected · $254.78', '1 h paid · $34.44']);
 });
 
 test('preview replaces a draft or saved shift, checks both fortnights and leaves saved data alone', () => {
@@ -185,7 +222,7 @@ test('incomplete feeds warn until a clean refresh, and moved shifts flag both da
   app.renderSchedule = app.renderForecast = () => {};
   const review = (date) => app.visaSummary(app.visaWindows(date, date)).review;
   const feed = { entries: [], skipped: 1 };
-  app.cloud = { functions: { invoke: async () => ({ data: feed }) } };
+  app.cloud.functions = { invoke: async () => ({ data: feed }) };
   const pending = app.refreshHumanforce(account);
   assert.equal(review(monday), true);
   await pending;

@@ -148,7 +148,7 @@
           <div class="small muted" id="superSub"></div>
         </div>
         <div class="metric">
-          <div class="metric-label">Payable hours</div>
+          <div class="metric-label">Paid hours</div>
           <div class="amount" id="hours">0 h</div>
           <div class="small muted" id="hoursSub"></div>
         </div>
@@ -537,9 +537,17 @@
     <div id="toast" class="toast" role="status" hidden></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Shared data uses the tax defaults. Load the account session after all UI handlers. -->
     <script src="wage-tax.js"></script>
+    <script src="wage-data.js"></script>
     <script src="wage-main.js"></script>
+    <script src="wage-payroll.js"></script>
+    <script src="wage-compliance.js"></script>
+    <script src="wage-calendar.js"></script>
+    <script src="wage-settings.js"></script>
+    <script src="wage-shifts.js"></script>
     <script src="wage-roster.js"></script>
+    <script src="wage-sync.js"></script>
     <script src="wage-account.js"></script>
   </body>
 </html>
