@@ -200,7 +200,7 @@
             ></label
           >
           <p class="note">
-            Rates apply to all periods and assume casual loading is included. Estimates exclude
+            Default rates apply across all periods and assume casual loading is included. Estimates exclude
             separate public holiday, overtime, tax and award adjustments.
           </p>
           <hr class="section-rule" />
@@ -311,6 +311,25 @@
             /><span class="small muted"
               >Use if actual visa-counted work differs from payable time.</span
             >
+          </div>
+          <label class="check" id="exceptionRateToggle" for="useExceptionRate">
+            <input id="useExceptionRate" type="checkbox" aria-controls="exceptionRateField" />
+            <span>Use an exception pay rate for this date</span>
+          </label>
+          <div class="field" id="exceptionRateField" hidden>
+            <label for="exceptionRate">Hourly pay rate (AUD)</label>
+            <input
+              id="exceptionRate"
+              type="number"
+              min="0"
+              max="10000"
+              step="0.01"
+              inputmode="decimal"
+              aria-describedby="exceptionRateHelp"
+              required
+              disabled
+            />
+            <span class="small muted" id="exceptionRateHelp">Applies to all paid shifts on this date.</span>
           </div>
           <div class="callout" id="shiftEstimate"></div>
           <p class="error" id="shiftError" role="alert"></p>

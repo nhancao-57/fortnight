@@ -48,7 +48,7 @@ const defaults = () => ({
   anchor: monday(today()),
   compliance: true
 });
-let data = { settings: defaults(), shifts: [] };
+let data = { settings: defaults(), shifts: [], rateOverrides: {} };
 let start;
 let selectedWeek = 1;
 let storageOK = true;
@@ -99,6 +99,13 @@ function validate(obj) {
   for (const k of ['includeAllowance', 'compliance'])
     if (typeof s[k] !== 'boolean') throw Error('Invalid setting: ' + k);
   if (!isDate(s.anchor)) throw Error('Invalid payroll anchor.');
+  const { rateOverrides = {} } = obj;
+  if (!rateOverrides || typeof rateOverrides !== 'object' || Array.isArray(rateOverrides))
+    throw Error('Invalid exception pay rates in backup.');
+  for (const [date, rate] of Object.entries(rateOverrides)) {
+    if (!isDate(date) || !Number.isFinite(rate) || rate < 0 || rate > 10000 || round(rate) !== rate)
+      throw Error('Invalid exception pay rate in backup.');
+  }
   let ids = new Set(),
     totals = new Map();
   for (const x of obj.shifts) {
@@ -131,6 +138,7 @@ function validate(obj) {
   }
   return {
     settings: { ...s },
+    rateOverrides: { ...rateOverrides },
     shifts: obj.shifts.map((x) => ({
       id: x.id,
       date: x.date,
@@ -189,7 +197,7 @@ function kind(d) {
   return dow(d) === 0 ? 'sunday' : dow(d) === 6 ? 'saturday' : 'weekday';
 }
 function rate(d) {
-  return data.settings[kind(d)];
+  return data.rateOverrides[d] ?? data.settings[kind(d)];
 }
 function inRange(a, b) {
   return data.shifts.filter((x) => x.date >= a && x.date <= b);
@@ -202,16 +210,26 @@ function calculate(periodStart) {
   const shifts = inRange(periodStart, periodEnd);
   const paid = shifts.filter((shift) => shift.type === 'paid');
   const groups = {};
+  const exceptionHours = new Map();
+
+  for (const shift of paid) {
+    if (data.rateOverrides[shift.date] !== undefined)
+      exceptionHours.set(shift.date, (exceptionHours.get(shift.date) ?? 0) + shift.hours);
+  }
 
   for (const dayType of ['weekday', 'saturday', 'sunday']) {
     const hours = sum(
-      paid.filter((shift) => kind(shift.date) === dayType),
+      paid.filter((shift) => !exceptionHours.has(shift.date) && kind(shift.date) === dayType),
       (shift) => shift.hours
     );
     groups[dayType] = { hours, amount: round(hours * data.settings[dayType]) };
   }
 
-  const wages = round(Object.values(groups).reduce((total, group) => total + group.amount, 0));
+  const exceptions = [...exceptionHours.keys()].sort().map((date) => {
+    const hours = round(exceptionHours.get(date));
+    return { date, hours, amount: round(hours * rate(date)) };
+  });
+  const wages = sum([...Object.values(groups), ...exceptions], (group) => group.amount);
   const gross = round(wages + data.settings.allowance);
   const superAllowance = data.settings.includeAllowance ? data.settings.allowance : 0;
   const superGross = round(((wages + superAllowance) * data.settings.superRate) / 100);
@@ -221,6 +239,7 @@ function calculate(periodStart) {
     shifts,
     paid,
     groups,
+    exceptions,
     wages,
     gross,
     superGross,
@@ -409,6 +428,11 @@ function renderBreakdown(pay) {
     ['Weekday', hrs(pay.groups.weekday.hours), money(pay.groups.weekday.amount)],
     ['Saturday', hrs(pay.groups.saturday.hours), money(pay.groups.saturday.amount)],
     ['Sunday', hrs(pay.groups.sunday.hours), money(pay.groups.sunday.amount)],
+    ...pay.exceptions.map(({ date, hours, amount }) => [
+      `Exception rate (${fmt(date, { day: 'numeric', month: 'short' })})`,
+      hrs(hours),
+      money(amount)
+    ]),
     ['First aid allowance', '—', money(data.settings.allowance)],
     ['Gross wage', hrs(pay.hours), money(pay.gross)]
   ];
@@ -447,7 +471,7 @@ $('settingsForm').onsubmit = (e) => {
   s.anchor = $('anchor').value;
   for (const k of ['includeAllowance', 'compliance']) s[k] = $(k).checked;
   try {
-    data = validate({ settings: s, shifts: data.shifts });
+    data = validate({ ...data, settings: s });
     const updatedStart = periodFor(start);
     if (updatedStart !== start) selectedWeek = 1;
     start = updatedStart;
@@ -471,6 +495,9 @@ function openShift(d, x = null) {
     year: 'numeric'
   });
   $('shiftType').value = x?.type || 'paid';
+  const exceptionRate = data.rateOverrides[d];
+  $('useExceptionRate').checked = exceptionRate !== undefined;
+  $('exceptionRate').value = exceptionRate ?? '';
   $('shiftHours').value = x?.hours ?? '';
   $('useShiftTimes').checked = Boolean(x?.timing);
   $('shiftStart').value = x?.timing?.start ?? '';
@@ -493,8 +520,14 @@ function readShiftTiming() {
 function shiftPreview() {
   const paid = $('shiftType').value === 'paid';
   const useTimes = $('useShiftTimes').checked;
+  const useExceptionRate = paid && $('useExceptionRate').checked;
+  const exceptionRate = $('exceptionRate');
   const hoursLabel = paid ? 'Payable hours' : 'Visa-counted hours';
   $('hoursLabel').textContent = `${hoursLabel} (decimal)`;
+  $('exceptionRateToggle').hidden = !paid;
+  $('useExceptionRate').disabled = !paid;
+  $('exceptionRateField').hidden = !useExceptionRate;
+  exceptionRate.disabled = !useExceptionRate;
   $('visaOverrideField').hidden = !paid;
   $('visaHours').disabled = !paid;
   $('manualHoursField').hidden = useTimes;
@@ -519,7 +552,11 @@ function shiftPreview() {
   }
   $('calculatedHours').textContent = calculated;
   if (paid) {
-    const hourlyRate = rate(activeDate);
+    if (useExceptionRate && !exceptionRate.validity.valid) {
+      $('shiftEstimate').textContent = 'Enter an exception rate to see estimated earnings.';
+      return;
+    }
+    const hourlyRate = useExceptionRate ? exceptionRate.valueAsNumber : data.settings[kind(activeDate)];
     const estimate = hours > 0
       ? ` · Estimated shift earnings: ${money(round(hours * hourlyRate))}`
       : '';
@@ -528,7 +565,10 @@ function shiftPreview() {
     $('shiftEstimate').textContent = 'Counts toward visa hours only.';
   }
 }
-for (const k of ['shiftType', 'shiftHours', 'visaHours', 'useShiftTimes', 'shiftStart', 'shiftEnd', 'shiftBreak'])
+for (const k of [
+  'shiftType', 'shiftHours', 'visaHours', 'useShiftTimes', 'shiftStart', 'shiftEnd', 'shiftBreak',
+  'useExceptionRate', 'exceptionRate'
+])
   $(k).addEventListener('input', shiftPreview);
 $('shiftForm').onsubmit = (e) => {
   e.preventDefault();
@@ -542,8 +582,14 @@ $('shiftForm').onsubmit = (e) => {
       globalThis.crypto?.randomUUID?.() ||
       Date.now().toString(36) + Math.random().toString(36);
     const shift = { id, date: activeDate, type, hours, visa, ...(timing && { timing }) };
+    const rateOverrides = { ...data.rateOverrides };
+    if (type === 'paid') {
+      if ($('useExceptionRate').checked) rateOverrides[activeDate] = $('exceptionRate').valueAsNumber;
+      else delete rateOverrides[activeDate];
+    }
     data = validate({
-      settings: data.settings,
+      ...data,
+      rateOverrides,
       shifts: [...data.shifts.filter((x) => x.id !== id), shift]
     });
     persist();
