@@ -652,6 +652,7 @@ function openShift(d, x = null) {
     month: 'long',
     year: 'numeric'
   });
+  $('shiftJobLabel').textContent = x?.draft || x?.rosterSlot ? 'Assign to' : 'Job';
   const select = $('shiftType');
   const available = data.jobs.filter((job) => !job.archived || job.id === x?.jobId);
   const prompt = new Option('Choose a job', '');
