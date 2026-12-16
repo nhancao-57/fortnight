@@ -73,7 +73,7 @@
 html {
   overscroll-behavior-x: none;
 }
-/* Keep scrolling and pinch zoom available on the page and inside dialogs. */
+/* Avoid double-tap zoom on the page and inside dialogs. */
 html,
 button,
 input,
@@ -1195,6 +1195,17 @@ button.job-row-button {
 }
 
 /* Narrow screens and printing */
+@media screen and (pointer: coarse) {
+  /* The root limits zoom for all descendants, including scrollable dialogs. */
+  html {
+    touch-action: pan-x pan-y;
+  }
+  /* Avoid focus zoom on large tablets outside the compact layout. */
+  .field input,
+  .field select {
+    font-size: 16px;
+  }
+}
 @media screen and (max-width: 850px) {
   .metric {
     padding: 16px;

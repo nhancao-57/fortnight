@@ -1147,6 +1147,11 @@ $('print').onclick = () => {
   window.print();
 };
 
+// Safari can also send a native gesture event for a pinch.
+document.addEventListener('gesturestart', (event) => {
+  if (matchMedia('screen and (pointer: coarse)').matches) event.preventDefault();
+}, { passive: false });
+
 // Keep mobile dialogs above keyboards that shrink only the visual viewport.
 if (window.visualViewport) {
   const viewport = window.visualViewport;
