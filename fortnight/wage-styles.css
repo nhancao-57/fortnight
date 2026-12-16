@@ -34,10 +34,10 @@
 @media screen {
   :root[data-theme='dark'] {
     color-scheme: dark;
-    --bg: #101916;
-    --surface: #182521;
-    --surface-muted: #1d2b26;
-    --subtle: #21312b;
+    --bg: #101012;
+    --surface: #1a1a1d;
+    --surface-muted: #202023;
+    --subtle: #252529;
     --ink: #e7f2ec;
     --muted: #afc1b7;
     --line: #344a40;
@@ -54,11 +54,11 @@
     --hero: #214f3d;
     --hero-muted: #d0e9db;
     --field-border: #526e5f;
-    --login-field: #14201c;
+    --login-field: #151517;
     --other-shift: #302a40;
-    --picker-bg: #202f29;
+    --picker-bg: #232327;
     --picker-border: #587a68;
-    --backdrop: #070d0acc;
+    --backdrop: #050506cc;
     --shadow: rgb(0 0 0 / 30%);
     --dialog-shadow: rgb(0 0 0 / 55%);
     --toast-bg: #d8eee0;
