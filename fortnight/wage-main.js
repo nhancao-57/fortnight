@@ -105,6 +105,9 @@ function validate(obj) {
   const { rateOverrides = {} } = obj;
   if (!rateOverrides || typeof rateOverrides !== 'object' || Array.isArray(rateOverrides))
     throw Error('Invalid exception pay rates in backup.');
+  const { dismissedRosterDrafts = [] } = obj;
+  if (!Array.isArray(dismissedRosterDrafts) || dismissedRosterDrafts.some((id) => typeof id !== 'string' || !id))
+    throw Error('Invalid dismissed Humanforce drafts in backup.');
   for (const [date, rate] of Object.entries(rateOverrides)) {
     if (!isDate(date) || !Number.isFinite(rate) || rate < 0 || rate > 10000 || round(rate) !== rate)
       throw Error('Invalid exception pay rate in backup.');
@@ -147,6 +150,7 @@ function validate(obj) {
   return {
     settings: { ...s, withholdingScale },
     rateOverrides: { ...rateOverrides },
+    dismissedRosterDrafts: [...new Set(dismissedRosterDrafts)],
     shifts: obj.shifts.map((x) => ({
       id: x.id,
       date: x.date,
@@ -315,8 +319,9 @@ function renderCalendar() {
   const host = $('calendar');
   const currentDate = today();
   const roster = trackerAccount?.roster;
-  const savedIds = new Set(data.shifts.map((x) => x.id));
-  const drafts = roster ? [...roster.shifts.values()].filter((x) => !savedIds.has(x.id)) : [];
+  const hiddenDraftIds = new Set(data.dismissedRosterDrafts);
+  for (const shift of data.shifts) hiddenDraftIds.add(shift.id);
+  const drafts = roster ? [...roster.shifts.values()].filter((x) => !hiddenDraftIds.has(x.id)) : [];
   $('rosterStatus').hidden = !roster?.url;
   $('rosterStatus').textContent = roster?.message ?? '';
   $('addToday').hidden = currentDate < start || currentDate > add(start, 13);
@@ -393,11 +398,10 @@ function renderCalendar() {
           edit.onclick = () => openShift(d, x);
           const del = node('button', '', '×');
           del.type = 'button';
-          del.title = 'Remove shift';
-          del.setAttribute('aria-label', `Remove shift on ${d}`);
-          del.onclick = () => removeShift(x.id);
-          chip.append(edit);
-          if (!x.draft) chip.append(del);
+          del.title = x.draft ? 'Remove draft' : 'Remove shift';
+          del.setAttribute('aria-label', x.draft ? `Remove Humanforce draft on ${d}, ${details}` : `Remove shift on ${d}`);
+          del.onclick = () => removeShift(x.id, x.draft);
+          chip.append(edit, del);
           wrap.append(chip);
         }
         day.append(wrap);
@@ -521,7 +525,8 @@ function openShift(d, x = null) {
   $('shiftEnd').value = x?.timing?.end ?? '';
   $('shiftBreak').value = x?.timing?.breakMinutes ?? 0;
   $('visaHours').value = x && x.type === 'paid' && x.visa !== x.hours ? x.visa : '';
-  $('deleteShift').hidden = !x || Boolean(x.draft);
+  $('deleteShift').hidden = !x;
+  $('deleteShift').textContent = x?.draft ? 'Remove draft' : 'Remove shift';
   $('shiftError').textContent = '';
   shiftPreview();
   $('shiftDialog').showModal();
@@ -632,14 +637,20 @@ $('shiftForm').onsubmit = (e) => {
     $('shiftError').textContent = err.message.replace('in backup', '');
   }
 };
-function removeShift(id) {
-  if (!confirm('Remove this shift?')) return;
-  data.shifts = data.shifts.filter((x) => x.id !== id);
+function removeShift(id, draft = false) {
+  if (draft) {
+    if (data.dismissedRosterDrafts?.includes(id) || data.shifts.some((x) => x.id === id)) return;
+    if (!confirm('Remove this draft from Fortnight and hide it from future refreshes?')) return;
+    data.dismissedRosterDrafts = [...(data.dismissedRosterDrafts ?? []), id];
+  } else {
+    if (!confirm('Remove this shift?')) return;
+    data.shifts = data.shifts.filter((x) => x.id !== id);
+  }
   persist();
   if ($('shiftDialog').open) $('shiftDialog').close();
   render();
 }
-$('deleteShift').onclick = () => removeShift(activeShift);
+$('deleteShift').onclick = () => removeShift(activeShift, Boolean(activeRosterDraft));
 
 // Dialog controls and pay period navigation
 const appMenu = $('appMenu');
