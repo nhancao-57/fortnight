@@ -65,10 +65,14 @@ function storeDraft(account) {
 }
 
 function showSaveStatus(account, message) {
+  const needsAttention = Boolean(account.failed || account.conflict);
   $('saveState').textContent = message;
-  $('saveState').classList.toggle('warn', account.failed || account.conflict);
+  $('saveState').classList.toggle('warn', needsAttention);
+  appMenuToggle.classList.toggle('has-sync-warning', needsAttention);
+  appMenuToggle.setAttribute('aria-label', needsAttention ? 'App menu, sync needs attention' : 'App menu');
   $('retrySave').hidden = !account.failed || account.conflict || account.saving;
   $('loadCloud').hidden = !account.conflict;
+  if (needsAttention && !appMenu.open) toast('Sync needs attention. Open the app menu.');
 }
 
 function persist() {
@@ -106,7 +110,7 @@ async function savePending(account) {
   account.saving = true;
   account.failed = false;
   $('signOut').disabled = true;
-  showSaveStatus(account, 'Saving to Supabase…');
+  showSaveStatus(account, 'Syncing…');
   try {
     while (account.pending && account === trackerAccount) {
       account.attempt ??= account.pending;
@@ -131,7 +135,7 @@ async function savePending(account) {
       $('signOut').disabled = false;
       const message = account.conflict ? 'Cloud copy changed. Export your edits before loading it.'
         : account.failed ? 'Cloud save failed. Your edits are still in this tab.'
-        : 'Saved to Supabase';
+        : 'Synced to server';
       showSaveStatus(account, message);
     }
   }
@@ -176,7 +180,7 @@ async function loadAccount(account) {
     } else if (!row) {
       persist();
     } else {
-      showSaveStatus(account, 'Saved to Supabase');
+      showSaveStatus(account, 'Synced to server');
     }
   } catch (error) {
     if (account !== trackerAccount) return;
@@ -194,6 +198,7 @@ function applySession(session) {
   if (trackerAccount !== undefined && trackerAccount?.id === id) return;
   trackerAccount = id ? { id, draftKey: `${KEY}:draft:${id}` } : null;
 
+  appMenu.open = false;
   $('tracker').hidden = true;
   $('tracker').inert = false;
   $('accountScreen').hidden = false;
@@ -276,16 +281,22 @@ $('loadCloud').onclick = async () => {
     account.conflict = false;
     storeDraft(account);
     showPeriod(today());
-    showSaveStatus(account, row ? 'Saved to Supabase' : 'No cloud save yet');
+    showSaveStatus(account, row ? 'Synced to server' : 'No cloud save yet');
   } catch {
     toast('Could not load the cloud copy. Your edits are still in this tab.');
   } finally {
-    if (account === trackerAccount) $('tracker').inert = false;
+    if (account === trackerAccount) {
+      $('tracker').inert = false;
+      if (appMenu.open) appMenuToggle.focus();
+    }
   }
 };
 
 $('retryLoad').onclick = () => void loadAccount(trackerAccount);
-$('retrySave').onclick = () => void savePending(trackerAccount);
+$('retrySave').onclick = () => {
+  appMenuToggle.focus();
+  void savePending(trackerAccount);
+};
 $('signOut').onclick = signOut;
 $('exitAccount').onclick = signOut;
 window.addEventListener('online', () => void savePending(trackerAccount));

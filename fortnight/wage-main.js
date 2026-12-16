@@ -583,7 +583,22 @@ function removeShift(id) {
 $('deleteShift').onclick = () => removeShift(activeShift);
 
 // Dialog controls and pay period navigation
-$('settingsBtn').onclick = openSettings;
+const appMenu = $('appMenu');
+const appMenuToggle = $('appMenuToggle');
+$('settingsBtn').onclick = () => {
+  appMenu.open = false;
+  appMenuToggle.focus();
+  openSettings();
+};
+document.addEventListener('click', (event) => {
+  if (appMenu.open && !appMenu.contains(event.target)) appMenu.open = false;
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !appMenu.open) return;
+  event.preventDefault();
+  appMenu.open = false;
+  appMenuToggle.focus();
+});
 $('week1Btn').onclick = () => selectWeek(1);
 $('week2Btn').onclick = () => selectWeek(2);
 $('addToday').onclick = () => {
@@ -643,7 +658,7 @@ $('importFile').onchange = async (e) => {
       persist();
       $('settingsDialog').close();
       showPeriod(today());
-      toast('Backup loaded. Check the cloud save status.');
+      toast('Backup restored.');
     }
   } catch (err) {
     $('settingsError').textContent = err.message;

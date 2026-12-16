@@ -23,10 +23,7 @@
         <div class="account-brand">
           <div class="account-wordmark">
             <img src="icons/fortnight-192.png" width="48" height="48" alt="" />
-            <div>
-              <strong>Fortnight</strong>
-              <span>Wage &amp; hours tracker</span>
-            </div>
+            <strong>Fortnight</strong>
           </div>
           <div class="account-calendar" aria-hidden="true">
             <div class="account-calendar-grid">
@@ -39,7 +36,6 @@
           <h1 id="accountTitle">Sign in</h1>
           <p id="accountStatus" class="account-message" role="status">Checking your session…</p>
           <form id="loginForm" hidden>
-            <p class="account-message">Access your saved shifts and tracker settings.</p>
             <div class="account-field">
               <label for="loginEmail">Email address</label>
               <input id="loginEmail" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required />
@@ -63,31 +59,47 @@
     </main>
 
     <main id="tracker" class="shell" hidden>
-      <header class="top">
-        <div class="brand">
+      <header class="app-bar">
+        <div class="app-brand">
+          <img src="icons/fortnight-192.png" width="30" height="30" alt="" />
           <strong>Fortnight</strong>
-          <span class="small muted">Wage &amp; hours tracker</span>
         </div>
-        <div class="top-actions">
-          <span id="saveState" class="saved" role="status"></span>
-          <button id="retrySave" type="button" hidden>Retry save</button>
-          <button id="loadCloud" type="button" hidden>Load cloud copy</button>
-          <button id="settingsBtn" aria-haspopup="dialog">Settings</button>
-          <button id="signOut" type="button">Sign out</button>
-        </div>
+        <details id="appMenu" class="app-menu">
+          <summary id="appMenuToggle" aria-label="App menu">
+            <span class="app-menu-icon" aria-hidden="true"></span>
+          </summary>
+          <div class="app-menu-panel">
+            <button id="settingsBtn" type="button" aria-haspopup="dialog">Settings</button>
+            <button id="signOut" type="button">Sign out</button>
+            <div class="app-menu-footer">
+              <span id="saveState" class="saved" role="status"></span>
+              <button id="retrySave" type="button" hidden>Retry sync</button>
+              <button id="loadCloud" type="button" hidden>Load cloud copy</button>
+            </div>
+          </div>
+        </details>
       </header>
 
       <section class="period-head">
-        <div>
-          <div id="periodLabel" class="small muted">Pay period</div>
-          <h1 id="periodTitle"></h1>
+        <div class="period-caption">
+          <span id="periodLabel" class="small muted">Pay period</span>
+          <button id="current" type="button" aria-label="Go to current pay period">Today</button>
         </div>
-        <div class="nav">
-          <button id="prev" class="icon" aria-label="Previous pay period">‹</button>
-          <button id="current">Current period</button>
-          <button id="next" class="icon" aria-label="Next pay period">›</button>
-          <button id="jump">Go to date</button>
+        <div class="period-navigation" role="group" aria-label="Pay period navigation">
+          <button id="prev" type="button" class="period-step" aria-label="Previous pay period">
+            <span class="chevron chevron-left" aria-hidden="true"></span>
+          </button>
+          <h1>
+            <button id="jump" type="button" aria-haspopup="dialog" aria-describedby="periodJumpHint">
+              <span id="periodTitle"></span>
+              <span class="chevron chevron-down" aria-hidden="true"></span>
+            </button>
+          </h1>
+          <button id="next" type="button" class="period-step" aria-label="Next pay period">
+            <span class="chevron chevron-right" aria-hidden="true"></span>
+          </button>
         </div>
+        <span id="periodJumpHint" hidden>Go to a date</span>
       </section>
 
       <section class="panel" aria-labelledby="calendarTitle">
