@@ -1221,6 +1221,10 @@ dialog .modal-head {
     flex-flow: row wrap;
     gap: 4px 12px;
   }
+}
+
+@media screen and (min-width: 701px) and (max-width: 1100px) and (hover: none) and (pointer: coarse) and (orientation: portrait),
+  screen and (min-width: 701px) and (max-width: 999px) and (hover: none) and (pointer: coarse) {
   .day {
     grid-template-columns: 4.5rem minmax(0, 1fr) auto;
     padding-inline: 14px;
@@ -1229,7 +1233,17 @@ dialog .modal-head {
     grid-area: 1 / 1;
   }
   .day-today {
-    grid-area: 2 / 1;
+    grid-area: 1 / 1;
+    align-self: start;
+    margin-top: 25px;
+  }
+  .day.today {
+    min-height: 57px;
+  }
+  .day.today .day-top,
+  .day:has(.day-shifts) .day-top {
+    align-self: start;
+    padding-top: 4px;
   }
   .day-shifts {
     grid-area: 1 / 2;
@@ -1255,8 +1269,22 @@ dialog .modal-head {
   .day-top {
     justify-content: space-between;
   }
+  .day-today {
+    margin-top: 3px;
+  }
   .day .add {
     padding-inline: 0;
+  }
+}
+
+@media screen and (min-width: 1000px) and (orientation: landscape) and (hover: none) and (pointer: coarse),
+  screen and (min-width: 1101px) and (hover: none) and (pointer: coarse) {
+  .shift button:not(.edit) {
+    display: none;
+  }
+  .shift .edit,
+  .day .add {
+    min-height: 44px;
   }
 }
 
