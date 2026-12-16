@@ -127,7 +127,13 @@ function persist() {
 }
 
 async function writeCloud(account, draft) {
-  const payload = { ...draft.data, _syncRevision: draft.revision };
+  const originalJob = draft.data.jobs.find((job) => job.id === originalJobId);
+  const payload = {
+    ...draft.data,
+    // The existing database check still requires the legacy top-level map.
+    rateOverrides: originalJob?.rateOverrides ?? {},
+    _syncRevision: draft.revision
+  };
   if (account.revision === undefined) {
     const { error, status } = await cloudTable().insert({ user_id: account.id, data: payload });
     if (!error) return true;
