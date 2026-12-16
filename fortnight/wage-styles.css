@@ -1064,6 +1064,7 @@ dialog .modal-head {
   margin-bottom: 10px;
 }
 .course-breaks {
+  container-type: inline-size;
   margin-top: 16px;
 }
 .course-breaks h4 {
@@ -1078,11 +1079,20 @@ dialog .modal-head {
   margin-bottom: 12px;
 }
 .course-break-row .field {
+  min-width: 0;
   margin: 0;
 }
+.course-break-row input,
 .course-break-row button {
-  min-height: 41px;
-  justify-self: start;
+  min-height: 46px;
+}
+@container (max-width: 460px) {
+  .course-break-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .course-break-row button {
+    grid-column: 1 / -1;
+  }
 }
 .jobs-heading {
   display: flex;
@@ -1442,12 +1452,6 @@ button.job-row-button {
   #settingsForm .modal-body {
     flex: 1;
     overscroll-behavior: none;
-  }
-  .course-break-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .course-break-row button {
-    grid-column: 1 / -1;
   }
   #settingsForm .actions {
     display: grid;
