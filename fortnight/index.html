@@ -18,24 +18,49 @@
     <link rel="stylesheet" href="wage-styles.css" />
   </head>
   <body>
-    <section id="accountScreen" class="shell account-screen" aria-labelledby="accountTitle">
-      <div class="panel account-panel">
-        <h1 id="accountTitle">Sign in to Fortnight</h1>
-        <p id="accountStatus" class="muted" role="status">Checking your session…</p>
-        <form id="loginForm" hidden>
-          <label class="field" for="loginEmail">
-            Email <input id="loginEmail" type="email" autocomplete="username" required />
-          </label>
-          <label class="field" for="loginPassword">
-            Password <input id="loginPassword" type="password" autocomplete="current-password" required />
-          </label>
-          <button id="loginButton" type="submit" class="primary">Sign in</button>
-        </form>
-        <p id="accountError" class="error" role="alert"></p>
-        <button id="retryLoad" type="button" hidden>Retry</button>
-        <button id="exitAccount" type="button" hidden>Sign out</button>
+    <main id="accountScreen" class="account-screen" aria-labelledby="accountTitle">
+      <div class="account-card">
+        <div class="account-brand">
+          <div class="account-wordmark">
+            <img src="icons/fortnight-192.png" width="48" height="48" alt="" />
+            <div>
+              <strong>Fortnight</strong>
+              <span>Wage &amp; hours tracker</span>
+            </div>
+          </div>
+          <div class="account-calendar" aria-hidden="true">
+            <div class="account-calendar-grid">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+        <section class="account-panel" aria-labelledby="accountTitle">
+          <h1 id="accountTitle">Sign in</h1>
+          <p id="accountStatus" class="account-message" role="status">Checking your session…</p>
+          <form id="loginForm" hidden>
+            <p class="account-message">Access your saved shifts and tracker settings.</p>
+            <div class="account-field">
+              <label for="loginEmail">Email address</label>
+              <input id="loginEmail" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+            </div>
+            <div class="account-field">
+              <label for="loginPassword">Password</label>
+              <div class="account-password">
+                <input id="loginPassword" name="password" type="password" autocomplete="current-password" required />
+                <button id="togglePassword" type="button" aria-controls="loginPassword" aria-label="Show password">Show</button>
+              </div>
+            </div>
+            <button id="loginButton" type="submit" class="primary">Sign in</button>
+          </form>
+          <p id="accountError" class="error" role="alert"></p>
+          <div class="account-actions">
+            <button id="retryLoad" type="button" hidden>Retry</button>
+            <button id="exitAccount" type="button" hidden>Sign out</button>
+          </div>
+        </section>
       </div>
-    </section>
+    </main>
 
     <main id="tracker" class="shell" hidden>
       <header class="top">
