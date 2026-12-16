@@ -1051,6 +1051,14 @@ function removeShift(id, draft = false) {
 $('deleteShift').onclick = () => removeShift(activeShift, Boolean(activeRosterDraft));
 
 // Dialog controls and pay period navigation
+// WebKit can mark dialog autofocus and restored focus as keyboard focus after a tap.
+document.addEventListener('pointerdown', (event) => {
+  document.documentElement.classList.toggle('touch-input', event.pointerType === 'touch');
+}, true);
+document.addEventListener('keydown', () => {
+  document.documentElement.classList.remove('touch-input');
+}, true);
+
 const appMenu = $('appMenu');
 const appMenuToggle = $('appMenuToggle');
 $('settingsBtn').onclick = () => {
