@@ -3,6 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const KEY = 'fortnight-wage-tracker-v1';
 const DAY = 86400000;
+const visaLimit = 48;
 const trackerTimeZone = 'Australia/Melbourne';
 const firstTrackerDate = '1900-01-01';
 const lastTrackerDate = '2099-12-31';
@@ -241,15 +242,15 @@ function jobFor(id) {
 function rate(date, job) {
   return job.rateOverrides[date] ?? job[kind(date)];
 }
-function inRange(a, b) {
-  return data.shifts.filter((x) => !x.scheduled && x.date >= a && x.date <= b);
+function inRange(a, b, shifts = data.shifts) {
+  return shifts.filter((x) => x.date >= a && x.date <= b);
 }
 function sum(arr, fn) {
   return round(arr.reduce((n, x) => n + fn(x), 0));
 }
 function calculate(periodStart) {
   const periodEnd = add(periodStart, 13);
-  const shifts = inRange(periodStart, periodEnd);
+  const shifts = inRange(periodStart, periodEnd).filter((x) => !x.scheduled);
   const paid = shifts.filter((shift) => shift.type === 'paid');
   const jobPay = [];
   for (const job of data.jobs) {
@@ -303,7 +304,7 @@ function calculateJob(job, paid, periodEnd) {
 
   return { job, groups, exceptions, gross, withholding, superGross, hours: sum(paid, (x) => x.hours) };
 }
-function visaWindows(a, b) {
+function visaWindows(a, b, shifts = data.shifts) {
   const windows = [];
   const { courseBreaks } = data.settings;
   for (let d = add(monday(a), -7); d <= b; d = add(d, 7)) {
@@ -313,13 +314,32 @@ function visaWindows(a, b) {
     for (let date = d; date <= end; date = add(date, 1)) {
       if (courseBreaks.some((entry) => entry.start <= date && date <= entry.end)) breakDates.add(date);
     }
-    const shifts = inRange(d, end);
-    const hours = sum(shifts, (shift) => shift.visa);
-    const breakHours = sum(shifts.filter((shift) => breakDates.has(shift.date)), (shift) => shift.visa);
+    const entries = inRange(d, end, shifts);
+    const worked = sum(entries.filter((shift) => !shift.scheduled), (shift) => shift.visa);
+    const scheduled = sum(entries.filter((shift) => shift.scheduled), (shift) => shift.visa);
+    const hours = round(worked + scheduled);
+    const breakHours = sum(entries.filter((shift) => breakDates.has(shift.date)), (shift) => shift.visa);
     const session = breakDates.size === 0 ? 'in-session' : breakDates.size === 14 ? 'break' : 'mixed';
-    windows.push({ start: d, end, hours, breakHours, session });
+    windows.push({ start: d, end, hours, worked, scheduled, breakHours, session });
   }
   return windows;
+}
+function visaSummary(windows) {
+  const checked = windows.filter((fortnight) => fortnight.session === 'in-session');
+  const worst = checked.reduce(
+    (busiest, fortnight) => !busiest || fortnight.hours > busiest.hours ? fortnight : busiest,
+    null
+  );
+  return {
+    worst,
+    workedOver: checked.find((fortnight) => fortnight.worked > visaLimit),
+    review: windows.some((fortnight) => fortnight.session === 'mixed')
+  };
+}
+function visaBalance(hours) {
+  return hours > visaLimit
+    ? `${hrs(hours - visaLimit)} over limit`
+    : `${hrs(visaLimit - hours)} remaining`;
 }
 
 // Pay summary, compliance panel, shift calendar and wage breakdown
