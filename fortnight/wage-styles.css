@@ -1416,11 +1416,6 @@ button.job-row-button {
     box-shadow: none;
     overscroll-behavior: none;
   }
-  #settingsDialog:not(.is-zoomed),
-  #settingsDialog:not(.is-zoomed) .modal-body {
-    overscroll-behavior-x: none;
-    touch-action: pan-y pinch-zoom;
-  }
   #settingsForm {
     height: 100%;
     min-inline-size: 0;
@@ -1429,7 +1424,6 @@ button.job-row-button {
   #settingsForm .modal-body,
   #settingsForm .modal-footer {
     min-inline-size: 0;
-    overflow-wrap: anywhere;
     padding-inline:
       max(calc(14px + env(safe-area-inset-left)), calc((100% - 540px) / 2))
       max(calc(14px + env(safe-area-inset-right)), calc((100% - 540px) / 2));
@@ -1442,15 +1436,7 @@ button.job-row-button {
   }
   #settingsForm .modal-body {
     flex: 1;
-    overflow-x: hidden;
     overscroll-behavior: none;
-  }
-  #settingsForm .field {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  #settingsForm .field input {
-    display: block;
-    max-inline-size: 100%;
   }
   .course-break-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1464,6 +1450,28 @@ button.job-row-button {
   }
   #settingsForm .modal-footer button {
     min-inline-size: 0;
+  }
+}
+
+/* Compact dialogs scroll inside the body, while wide tablets scroll the dialog itself. */
+@media screen and (max-width: 700px), screen and (pointer: coarse) {
+  dialog:not(.is-zoomed),
+  dialog:not(.is-zoomed) .modal-body,
+  #shiftCompliance {
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+    touch-action: pan-y pinch-zoom;
+  }
+  dialog {
+    overflow-wrap: anywhere;
+  }
+  dialog .field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  dialog .field input,
+  dialog .field select {
+    display: block;
+    max-inline-size: 100%;
   }
 }
 
