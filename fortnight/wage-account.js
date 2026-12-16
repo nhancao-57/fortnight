@@ -193,10 +193,12 @@ async function savePending(account) {
     account.retryWhenIdle = false;
     if (account === trackerAccount) {
       $('signOut').disabled = false;
-      const message = account.conflict ? 'Cloud copy changed. Export your edits before loading it.'
-        : failureMessage ?? 'Synced to server';
-      showSaveStatus(account, message);
       if (retry) void savePending(account);
+      else {
+        const message = account.conflict ? 'Cloud copy changed. Export your edits before loading it.'
+          : failureMessage ?? 'Synced to server';
+        showSaveStatus(account, message);
+      }
     }
   }
 }
@@ -276,6 +278,7 @@ function applySession(session) {
   $('accountScreen').hidden = false;
   $('loginForm').hidden = Boolean(id);
   $('exitAccount').hidden = !id;
+  $('exitAccount').disabled = false;
   $('signOut').disabled = false;
   $('retryLoad').hidden = true;
   $('accountError').textContent = '';
@@ -310,8 +313,10 @@ async function signOut() {
     }
   } finally {
     account.signingOut = false;
-    button.disabled = false;
-    if (account === trackerAccount) $('tracker').inert = false;
+    if (account === trackerAccount) {
+      button.disabled = false;
+      $('tracker').inert = false;
+    }
   }
 }
 

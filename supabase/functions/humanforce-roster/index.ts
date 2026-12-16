@@ -68,7 +68,10 @@ Deno.serve(async (request) => {
       signal: AbortSignal.timeout(5000),
     });
     await user.body?.cancel();
-    if (!user.ok) return reply({ message: 'Sign in again to refresh Humanforce.' }, 401);
+    if (user.status === 401 || user.status === 403) {
+      return reply({ message: 'Sign in again to refresh Humanforce.' }, 401);
+    }
+    if (!user.ok) throw new Error('Account verification unavailable');
   } catch {
     return reply({ message: 'Could not check your Fortnight session. Try again.' }, 503);
   }

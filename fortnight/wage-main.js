@@ -578,6 +578,7 @@ function appendCourseBreakRow({ start = '', end = '' } = {}) {
 $('addCourseBreak').onclick = () => appendCourseBreakRow().focus();
 
 function openSettings() {
+  pendingBackupImport = undefined;
   const s = data.settings;
   $('anchor').value = s.anchor;
   $('compliance').checked = s.compliance;
@@ -591,7 +592,6 @@ function openSettings() {
   $('settingsForm').querySelector('.modal-body').scrollTop = 0;
 }
 $('settingsDialog').addEventListener('close', () => {
-  pendingBackupImport = undefined;
   document.documentElement.style.removeProperty('--settings-page-top');
   window.scrollTo({ top: settingsPageScroll, behavior: 'instant' });
 });
@@ -605,7 +605,7 @@ $('settingsForm').onsubmit = (e) => {
   try {
     data = validate({ ...data, settings });
     const updatedStart = periodFor(start < firstTrackerDate ? firstTrackerDate : start);
-    if (updatedStart !== start) selectedWeek = 1;
+    if (updatedStart !== start) selectedWeek = add(updatedStart, 7) > firstTrackerDate ? 1 : 2;
     start = updatedStart;
     persist();
     $('settingsDialog').close();
@@ -956,7 +956,8 @@ $('importFile').onchange = async (e) => {
   const account = trackerAccount;
   pendingBackupImport = f;
   $('settingsError').textContent = '';
-  const isCurrent = () => pendingBackupImport === f && account === trackerAccount && account?.ready && $('settingsDialog').open;
+  const isCurrent = () => pendingBackupImport === f && $('settingsDialog').open &&
+    account === trackerAccount && account?.ready && !account.signingOut;
   try {
     if (f.size > 10 * 1024 * 1024) throw Error('Backup exceeds 10 MB.');
     const contents = await f.text();
