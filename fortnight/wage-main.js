@@ -22,6 +22,7 @@ function toast(msg) {
 
 function render() {
   const pay = calculate(start);
+  $('jobSetup').hidden = data.jobs.some((job) => !job.archived);
   $('periodTitle').textContent = range(start, pay.periodEnd);
   $('periodLabel').textContent = start === periodFor(today()) ? 'Current pay period' : 'Pay period';
   $('prev').disabled = start <= firstTrackerDate;

@@ -57,7 +57,7 @@ async function readTable(account, table) {
       .order(order).range(rows.length, rows.length + 499);
     if (error) throw cloudRequestError(error, status);
     rows.push(...page);
-    if (!page.length || rows.length >= count) return rows;
+    if (!page.length || (count == null ? page.length < 500 : rows.length >= count)) return rows;
   } while (true);
 }
 
@@ -149,7 +149,7 @@ async function changeRow(account, table, prev, next) {
     }
   }
   const { data: saved, error, status } = await query.select().maybeSingle();
-  if (error && error.code !== '23505') throw cloudRequestError(error, status);
+  if (error && !['23505', 'PGRST116'].includes(error.code)) throw cloudRequestError(error, status);
   if (!saved || error) {
     account.conflict = true;
     return;

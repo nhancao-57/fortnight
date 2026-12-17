@@ -1136,6 +1136,9 @@ button.job-row-button {
 #jobListStatus:empty {
   display: none;
 }
+#jobSetup button {
+  flex: none;
+}
 #jobForm .fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   row-gap: 0;

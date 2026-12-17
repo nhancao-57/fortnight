@@ -8,7 +8,15 @@ const lastTrackerDate = '2099-12-31';
 const originalJobId = 'original-job';
 const originalJobName = 'IELTS Operations Assistant';
 const jobRateFields = ['weekday', 'saturday', 'sunday', 'superRate', 'allowance'];
-const newId = () => globalThis.crypto.randomUUID();
+function newId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  // randomUUID requires HTTPS, but LAN development can use getRandomValues.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.from(bytes, (n, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') +
+    n.toString(16).padStart(2, '0')).join('');
+}
 const isUuid = (id) => typeof id === 'string' && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id);
 
 // Calendar dates and display formatting
@@ -152,8 +160,11 @@ function validate(obj) {
   if (!isDate(anchor)) throw Error('Invalid payroll anchor.');
   if (typeof compliance !== 'boolean') throw Error('Invalid compliance setting.');
   if (!Array.isArray(courseBreaks) || courseBreaks.some((entry) =>
-    !isDate(entry?.start) || !isDate(entry?.end) || entry.start > entry.end
+    !isDate(entry?.start) || !isDate(entry?.end) || entry.start > entry.end ||
+    (entry.name != null && (typeof entry.name !== 'string' || entry.name.length > 100))
   )) throw Error('Enter valid course break dates with the last day on or after the first day.');
+  const breakIds = courseBreaks.map((b) => b.id).filter(isUuid);
+  if (new Set(breakIds).size !== breakIds.length) throw Error('Duplicate course breaks in backup.');
   const legacy = obj.jobs === undefined;
   const profiles = legacy
     ? [{ ...obj.settings, id: originalJobId, name: originalJobName, rateOverrides: obj.rateOverrides }]
@@ -163,7 +174,7 @@ function validate(obj) {
   const jobIds = new Map(profiles.map((profile, i) => [profile.id, jobs[i]]));
   if (jobIds.size !== jobs.length) throw Error('Duplicate job profiles.');
   const { dismissedRosterDrafts = [] } = obj;
-  if (!Array.isArray(dismissedRosterDrafts) || dismissedRosterDrafts.some((id) => typeof id !== 'string' || !id))
+  if (!Array.isArray(dismissedRosterDrafts) || dismissedRosterDrafts.some((id) => typeof id !== 'string' || !id.trim()))
     throw Error('Invalid dismissed Humanforce drafts in backup.');
   const shifts = obj.shifts.map((x) => {
     const job = jobIds.get(legacy ? originalJobId : x?.jobId);
@@ -173,13 +184,13 @@ function validate(obj) {
     }
     return { ...x, jobId: job?.id };
   });
-  let ids = new Set(),
+  const ids = new Set(), databaseIds = new Set(),
     totals = new Map();
   for (const x of shifts) {
     if (
       !x ||
       typeof x.id !== 'string' ||
-      !x.id ||
+      !x.id.trim() ||
       ids.has(x.id) ||
       !isDate(x.date) ||
       !['paid', 'other'].includes(x.type) ||
@@ -200,6 +211,11 @@ function validate(obj) {
       throw Error('Invalid shift in backup.');
     if (x.timing !== undefined && (!x.timing || timedHours(x.timing) !== x.hours))
       throw Error('Shift times do not match saved hours in backup.');
+    const dbId = x.rosterSlot ? x.dbId : x.id;
+    if (isUuid(dbId)) {
+      if (databaseIds.has(dbId)) throw Error('Duplicate shift record in backup.');
+      databaseIds.add(dbId);
+    }
     ids.add(x.id);
     if (x.scheduled) continue;
     const t = totals.get(x.date) || [0, 0];

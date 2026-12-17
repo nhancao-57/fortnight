@@ -157,6 +157,10 @@ function saveJobs(jobs, message, focusId) {
   render();
 }
 $('addJob').onclick = () => openJob();
+$('firstJob').onclick = () => {
+  openSettings();
+  openJob();
+};
 $('jobForm').onsubmit = (event) => {
   event.preventDefault();
   const name = $('jobName').value.trim();
@@ -196,6 +200,29 @@ $('removeJob').onclick = () => {
 };
 
 // Backup and printing
+function prepareRestore(contents) {
+  const incoming = validate(JSON.parse(contents));
+  // Backups are portable. UUIDs from another account can already exist in
+  // Supabase. Keep local IDs for known records and remap unfamiliar ones.
+  const localJobs = new Set(data.jobs.map((job) => job.id));
+  const localShifts = new Set(data.shifts.map((x) => x.dbId ?? x.id));
+  const localBreaks = new Set(data.settings.courseBreaks.map((b) => b.id));
+  const jobIds = new Map();
+  for (const job of incoming.jobs) {
+    const id = job.id;
+    if (!localJobs.has(id)) job.id = newId();
+    jobIds.set(id, job.id);
+  }
+  for (const x of incoming.shifts) {
+    if (x.jobId) x.jobId = jobIds.get(x.jobId);
+    if (x.rosterSlot) {
+      if (!localShifts.has(x.dbId)) x.dbId = newId();
+    } else if (!localShifts.has(x.id)) x.id = newId();
+  }
+  for (const b of incoming.settings.courseBreaks) if (!localBreaks.has(b.id)) b.id = newId();
+  return incoming;
+}
+
 $('export').onclick = () => {
   const blob = new Blob(
       [
@@ -226,13 +253,15 @@ $('importFile').onchange = async (e) => {
     if (f.size > 10 * 1024 * 1024) throw Error('Backup exceeds 10 MB.');
     const contents = await f.text();
     if (!isCurrent()) return;
-    const incoming = validate(JSON.parse(contents));
+    const incoming = prepareRestore(contents);
+    if (account.pending || account.saving) throw Error('Finish syncing your current edits before restoring a backup.');
     if (confirm('Replace all saved settings and shifts with this backup?')) {
+      account.recheck = true;
       data = incoming;
       persist();
       $('settingsDialog').close();
       showPeriod(today());
-      toast('Backup restored.');
+      toast('Backup loaded. Keep this tab open until sync finishes.');
     }
   } catch (err) {
     if (isCurrent()) $('settingsError').textContent = err.message;
