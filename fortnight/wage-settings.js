@@ -3,6 +3,10 @@
 // Settings dialog
 let settingsPageScroll = 0;
 let pendingBackupImport;
+function updateCourseBreakCount() {
+  $('courseBreakCount').textContent = $('courseBreakList').childElementCount;
+}
+
 function appendCourseBreakRow({ id, name, start = '', end = '' } = {}) {
   const row = $('courseBreakTemplate').content.firstElementChild.cloneNode(true);
   const first = row.querySelector('[name="courseBreakStart"]');
@@ -17,20 +21,31 @@ function appendCourseBreakRow({ id, name, start = '', end = '' } = {}) {
   updateEndMin();
   row.querySelector('button').onclick = () => {
     row.remove();
+    updateCourseBreakCount();
     $('addCourseBreak').focus();
   };
   $('courseBreakList').append(row);
   return first;
 }
-$('addCourseBreak').onclick = () => appendCourseBreakRow().focus();
+$('addCourseBreak').onclick = () => {
+  const first = appendCourseBreakRow();
+  updateCourseBreakCount();
+  first.focus();
+};
+// Reveal invalid dates before the browser tries to focus them on submit.
+$('courseBreakList').addEventListener('invalid', () => {
+  $('courseBreaks').open = true;
+}, true);
 
 function openSettings() {
   pendingBackupImport = undefined;
   const s = data.settings;
   $('anchor').value = s.anchor;
   $('compliance').checked = s.compliance;
+  $('courseBreaks').open = !mobileLayout.matches;
   $('courseBreakList').replaceChildren();
   for (const entry of s.courseBreaks) appendCourseBreakRow(entry);
+  updateCourseBreakCount();
   renderJobs();
   $('settingsError').textContent = '';
   settingsPageScroll = window.scrollY;
@@ -81,7 +96,9 @@ function renderJobs(message = '') {
     const name = node('strong', 'job-row-name', job.name);
     const entry = rateAt(job, today()) ?? job.rates[0];
     const pay = node('span', 'small muted', entry
-      ? money(entry.weekday) + '/h weekday · from ' + entry.effectiveFrom : 'Add a pay rate');
+      ? money(entry.weekday) + '/h weekday · From ' +
+        fmt(entry.effectiveFrom, { day: 'numeric', month: 'short', year: 'numeric' })
+      : 'Add a pay rate');
     const details = node('span', 'job-row-details');
     details.append(name, pay);
     button.append(details, node('span', 'chevron chevron-right'));

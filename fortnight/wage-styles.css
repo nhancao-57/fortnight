@@ -1109,13 +1109,58 @@ dialog .modal-head {
 .modal-body h3 {
   margin-bottom: 10px;
 }
+.settings-nav,
+.settings-action svg {
+  display: none;
+}
+#settingsForm section + section {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.settings-jobs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.settings-jobs .settings-group {
+  display: contents;
+}
+#addJob {
+  grid-area: 1 / 2;
+  margin-bottom: 10px;
+}
+.job-list,
+#jobListStatus {
+  grid-column: 1 / -1;
+}
+.compliance-toggle {
+  justify-content: space-between;
+  font-weight: 600;
+  cursor: pointer;
+}
 .course-breaks {
   container-type: inline-size;
   margin-top: 16px;
 }
-.course-breaks h4 {
-  margin: 0;
+.course-breaks summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
   font-size: 14px;
+  font-weight: 600;
+}
+.course-breaks summary::-webkit-details-marker {
+  display: none;
+}
+#courseBreakCount {
+  margin-inline-start: auto;
+  font-weight: 400;
+}
+.course-breaks[open] .chevron {
+  transform: translateY(-2px) rotate(45deg);
 }
 .course-break-row {
   display: grid;
@@ -1678,6 +1723,7 @@ button.job-row-button {
     max-height: none;
     margin: 0;
     border-radius: 0;
+    background: var(--bg);
     box-shadow: none;
     overscroll-behavior: none;
   }
@@ -1686,29 +1732,212 @@ button.job-row-button {
     min-inline-size: 0;
   }
   #settingsForm .modal-head,
-  #settingsForm .modal-body,
-  #settingsForm .modal-footer {
+  #settingsForm .modal-body {
     min-inline-size: 0;
     padding-inline:
-      max(calc(14px + env(safe-area-inset-left)), calc((100% - 540px) / 2))
-      max(calc(14px + env(safe-area-inset-right)), calc((100% - 540px) / 2));
+      max(calc(16px + env(safe-area-inset-left)), calc((100% - 540px) / 2))
+      max(calc(16px + env(safe-area-inset-right)), calc((100% - 540px) / 2));
   }
   #settingsForm .modal-head {
-    padding-top: max(8px, env(safe-area-inset-top));
+    flex-wrap: wrap;
+    background: var(--bg);
+    border: 0;
+    padding-block: max(4px, env(safe-area-inset-top)) 0;
   }
-  #settingsForm .modal-head .icon {
-    flex: 0 0 44px;
+  #settingsForm .modal-head .icon,
+  #settingsForm .modal-footer {
+    display: none;
+  }
+  .settings-nav {
+    display: block;
+    padding: 0;
+    min-width: 44px;
+    border: 0;
+    color: var(--green);
+    background: transparent;
+    font-size: 17px;
+    font-weight: 400;
+  }
+  .settings-nav[type='submit'] {
+    font-weight: 650;
+  }
+  #settingsTitle {
+    order: 1;
+    flex-basis: 100%;
+    font-size: clamp(25px, 7vw, 30px);
+    line-height: 1.25;
+    letter-spacing: -0.035em;
+    padding-block: 3px 6px;
   }
   #settingsForm .modal-body {
     flex: 1;
     overscroll-behavior: none;
+    padding-block: 8px max(24px, env(safe-area-inset-bottom));
+    font-size: 16px;
+    letter-spacing: -0.015em;
+  }
+  #settingsForm section + section {
+    padding: 0;
+    border: 0;
+    margin-top: 18px;
+  }
+  #settingsForm h3 {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.015em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  #settingsForm .note {
+    font-size: 13px;
+    line-height: 1.35;
+    margin: 7px 8px 0;
+  }
+  .settings-jobs,
+  .settings-group,
+  .settings-jobs .settings-group {
+    display: block;
+  }
+  .settings-group {
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding-inline: 13px;
   }
   #settingsForm .actions {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: 0;
   }
-  #settingsForm .modal-footer button {
-    min-inline-size: 0;
+  .settings-action,
+  .settings-group .job-row-button,
+  .compliance-toggle,
+  .course-breaks summary {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    width: 100%;
+    padding: 10px 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: inherit;
+    outline-offset: -3px;
+  }
+  .settings-group .chevron {
+    color: var(--muted);
+    margin-right: 3px;
+  }
+  .settings-group .job-row {
+    border-top: 0;
+  }
+  .job-row-details {
+    gap: 3px;
+  }
+  .settings-action {
+    gap: 9px;
+    color: var(--green);
+    background: transparent;
+    text-align: left;
+  }
+  #addJob {
+    margin-bottom: 0;
+  }
+  .settings-action svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .settings-action + .settings-action,
+  .course-breaks {
+    border-top: 1px solid var(--line);
+  }
+  .payroll-start {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0;
+    padding-block: 6px;
+  }
+  .payroll-start label {
+    font-size: 16px;
+    font-weight: 400;
+  }
+  #anchor {
+    width: auto;
+    min-width: 0;
+    max-width: 60%;
+    border: 0;
+    padding: 6px 8px;
+    color: var(--green);
+    background: var(--subtle);
+    border-radius: 8px;
+  }
+  #compliance {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 50px;
+    height: 30px;
+    padding: 3px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--picker-bg);
+    cursor: pointer;
+  }
+  #compliance::before {
+    content: '';
+    display: block;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+  }
+  :root[data-theme='dark'] #compliance:not(:checked) {
+    background: #48484a;
+  }
+  #compliance:checked {
+    background: var(--green);
+  }
+  #compliance:checked::before {
+    transform: translateX(20px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #compliance {
+      transition: background-color 160ms;
+    }
+    #compliance::before {
+      transition: transform 160ms ease-out;
+    }
+  }
+  .course-breaks {
+    margin-top: 0;
+  }
+  .course-breaks summary:active {
+    background: var(--pressed-bg);
+  }
+  .break-editor {
+    padding-bottom: 12px;
+  }
+  #settingsForm .break-editor .note {
+    margin-inline: 0;
+  }
+  #courseBreakList {
+    margin-top: 10px;
+  }
+  .course-break-row input {
+    padding-inline: 5px;
+  }
+  #addCourseBreak {
+    color: var(--green);
+    width: 100%;
+    font-size: 16px;
   }
 }
 

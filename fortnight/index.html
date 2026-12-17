@@ -299,77 +299,100 @@
     <dialog id="settingsDialog" aria-labelledby="settingsTitle">
       <form id="settingsForm">
         <div class="modal-head">
+          <button type="button" class="settings-nav" data-close="settingsDialog">Cancel</button>
           <h2 id="settingsTitle" tabindex="-1" autofocus>Tracker settings</h2>
-          <button
-            type="button"
-            class="icon"
-            data-close="settingsDialog"
-            aria-label="Close settings"
-          >
-            ×
-          </button>
+          <button type="submit" class="settings-nav">Done</button>
+          <button type="button" class="icon" data-close="settingsDialog" aria-label="Close settings">×</button>
         </div>
         <div class="modal-body">
-          <section aria-labelledby="jobsTitle">
-            <div class="jobs-heading">
-              <h3 id="jobsTitle">Jobs</h3>
-              <button id="addJob" type="button" aria-haspopup="dialog">+ Add job</button>
+          <section class="settings-jobs" aria-labelledby="jobsTitle">
+            <h3 id="jobsTitle">Jobs</h3>
+            <div class="settings-group">
+              <ul id="jobList" class="job-list"></ul>
+              <button id="addJob" class="settings-action" type="button" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8 12h8m-4-4v8" />
+                </svg>
+                Add job
+              </button>
             </div>
-            <ul id="jobList" class="job-list"></ul>
             <p id="jobListStatus" class="note" role="status"></p>
           </section>
-          <hr class="section-rule" />
-          <h3>Payroll calendar</h3>
-          <div class="field">
-            <label for="anchor">Start date of a known pay period</label
-            ><input id="anchor" type="date" min="1900-01-01" max="2099-12-31" required /><span
-              class="small muted"
-              >Pay periods repeat every 14 days. Saved shift dates stay the same.</span
-            >
-          </div>
-          <hr class="section-rule" />
-          <h3>Student visa compliance</h3>
-          <label class="check"
-            ><input id="compliance" type="checkbox" /><span
-              ><strong>Enable 48-hour compliance check</strong><br /><span class="small muted"
-                >Counts hours worked, scheduled shifts and visible Humanforce drafts.</span
-              ></span
-            ></label
-          >
-          <div class="callout">
-            Visa fortnights start every Monday. Include every job. Drafts count the full rostered
-            time until unpaid breaks are saved. Remove drafts for shifts already logged manually.
-          </div>
-          <section class="course-breaks" aria-labelledby="courseBreaksTitle">
-            <h4 id="courseBreaksTitle">Scheduled course breaks</h4>
-            <p class="note">Enter the first and last day of each official break listed by the education provider.</p>
-            <div id="courseBreakList"></div>
-            <button id="addCourseBreak" type="button">+ Add break</button>
-            <template id="courseBreakTemplate">
-              <div class="course-break-row" role="group" aria-label="Course break">
-                <label class="field">
-                  <span>First day</span>
-                  <input name="courseBreakStart" type="date" min="1900-01-01" max="2099-12-31" required />
-                </label>
-                <label class="field">
-                  <span>Last day</span>
-                  <input name="courseBreakEnd" type="date" min="1900-01-01" max="2099-12-31" required />
-                </label>
-                <button type="button" class="danger">Remove break</button>
-              </div>
-            </template>
+          <section aria-labelledby="payrollTitle">
+            <h3 id="payrollTitle">Payroll calendar</h3>
+            <div class="settings-group field payroll-start">
+              <label for="anchor">Pay period start</label>
+              <input id="anchor" type="date" min="1900-01-01" max="2099-12-31" aria-describedby="anchorHelp" required />
+            </div>
+            <p id="anchorHelp" class="note">Pay periods repeat every 14 days. Saved shift dates stay the same.</p>
           </section>
-          <hr class="section-rule" />
-          <h3>Data & backup</h3>
-          <div class="actions">
-            <button type="button" id="export">Export backup</button
-            ><button type="button" id="import">Import backup</button
-            ><button type="button" id="print">Print period</button>
-          </div>
-          <input type="file" accept="application/json,.json" id="importFile" hidden />
-          <p class="note">
-            Export to keep a separate copy. Import replaces tracker data for the signed-in account.
-          </p>
+          <section aria-labelledby="visaSettingsTitle">
+            <h3 id="visaSettingsTitle">Student visa compliance</h3>
+            <div class="settings-group">
+              <label class="check compliance-toggle">
+                <span>48-hour compliance check</span>
+                <input id="compliance" type="checkbox" role="switch" aria-describedby="complianceHelp" />
+              </label>
+              <details class="course-breaks" id="courseBreaks">
+                <summary>
+                  Scheduled course breaks
+                  <span id="courseBreakCount" class="muted"></span>
+                  <span class="chevron chevron-right" aria-hidden="true"></span>
+                </summary>
+                <div class="break-editor">
+                  <p class="note">Enter the first and last day of each official break listed by the education provider.</p>
+                  <div id="courseBreakList"></div>
+                  <button id="addCourseBreak" type="button">+ Add break</button>
+                  <template id="courseBreakTemplate">
+                    <div class="course-break-row" role="group" aria-label="Course break">
+                      <label class="field">
+                        <span>First day</span>
+                        <input name="courseBreakStart" type="date" min="1900-01-01" max="2099-12-31" required />
+                      </label>
+                      <label class="field">
+                        <span>Last day</span>
+                        <input name="courseBreakEnd" type="date" min="1900-01-01" max="2099-12-31" required />
+                      </label>
+                      <button type="button" class="danger">Remove break</button>
+                    </div>
+                  </template>
+                  <p class="note">
+                    Visa fortnights start every Monday. Include every job. Drafts count the full rostered
+                    time until unpaid breaks are saved. Remove drafts for shifts already logged manually.
+                  </p>
+                </div>
+              </details>
+            </div>
+            <p id="complianceHelp" class="note">Includes hours worked, scheduled shifts and visible Humanforce drafts.</p>
+          </section>
+          <section aria-labelledby="backupTitle">
+            <h3 id="backupTitle">Data &amp; backup</h3>
+            <div class="settings-group actions">
+              <button type="button" id="export" class="settings-action">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 9H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-3M12 15V2m-4 4 4-4 4 4" />
+                </svg>
+                Export backup
+              </button>
+              <button type="button" id="import" class="settings-action">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M12 2v13m-4-4 4 4 4-4" />
+                </svg>
+                Import backup
+              </button>
+              <button type="button" id="print" class="settings-action">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 8V3h12v5M6 18H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2M6 14h12v8H6zM17 11h1" />
+                </svg>
+                Print period
+              </button>
+            </div>
+            <input type="file" accept="application/json,.json" id="importFile" hidden />
+            <p class="note">
+              Export to keep a separate copy. Import replaces tracker data for the signed-in account.
+            </p>
+          </section>
           <p id="settingsError" class="error" role="alert"></p>
         </div>
         <div class="modal-footer">
