@@ -791,11 +791,6 @@ h3 {
   flex-basis: 100%;
   font-size: 12px;
 }
-#shiftCompliance {
-  flex-basis: 100%;
-  max-height: 16dvh;
-  overflow-y: auto;
-}
 .risk-text {
   color: var(--red);
   font-weight: 700;
@@ -1010,198 +1005,397 @@ h3 {
   color: var(--red);
 }
 
-/* Dialogs and feedback */
-dialog {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  color: var(--ink);
-  padding: 0;
+/* Grouped editor screens */
+.settings-screen {
   width: min(540px, calc(100vw - 28px));
+  max-width: none;
   max-height: calc(100dvh - 32px);
-  background: var(--surface);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  color: var(--ink);
+  background: var(--bg);
   box-shadow: 0 24px 80px var(--dialog-shadow);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
 }
-dialog::backdrop {
+.settings-screen::backdrop {
   background: var(--backdrop);
 }
-dialog .modal-head {
-  position: sticky;
-  top: 0;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
-  padding: 18px 22px;
+.settings-screen form {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  z-index: 1;
+  flex-direction: column;
+  min-width: 0;
+  max-height: inherit;
 }
+.modal-head,
 .modal-body {
-  padding: 18px 22px;
-}
-.modal-footer {
-  position: sticky;
-  bottom: 0;
-  background: var(--surface);
-  border-top: 1px solid var(--line);
-  padding: 14px 22px;
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
-  z-index: 1;
-}
-.fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.shift-timing {
-  border: 0;
-  margin: 0 0 12px;
   min-width: 0;
-  padding: 0;
+  padding-inline: 20px;
 }
-.shift-timing .fields {
-  row-gap: 0;
-}
-#calculatedHours {
-  display: block;
-  font-weight: 650;
-}
-.field {
-  display: grid;
-  gap: 5px;
-  margin: 0 0 12px;
-}
-.field label,
-.field > span {
-  font-size: 13px;
-  font-weight: 650;
-}
-.field input,
-.field select {
-  width: 100%;
-  min-width: 0;
-  border: 1px solid var(--field-border);
-  border-radius: 6px;
-  padding: 10px 11px;
-  background: var(--surface);
-  color: var(--ink);
-}
-.check {
-  display: flex;
-  gap: 10px;
-  align-items: start;
-  margin: 12px 0;
-}
-.check input {
-  accent-color: var(--green);
-  width: 19px;
-  height: 19px;
+.modal-head {
   flex: none;
-  margin: 2px 0;
-}
-.section-rule {
-  border: 0;
-  border-top: 1px solid var(--line);
-  margin: 18px 0;
-}
-.modal-body h3 {
-  margin-bottom: 10px;
-}
-.settings-action svg {
-  display: none;
-}
-#settingsForm section + section {
-  margin-top: 18px;
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
-}
-.settings-jobs {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-}
-.settings-jobs .settings-group {
-  display: contents;
-}
-#addJob {
-  grid-area: 1 / 2;
-  margin-bottom: 10px;
-}
-.job-list,
-#jobListStatus {
-  grid-column: 1 / -1;
-}
-.compliance-toggle {
-  justify-content: space-between;
-  font-weight: 600;
-  cursor: pointer;
-}
-.compliance-help summary {
-  cursor: pointer;
-  color: var(--green);
-}
-.course-breaks {
   display: flex;
-  width: 100%;
   align-items: center;
-  gap: 12px;
-  text-align: left;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding-top: 6px;
 }
-#courseBreakCount {
-  margin-inline-start: auto;
-  font-weight: 400;
+.modal-head h2 {
+  order: 1;
+  flex-basis: 100%;
+  padding-block: 3px 6px;
+  font-size: clamp(25px, 7vw, 28px);
+  letter-spacing: -0.035em;
+  line-height: 1.22;
 }
 .settings-nav {
   display: flex;
   align-items: center;
+  min-height: 44px;
+  min-width: 44px;
   gap: 6px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--green);
+  font-size: 17px;
+  font-weight: 400;
 }
-:where(#settingsForm) .settings-nav {
-  display: none;
+.settings-nav[type='submit'] {
+  font-weight: 650;
+  margin-left: auto;
 }
 .break-back .chevron {
   width: 10px;
   height: 10px;
   margin-left: 3px;
 }
+.modal-body {
+  min-height: 0;
+  padding-block: 8px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
+  font-size: 16px;
+  letter-spacing: -0.015em;
+}
+.modal-body section + section,
+.form-actions,
+.shift-preview {
+  margin-top: 18px;
+}
+.modal-body h3 {
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+}
+.modal-body .note,
+.row-help {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.38;
+  margin: 7px 8px 0;
+}
+.row-help {
+  margin: -2px 0 0;
+  padding-bottom: 12px;
+}
+.settings-group {
+  min-inline-size: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  padding-inline: 13px;
+}
+.settings-group.actions {
+  display: block;
+}
+.form-actions:not(:has(button:not([hidden]))),
+.pay-options:not(:has(.check:not([hidden]))),
+#jobListStatus:empty,
+#calculatedHours:empty {
+  display: none;
+}
+/* A hidden conditional field should never leave its separator behind. */
+.settings-group:not(.form-row) > :not([hidden]) ~ :not([hidden]),
+#shiftTiming .form-row + .form-row,
+.job-row + .job-row {
+  border-top: 1px solid var(--line);
+}
+.settings-group > .job-list:empty + button.settings-action {
+  border-top: 0;
+}
+.settings-group button,
+.form-row,
+.check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  min-width: 0;
+}
+.settings-group button {
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: inherit;
+  text-align: start;
+  outline-offset: -3px;
+}
+.settings-group .settings-action {
+  justify-content: flex-start;
+  gap: 9px;
+  color: var(--green);
+}
+.settings-group .danger {
+  color: var(--red);
+}
+:root[data-theme='dark'] .settings-group .danger {
+  color: #ff6259;
+}
+.settings-action svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.settings-group .chevron {
+  margin-right: 3px;
+  color: var(--muted);
+}
+#courseBreakCount {
+  margin-left: auto;
+}
+.compliance-help summary {
+  cursor: pointer;
+  color: var(--green);
+}
 .course-break-row {
   margin-bottom: 14px;
 }
-.break-date {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 60px;
-  gap: 8px;
-  border-bottom: 1px solid var(--line);
+.course-break-row .form-row {
+  min-height: 64px;
 }
-.break-picker {
-  position: relative;
-  color: var(--green);
+.job-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.break-picker input {
+.job-row-details {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.job-row-name {
+  font-weight: 600;
+}
+.form-row {
+  padding-block: 4px;
+}
+.form-row > label {
+  min-width: 0;
+}
+.form-row input,
+.form-row select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
   border: 0;
-  border-radius: 8px;
-  padding: 6px 8px;
-  background: var(--subtle);
-  color: inherit;
+  border-radius: 6px;
   font-size: 16px;
-}
-.break-picker span {
-  display: none;
-}
-#addCourseBreak {
   color: var(--green);
+  background: transparent;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
-@media screen and (min-width: 701px) and (hover: hover) {
-  .course-break-row button {
-    margin-top: 8px;
+.form-row input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.form-row input[type='number'] {
+  flex: 0 0 5.5em;
+  width: 5.5em;
+  appearance: textfield;
+}
+.form-row input[type='number']::-webkit-inner-spin-button,
+.form-row input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.form-row input[type='text'] {
+  width: 62%;
+}
+.form-row input[type='password'] {
+  width: 100%;
+  text-align: left;
+}
+/* Native controls sit over formatted labels that can wrap on narrow phones. */
+.compact-picker,
+.form-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 44px;
+  min-width: 0;
+  color: var(--green);
+  text-align: end;
+  line-height: 1.3;
+}
+.compact-picker {
+  flex: none;
+  max-width: 60%;
+}
+.compact-picker span {
+  padding: 7px 9px;
+  background: var(--subtle);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.form-choice {
+  max-width: 68%;
+  gap: 8px;
+  padding-block: 6px;
+}
+.form-choice::after {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  margin-right: 3px;
+}
+.compact-picker input,
+.form-choice select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.compact-picker input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  opacity: 0;
+}
+html:not(.touch-input) .form-choice:has(select:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+html:not(.touch-input) .compact-picker input:focus-visible {
+  opacity: 1;
+  width: auto;
+  max-width: none;
+  inset-inline-start: auto;
+  padding: 4px;
+  background: var(--subtle);
+}
+html:not(.touch-input) .compact-picker input:focus-visible + span {
+  visibility: hidden;
+}
+.check {
+  cursor: pointer;
+}
+.check input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 50px;
+  height: 30px;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 18px;
+  background: #dfdfe4;
+  cursor: pointer;
+}
+.check input::before {
+  content: '';
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+}
+:root[data-theme='dark'] .check input:not(:checked) {
+  background: #48484a;
+}
+.check input:checked {
+  background: var(--green);
+}
+.check input:checked::before {
+  transform: translateX(20px);
+}
+@media (forced-colors: active) {
+  .check input {
+    appearance: auto;
   }
+  .check input::before {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .check input {
+    transition: background-color 160ms;
+  }
+  .check input::before {
+    transition: transform 160ms ease-out;
+  }
+}
+#shiftDate {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+#shiftTiming {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+#calculatedHours {
+  display: block;
+  padding-bottom: 12px;
+  color: var(--green);
+  font-weight: 600;
+}
+.shift-preview {
+  background: var(--pale);
+  padding: 13px;
+  border-radius: 16px;
+  font-variant-numeric: tabular-nums;
+}
+#shiftEstimate {
+  color: var(--green);
+  font-size: 15px;
+  font-weight: 600;
+}
+#shiftCompliance {
+  margin-top: 6px;
 }
 .jobs-heading {
   display: flex;
@@ -1210,79 +1404,15 @@ dialog .modal-head {
   gap: 12px;
   margin-bottom: 10px;
 }
-.jobs-heading h3 {
-  margin: 0;
-}
-.job-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.job-row:first-child {
-  border-top: 1px solid var(--line);
-}
-.job-row {
-  border-bottom: 1px solid var(--line);
-}
-button.job-row-button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  padding: 9px 12px;
-  border: 0;
-  text-align: left;
-}
-.job-row-button .chevron {
-  flex: none;
-}
-.job-row-details {
-  display: grid;
-  min-width: 0;
-}
-.job-row-name {
-  font-weight: 600;
-}
-.job-row-name,
-.breakdown-job th {
-  overflow-wrap: anywhere;
-}
-#jobListStatus:empty {
-  display: none;
-}
 #jobSetup button {
   flex: none;
-}
-#jobForm .fields {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  row-gap: 0;
-}
-#jobForm .fields:not(.job-dates) > :last-child {
-  grid-column: 1 / -1;
-}
-#jobForm .fields .field {
-  min-width: 0;
-}
-#jobForm .job-dates {
-  align-items: end;
-}
-#jobForm .job-dates input {
-  padding-inline: 6px;
-}
-#removeJob {
-  margin-right: auto;
 }
 .breakdown-job {
   background: var(--subtle);
   font-weight: 700;
 }
-.callout {
-  background: var(--subtle);
-  border-radius: 4px;
-  padding: 10px 12px;
-  font-size: 12px;
-  color: var(--muted);
+.breakdown-job th {
+  overflow-wrap: anywhere;
 }
 .error {
   color: var(--red);
@@ -1343,11 +1473,6 @@ button.job-row-button {
   }
   .visa-windows summary:active {
     background-color: var(--pale);
-  }
-  /* Avoid focus zoom on large tablets outside the compact layout. */
-  .field input,
-  .field select {
-    font-size: 16px;
   }
 }
 @media screen and (max-width: 850px) {
@@ -1673,60 +1798,7 @@ button.job-row-button {
     grid-template-columns: 1fr;
     gap: 0;
   }
-  .fields {
-    grid-template-columns: 1fr;
-  }
-  .shift-timing .fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  dialog {
-    position: fixed;
-    inset: auto 0 var(--keyboard-inset, 0px);
-    width: min(100%, 540px);
-    max-width: none;
-    max-height: calc(100dvh - var(--keyboard-inset, 0px) - max(12px, env(safe-area-inset-top)));
-    margin: 0 auto;
-    border: 0;
-    border-radius: 16px 16px 0 0;
-    overflow: hidden;
-  }
-  dialog form {
-    display: flex;
-    flex-direction: column;
-    max-height: inherit;
-  }
-  dialog .modal-head,
-  .modal-footer {
-    position: static;
-    flex: none;
-    padding: 8px 14px;
-  }
-  .modal-body {
-    min-height: 0;
-    padding: 12px 14px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .modal-footer {
-    padding-bottom: max(8px, env(safe-area-inset-bottom));
-  }
-  .modal-footer .primary {
-    flex: 1;
-  }
-  .modal-body .field input,
-  .modal-body .field select {
-    min-height: 44px;
-    font-size: 16px;
-  }
-  .modal-body .check {
-    min-height: 44px;
-    align-items: center;
-  }
-  #shiftDate {
-    margin: 0 0 12px;
-  }
-
-  html:has(#settingsDialog[open]) {
+  html:has(.settings-screen[open]) {
     overflow: hidden;
     overscroll-behavior: none;
   }
@@ -1735,269 +1807,42 @@ button.job-row-button {
     inset: var(--settings-page-top, 0px) 0 auto;
   }
   .settings-screen {
+    position: fixed;
     inset: var(--settings-viewport-top, 0px) 0 var(--keyboard-inset, 0px);
     width: auto;
     height: auto;
     max-height: none;
     margin: 0;
+    border: 0;
     border-radius: 0;
-    background: var(--bg);
     box-shadow: none;
-    overscroll-behavior: none;
   }
   .settings-screen form {
     height: 100%;
-    min-inline-size: 0;
   }
-  .settings-screen .modal-head,
-  .settings-screen .modal-body {
-    min-inline-size: 0;
+  .modal-head,
+  .modal-body {
     padding-inline:
       max(calc(16px + env(safe-area-inset-left)), calc((100% - 540px) / 2))
       max(calc(16px + env(safe-area-inset-right)), calc((100% - 540px) / 2));
   }
-  .settings-screen .modal-head {
-    flex-wrap: wrap;
-    background: var(--bg);
-    border: 0;
-    padding-block: max(4px, env(safe-area-inset-top)) 0;
+  .modal-head {
+    padding-top: max(4px, env(safe-area-inset-top));
   }
-  #settingsForm .modal-head .icon,
-  #settingsForm .modal-footer {
-    display: none;
-  }
-  .settings-nav {
-    display: flex;
-    padding: 0;
-    min-width: 44px;
-    font-size: 17px;
-    font-weight: 400;
-  }
-  .settings-nav[type='submit'] {
-    font-weight: 650;
-  }
-  .settings-screen .modal-head h2 {
-    order: 1;
-    flex-basis: 100%;
-    font-size: clamp(25px, 7vw, 30px);
-    line-height: 1.25;
-    letter-spacing: -0.035em;
-    padding-block: 3px 6px;
-  }
-  .settings-screen .modal-body {
+  .modal-body {
     flex: 1;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
     overscroll-behavior: none;
-    padding-block: 8px max(24px, env(safe-area-inset-bottom));
-    font-size: 16px;
-    letter-spacing: -0.015em;
   }
-  #settingsForm section + section {
-    padding: 0;
-    border: 0;
-    margin-top: 18px;
-  }
-  .settings-screen h3 {
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.015em;
-    text-transform: uppercase;
-    margin-bottom: 5px;
-  }
-  .settings-screen .note {
-    font-size: 13px;
-    line-height: 1.35;
-    margin: 7px 8px 0;
-  }
-  .settings-jobs,
-  .settings-jobs .settings-group,
-  .settings-group.actions {
-    display: block;
-  }
-  .settings-group {
-    border-radius: var(--radius);
-    background: var(--surface);
-    padding-inline: 13px;
-  }
-  .settings-action,
-  .settings-group .job-row-button,
-  .compliance-toggle,
-  .course-breaks {
-    display: flex;
-    align-items: center;
-    min-height: 52px;
-    width: 100%;
-    padding: 10px 0;
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-    font-size: 16px;
-    font-weight: 400;
-    letter-spacing: inherit;
-    outline-offset: -3px;
-  }
-  .settings-group .chevron {
-    color: var(--muted);
-    margin-right: 3px;
-  }
-  .settings-group .job-row {
-    border-top: 0;
-  }
-  .job-row-details {
-    gap: 3px;
-  }
-  .settings-action {
-    gap: 9px;
-    color: var(--green);
-    background: transparent;
-    text-align: left;
-  }
-  #addJob {
-    margin-bottom: 0;
-  }
-  .settings-action svg {
-    display: block;
-    width: 17px;
-    height: 17px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .settings-action + .settings-action,
-  .course-breaks {
-    border-top: 1px solid var(--line);
-  }
-  .payroll-start {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin: 0;
-    padding-block: 6px;
-  }
-  .payroll-start label {
-    font-size: 16px;
-    font-weight: 400;
-  }
-  #anchor {
-    width: auto;
-    min-width: 0;
-    max-width: 60%;
-    border: 0;
-    padding: 6px 8px;
-    color: var(--green);
-    background: var(--subtle);
-    border-radius: 8px;
-  }
-  #compliance {
-    appearance: none;
-    -webkit-appearance: none;
-    width: 50px;
-    height: 30px;
-    padding: 3px;
-    border: 0;
-    border-radius: 18px;
-    background: var(--picker-bg);
-    cursor: pointer;
-  }
-  #compliance::before {
-    content: '';
-    display: block;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: white;
-    box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
-  }
-  :root[data-theme='dark'] #compliance:not(:checked) {
-    background: #48484a;
-  }
-  #compliance:checked {
-    background: var(--green);
-  }
-  #compliance:checked::before {
-    transform: translateX(20px);
-  }
-  @media (forced-colors: active) {
-    #compliance {
-      appearance: auto;
-    }
-    #compliance::before {
-      display: none;
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    #compliance {
-      transition: background-color 160ms;
-    }
-    #compliance::before {
-      transition: transform 160ms ease-out;
-    }
-  }
-  .course-break-row .danger {
-    color: var(--red);
-  }
-  :root[data-theme='dark'] .course-break-row .danger {
-    color: #ff6259;
-  }
-  .break-date {
-    min-height: 64px;
-  }
-  /* Show a short date on the chip while retaining the native picker and keyboard editing. */
-  .break-picker span {
-    display: block;
-    padding: 6px 9px;
-    background: var(--subtle);
-    border-radius: 8px;
-  }
-  .break-picker input {
-    position: absolute;
-    inset: 50% 0 auto auto;
-    transform: translateY(-50%);
-    min-height: 44px;
-    width: 100%;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .break-picker input::-webkit-calendar-picker-indicator {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    margin: 0;
-    opacity: 0;
-  }
-  html:not(.touch-input) .break-picker input:focus-visible {
-    opacity: 1;
-    width: auto;
-  }
-  html:not(.touch-input) .break-picker input:focus-visible + span {
-    visibility: hidden;
-  }
-}
-
-/* Compact dialogs scroll inside the body, while wide tablets scroll the dialog itself. */
-@media screen and (max-width: 700px), screen and (pointer: coarse) {
-  dialog:not(.is-zoomed),
-  dialog:not(.is-zoomed) .modal-body,
-  #shiftCompliance {
+  .settings-screen:not(.is-zoomed) .modal-body {
     overflow-x: hidden;
-    overscroll-behavior-x: none;
     touch-action: pan-y pinch-zoom;
   }
-  dialog {
-    overflow-wrap: anywhere;
-  }
-  dialog .field {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  dialog .field input,
-  dialog .field select {
-    display: block;
-    max-inline-size: 100%;
+}
+@media screen and (max-height: 420px) {
+  .modal-head h2 {
+    font-size: 19px;
+    padding-block: 0 2px;
   }
 }
 
