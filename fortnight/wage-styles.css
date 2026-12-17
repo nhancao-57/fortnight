@@ -1358,6 +1358,7 @@ button.job-row-button {
     border-radius: 50%;
   }
   .app-menu-panel {
+    inset-block-start: calc(100% + 6px);
     inset-inline-end: 6px;
     inline-size: min(380px, 100% - 6px);
     border: 0;
