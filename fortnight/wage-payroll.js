@@ -90,17 +90,12 @@ function renderBreakdown(pay) {
     if (heading) tr.className = 'breakdown-job';
     t.append(tr);
   }
-  const showJobs = pay.jobPay.length > 1 || pay.jobPay.some(({ job }) => job.id !== originalJobId);
-  for (const { job, groups, exceptions, hours, gross } of pay.jobPay) {
-    if (showJobs) addRow([job.name, hrs(hours), money(gross)], true);
-    for (const [type, label] of [['weekday', 'Weekday'], ['saturday', 'Saturday'], ['sunday', 'Sunday']]) {
-      const group = groups[type];
-      if (!showJobs || group.hours) addRow([label, hrs(group.hours), money(group.amount)]);
+  for (const { job, groups, allowance, hours, gross } of pay.jobPay) {
+    addRow([job.name, hrs(hours), money(gross)], true);
+    for (const group of groups) {
+      addRow([group.label + ' · ' + money(group.hourlyRate) + '/h', hrs(group.hours), money(group.amount)]);
     }
-    for (const { date, hours, amount } of exceptions) {
-      addRow([`Exception rate (${fmt(date, { day: 'numeric', month: 'short' })})`, hrs(hours), money(amount)]);
-    }
-    if (!showJobs || job.allowance) addRow(['Allowance', '—', money(job.allowance)]);
+    if (allowance) addRow(['Allowance', '—', money(allowance)]);
   }
   addRow(['Gross wage', hrs(pay.hours), money(pay.gross)]);
   $('breakdownWithholding').textContent = pay.withholding === null ? '—' : money(-pay.withholding || 0);
