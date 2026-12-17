@@ -28,6 +28,7 @@ function render() {
   $('prev').disabled = start <= firstTrackerDate;
   $('next').disabled = pay.periodEnd >= lastTrackerDate;
   renderPaySummary(pay);
+  renderEarningsForecast(pay);
   renderSchedule();
   renderBreakdown(pay);
 }

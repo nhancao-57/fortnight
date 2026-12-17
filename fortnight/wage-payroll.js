@@ -2,8 +2,14 @@
 
 function calculate(periodStart) {
   const periodEnd = add(periodStart, 13);
-  const shifts = inRange(periodStart, periodEnd).filter((x) => !x.scheduled);
-  const paid = shifts.filter((shift) => shift.type === 'paid');
+  const paid = inRange(periodStart, periodEnd).filter((x) => x.type === 'paid' && !x.scheduled && !x.draft);
+  return {
+    ...payForShifts(periodStart, periodEnd, paid),
+    visa: visaTotals(periodStart, periodEnd, data.shifts).worked
+  };
+}
+
+function payForShifts(periodStart, periodEnd, paid) {
   const jobPay = [];
   for (const job of data.jobs) {
     const jobShifts = paid.filter((shift) => shift.jobId === job.id);
@@ -27,10 +33,48 @@ function calculate(periodStart) {
     withholding,
     takeHome: withholding === null ? null : round(gross - withholding),
     superGross: sum(jobPay, (pay) => pay.superGross),
-    hours: sum(paid, (x) => x.hours),
-    visa: visaTotals(periodStart, periodEnd, data.shifts).worked
+    hours: sum(paid, (x) => x.hours)
   };
 }
+
+function forecastEarnings(periodStart, worked = calculate(periodStart)) {
+  const scheduled = inRange(periodStart, worked.periodEnd).filter((x) =>
+    x.type === 'paid' && x.scheduled && !x.draft);
+  for (const shift of scheduled) {
+    const job = jobFor(shift.jobId);
+    if (!rateAt(job, shift.date)) {
+      return { warning: `Add a pay rate for ${job.name} covering ${shift.date} to see this fortnight’s forecast.` };
+    }
+  }
+  // Recalculate the combined pay once so each job's allowance and PAYG apply once.
+  const pay = scheduled.length
+    ? payForShifts(periodStart, worked.periodEnd, [...worked.paid, ...scheduled])
+    : worked;
+  return {
+    pay, workedHours: worked.hours, scheduledHours: sum(scheduled, (x) => x.hours),
+    increase: round(pay.gross - worked.gross)
+  };
+}
+
+function renderEarningsForecast(worked) {
+  if (!$('earningsForecast').open) return;
+  const { pay, warning, workedHours, scheduledHours, increase } = forecastEarnings(start, worked);
+  $('forecastMetrics').hidden = Boolean(warning);
+  $('forecastNote').textContent = warning || (scheduledHours
+    ? 'Includes worked and scheduled paid shifts this fortnight. Roster drafts and visa-only work are excluded.'
+    : 'No scheduled paid shifts this fortnight. The forecast matches your current pay estimate.');
+  if (warning) return;
+  $('forecastTakeHome').textContent = pay.takeHome === null ? '—' : money(pay.takeHome);
+  $('forecastWithholding').textContent = pay.withholding === null
+    ? 'PAYG rates unavailable for this period' : `${money(pay.withholding)} estimated PAYG`;
+  $('forecastGross').textContent = money(pay.gross);
+  $('forecastIncrease').textContent = scheduledHours ? `+${money(increase)} from scheduled shifts` : 'Before tax';
+  $('forecastSuper').textContent = money(pay.superGross);
+  $('forecastHours').textContent = hrs(pay.hours);
+  $('forecastHoursSplit').textContent = `${hrs(workedHours)} worked · ${hrs(scheduledHours)} scheduled`;
+}
+
+$('earningsForecast').addEventListener('toggle', () => renderEarningsForecast());
 
 // Round each job's daily wages once, just as displayed on the calendar.
 function dailyWages(job, date, hours) {

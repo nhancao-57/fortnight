@@ -53,6 +53,7 @@ function applySession(session) {
   trackerAccount = id ? { id, draftKey: `${KEY}:relational-draft:${id}`, dismissedShiftReminders: new Map() } : null;
 
   appMenu.open = false;
+  $('earningsForecast').open = false;
   $('tracker').hidden = true;
   $('tracker').inert = false;
   $('accountScreen').hidden = false;

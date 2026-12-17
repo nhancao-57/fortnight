@@ -158,6 +158,34 @@
         </div>
       </section>
 
+      <details id="earningsForecast" class="earnings-forecast">
+        <summary>Forcasted earnings</summary>
+        <div aria-live="polite">
+          <p id="forecastNote" class="small muted"></p>
+          <div class="metrics" id="forecastMetrics" hidden>
+            <div class="metric">
+              <div class="metric-label">Take-home pay</div>
+              <div class="amount" id="forecastTakeHome"></div>
+              <div class="small muted" id="forecastWithholding"></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Gross wage</div>
+              <div class="amount" id="forecastGross"></div>
+              <div class="small muted" id="forecastIncrease"></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Employer super</div>
+              <div class="amount" id="forecastSuper"></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Total paid hours</div>
+              <div class="amount" id="forecastHours"></div>
+              <div class="small muted" id="forecastHoursSplit"></div>
+            </div>
+          </div>
+        </div>
+      </details>
+
       <div class="bottom-grid">
         <section class="panel">
           <h2>Wage breakdown</h2>

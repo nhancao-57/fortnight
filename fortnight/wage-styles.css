@@ -597,6 +597,38 @@ h3 {
 .metric .small {
   margin-top: 3px;
 }
+.earnings-forecast {
+  margin: -12px 0 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  break-inside: avoid;
+}
+.earnings-forecast summary {
+  padding: 12px 18px;
+  font-size: 16px;
+}
+.earnings-forecast summary:hover {
+  background: var(--subtle);
+}
+#forecastNote {
+  margin: 0;
+  padding: 0 18px 12px;
+  overflow-wrap: anywhere;
+}
+.earnings-forecast .metrics {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.earnings-forecast .metric:first-child {
+  color: var(--green);
+  background: var(--pale);
+}
+.earnings-forecast .amount {
+  font-size: clamp(20px, 3vw, 27px);
+}
 .panel {
   border-bottom: 1px solid var(--line);
   padding-bottom: 20px;
@@ -701,6 +733,7 @@ h3 {
   margin-top: 8px;
   font-size: 13px;
 }
+.earnings-forecast summary,
 .visa-windows summary {
   display: flex;
   justify-content: space-between;
@@ -713,9 +746,11 @@ h3 {
   font-weight: 650;
   list-style: none;
 }
+.earnings-forecast summary::-webkit-details-marker,
 .visa-windows summary::-webkit-details-marker {
   display: none;
 }
+.earnings-forecast summary::after,
 .visa-windows summary::after {
   content: '';
   flex: none;
@@ -726,6 +761,7 @@ h3 {
   border-width: 0 2px 2px 0;
   transform: rotate(45deg) translate(-2px, -2px);
 }
+.earnings-forecast[open] summary::after,
 .visa-windows[open] summary::after {
   transform: rotate(225deg) translate(-2px, -2px);
 }
@@ -1567,6 +1603,7 @@ button.job-row-button {
 }
 
 @media print {
+  .earnings-forecast:not([open]),
   .app-menu,
   .shift-reminder,
   .period-step,
