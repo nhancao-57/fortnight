@@ -32,24 +32,33 @@ function calculate(periodStart) {
   };
 }
 
+// Round each job's daily wages once, just as displayed on the calendar.
+function dailyWages(job, date, hours) {
+  return round(round(hours) * rate(date, job));
+}
+
 function calculateJob(job, paid, periodEnd, terms) {
   const buckets = new Map();
   const labels = { weekday: 'Weekday', saturday: 'Saturday', sunday: 'Sunday' };
+  const days = new Map();
   for (const { date, hours } of paid) {
+    days.set(date, (days.get(date) ?? 0) + hours);
+  }
+  for (const [date, hours] of days) {
     const entry = rateAt(job, date);
     const exception = job.rateOverrides[date] !== undefined;
     const key = exception ? date : entry.effectiveFrom + kind(date);
     if (!buckets.has(key)) {
       buckets.set(key, {
         label: exception ? 'Exception rate (' + fmt(date, { day: 'numeric', month: 'short' }) + ')' : labels[kind(date)],
-        hourlyRate: rate(date, job), superRate: entry.superRate, hours: 0
+        hourlyRate: rate(date, job), superRate: entry.superRate, hours: 0, amount: 0
       });
     }
-    buckets.get(key).hours += hours;
+    const group = buckets.get(key);
+    group.hours = round(group.hours + hours);
+    group.amount = round(group.amount + dailyWages(job, date, hours));
   }
-  const groups = [...buckets.values()].map((g) => ({
-    ...g, hours: round(g.hours), amount: round(round(g.hours) * g.hourlyRate)
-  }));
+  const groups = [...buckets.values()];
   const allowance = terms.allowanceMode === 'none' ? 0 : terms.allowance;
   const gross = round(sum(groups, (g) => g.amount) + allowance);
   const withholding = fortnightlyWithholding(gross, periodEnd, terms.withholdingScale);

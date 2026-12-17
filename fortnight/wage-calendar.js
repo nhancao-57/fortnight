@@ -86,7 +86,7 @@ function renderCalendar(drafts) {
           for (const shift of paid) {
             hoursByJob.set(shift.jobId, (hoursByJob.get(shift.jobId) ?? 0) + shift.hours);
           }
-          const total = sum([...hoursByJob], ([id, hours]) => round(round(hours) * rate(d, jobFor(id))));
+          const total = sum([...hoursByJob], ([id, hours]) => dailyWages(jobFor(id), d, hours));
           weeklyPay += total;
           day.append(node('div', 'day-total', `${hrs(sum(paid, (x) => x.hours))} · ${money(total)}`));
         }

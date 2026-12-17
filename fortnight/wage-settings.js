@@ -42,6 +42,12 @@ $('settingsDialog').addEventListener('close', () => {
   document.documentElement.style.removeProperty('--settings-page-top');
   window.scrollTo({ top: settingsPageScroll, behavior: 'instant' });
 });
+function calendarFocus(periodStart, week, currentDate) {
+  const firstDay = add(periodStart, week === 2 ? 7 : 0);
+  if (currentDate >= firstDay && currentDate <= add(firstDay, 6)) return currentDate;
+  return firstDay < firstTrackerDate ? firstTrackerDate : firstDay;
+}
+
 $('settingsForm').onsubmit = (e) => {
   e.preventDefault();
   const courseBreaks = Array.from($('courseBreakList').children, (row) => ({
@@ -52,12 +58,10 @@ $('settingsForm').onsubmit = (e) => {
   const settings = { anchor: $('anchor').value, compliance: $('compliance').checked, courseBreaks };
   try {
     data = validate({ ...data, settings });
-    const updatedStart = periodFor(start < firstTrackerDate ? firstTrackerDate : start);
-    if (updatedStart !== start) selectedWeek = add(updatedStart, 7) > firstTrackerDate ? 1 : 2;
-    start = updatedStart;
+    const focus = calendarFocus(start, selectedWeek, today());
     persist();
     $('settingsDialog').close();
-    render();
+    showPeriod(focus);
   } catch (err) {
     $('settingsError').textContent = err.message;
   }
