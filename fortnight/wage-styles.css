@@ -1185,6 +1185,11 @@ dialog .modal-head {
     grid-column: 1 / -1;
   }
 }
+@container (max-width: 290px) {
+  .course-break-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .jobs-heading {
   display: flex;
   align-items: center;
@@ -1795,17 +1800,14 @@ button.job-row-button {
     margin: 7px 8px 0;
   }
   .settings-jobs,
-  .settings-group,
-  .settings-jobs .settings-group {
+  .settings-jobs .settings-group,
+  .settings-group.actions {
     display: block;
   }
   .settings-group {
     border-radius: var(--radius);
     background: var(--surface);
     padding-inline: 13px;
-  }
-  #settingsForm .actions {
-    gap: 0;
   }
   .settings-action,
   .settings-group .job-row-button,
@@ -1907,6 +1909,14 @@ button.job-row-button {
   }
   #compliance:checked::before {
     transform: translateX(20px);
+  }
+  @media (forced-colors: active) {
+    #compliance {
+      appearance: auto;
+    }
+    #compliance::before {
+      display: none;
+    }
   }
   @media (prefers-reduced-motion: no-preference) {
     #compliance {
