@@ -8,7 +8,9 @@ function weekStats(paid, projected, earned) {
     ['Earned', money(earned)]
   ]) {
     const stat = node('div');
-    stat.append(node('dt', '', label), node('dd', '', value));
+    const title = node('dt', '', label);
+    if (label === 'Projected') title.setAttribute('aria-label', 'Projected hours');
+    stat.append(title, node('dd', '', value));
     stats.append(stat);
   }
   return stats;

@@ -3,6 +3,9 @@
 
   const storageKey = 'fortnight-appearance';
   const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  const compact = matchMedia(
+    'screen and (max-width: 700px), screen and (max-width: 1100px) and (hover: none) and (pointer: coarse)'
+  );
   const themeColor = document.querySelector('meta[name="theme-color"]');
 
   function validPreference(value) {
@@ -21,10 +24,13 @@
   function applyTheme() {
     const dark = preference === 'dark' || (preference === 'system' && systemTheme.matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    themeColor.content = dark ? '#101012' : '#f6f7f4';
+    themeColor.content = compact.matches
+      ? (dark ? '#000000' : '#f2f2f7')
+      : (dark ? '#101012' : '#f6f7f4');
   }
 
   applyTheme();
+  compact.addEventListener('change', applyTheme);
   systemTheme.addEventListener('change', () => {
     if (preference === 'system') applyTheme();
   });
