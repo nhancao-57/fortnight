@@ -106,12 +106,25 @@ function workedSpan(shift) {
   return { shift, start, end: end < start ? end + 1440 : end };
 }
 
+function conflictingShift(candidate, saved) {
+  const span = workedSpan(candidate);
+  if (!span) return null;
+  return saved.find((x) => {
+    if (x.id === candidate.id) return false;
+    const other = workedSpan(x);
+    return other && span.start < other.end && other.start < span.end;
+  });
+}
+
+function spanLabel({ date, timing }) {
+  return `${date} ${timing.start}–${timing.end}`;
+}
+
 function checkWorkedSpans(shifts) {
   const spans = shifts.map(workedSpan).filter(Boolean).sort((a, b) => a.start - b.start);
-  const label = ({ date, timing }) => `${date} ${timing.start}–${timing.end}`;
   for (let i = 1; i < spans.length; i++) {
     if (spans[i].start < spans[i - 1].end) {
-      throw Error(`Worked shifts overlap on ${label(spans[i - 1].shift)} and ${label(spans[i].shift)}. Check the times.`);
+      throw Error(`Worked shifts overlap on ${spanLabel(spans[i - 1].shift)} and ${spanLabel(spans[i].shift)}. Check the times.`);
     }
   }
 }

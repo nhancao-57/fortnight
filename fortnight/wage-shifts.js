@@ -66,6 +66,12 @@ function readShiftTiming() {
     breakMinutes: Number($('shiftBreak').value)
   };
 }
+function overlapMessage(shift) {
+  const other = conflictingShift(shift, data.shifts);
+  if (!other) return '';
+  const name = jobFor(other.jobId)?.name ?? 'Other work';
+  return `This overlaps a worked shift for ${name} on ${spanLabel(other)}. Check the times.`;
+}
 function shiftVisaHours(hours) {
   const override = $('visaHours');
   return override.disabled || override.value === '' ? hours : override.valueAsNumber;
@@ -140,6 +146,10 @@ function shiftPreview(preserveError = false) {
     }
   }
   $('calculatedHours').textContent = calculated;
+  const overlap = useTimes && hours > 0 && !scheduled
+    ? overlapMessage({ id: activeShift, date: activeDate, timing: readShiftTiming() }) : '';
+  $('saveShift').disabled = Boolean(overlap);
+  if (overlap) $('shiftError').textContent = overlap;
   previewCompliance(hours, scheduled);
   $('saveShift').textContent = scheduled ? 'Save scheduled shift' : 'Save shift';
   if (paid && !scheduled && !rateAt(job, activeDate)) {
@@ -203,11 +213,14 @@ $('shiftForm').onsubmit = (e) => {
       else delete rateOverrides[activeDate];
       jobs = jobs.map((profile) => profile.id === job.id ? { ...job, rateOverrides } : profile);
     }
+    // Only compare the edited shift so older overlaps can be fixed one at a time.
+    const overlap = overlapMessage(shift);
+    if (overlap) throw Error(overlap);
     const updated = validate({
       ...data,
       jobs,
       shifts: [...data.shifts.filter((x) => x.id !== id), shift]
-    });
+    }, { allowExistingOverlaps: true });
     // Equal durations can be legitimate split shifts. Ask when either entry
     // lacks clock times and we cannot determine whether the intervals overlap.
     if (possibleDuplicate(shift, data.shifts) && !confirm(
