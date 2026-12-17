@@ -44,7 +44,8 @@ const range = (a, b) =>
 const money = (n) =>
   new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' }).format(n);
 const round = (n) => Math.round((n + Math.abs(n) * Number.EPSILON) * 100) / 100;
-const hrs = (n) => round(n).toLocaleString('en-AU', { maximumFractionDigits: 2 }) + ' h';
+const hourNumber = (n) => round(n).toLocaleString('en-AU', { maximumFractionDigits: 2 });
+const hrs = (n) => hourNumber(n) + ' h';
 
 // Tracker state and backup validation
 function emptyTrackerData() {

@@ -1,5 +1,19 @@
 'use strict';
 
+function weekStats(paid, projected, earned) {
+  const stats = node('dl', 'week-stats');
+  for (const [label, value] of [
+    ['Paid hours', hourNumber(paid)],
+    ['Projected', hourNumber(projected)],
+    ['Earned', money(earned)]
+  ]) {
+    const stat = node('div');
+    stat.append(node('dt', '', label), node('dd', '', value));
+    stats.append(stat);
+  }
+  return stats;
+}
+
 function renderCalendar(drafts) {
   const host = $('calendar');
   const currentDate = today();
@@ -40,10 +54,11 @@ function renderCalendar(drafts) {
         node('span', 'day-name', fmt(d, { weekday: 'short' })),
         node('span', 'day-number', fmt(d, { day: 'numeric' }))
       );
-      day.append(top);
+      const content = node('div', 'day-content');
+      day.append(top, content);
       if (d === currentDate) {
         day.setAttribute('aria-current', 'date');
-        day.append(node('span', 'day-today', 'Today'));
+        content.append(node('span', 'day-today', 'Today'));
       }
       if (shifts.length) {
         const wrap = node('div', 'day-shifts');
@@ -79,7 +94,7 @@ function renderCalendar(drafts) {
           chip.append(edit, del);
           wrap.append(chip);
         }
-        day.append(wrap);
+        content.append(wrap);
         const paid = worked.filter((x) => x.date === d);
         if (paid.length) {
           const hoursByJob = new Map();
@@ -88,10 +103,15 @@ function renderCalendar(drafts) {
           }
           const total = sum([...hoursByJob], ([id, hours]) => dailyWages(jobFor(id), d, hours));
           weeklyPay += total;
-          day.append(node('div', 'day-total', `${hrs(sum(paid, (x) => x.hours))} · ${money(total)}`));
+          const dayTotal = node('div', 'day-total');
+          dayTotal.append(node('span', 'day-hours', `${hrs(sum(paid, (x) => x.hours))} · `), money(total));
+          content.append(dayTotal);
         }
+      } else {
+        content.append(node('span', 'day-empty', 'No shifts'));
       }
-      const btn = node('button', 'add', '+ Add shift');
+      const btn = node('button', 'add');
+      btn.append(node('span', 'add-label', '+ Add shift'));
       btn.type = 'button';
       btn.disabled = !isDate(d);
       btn.setAttribute('aria-label', 'Add shift on ' + d);
@@ -99,12 +119,15 @@ function renderCalendar(drafts) {
       day.append(btn);
       grid.append(day);
     }
-    const summary = [`${hrs(sum(worked, (x) => x.hours))} paid`];
-    if (payable.length > worked.length) summary.push(`${hrs(sum(payable, (x) => x.hours))} projected`);
+    const paidHours = sum(worked, (x) => x.hours);
+    const projectedHours = sum(payable, (x) => x.hours);
+    const summary = [`${hrs(paidHours)} paid`];
+    if (payable.length > worked.length) summary.push(`${hrs(projectedHours)} projected`);
     summary.push(money(weeklyPay));
     header.append(
       node('strong', '', `Week ${w + 1} · ${dates}`),
-      node('span', '', summary.join(' · '))
+      node('span', 'week-summary', summary.join(' · ')),
+      weekStats(paidHours, projectedHours, weeklyPay)
     );
     week.append(header, grid);
     host.append(week);
