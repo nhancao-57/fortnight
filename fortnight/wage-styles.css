@@ -129,14 +129,6 @@ button.primary {
 button.primary:enabled:active {
   background: var(--primary-pressed);
 }
-button.icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 39px;
-  padding: 0;
-  font: 22px/1 system-ui, sans-serif;
-}
 button.danger {
   color: var(--red);
 }
@@ -461,12 +453,6 @@ a {
 }
 .small {
   font-size: 13px;
-}
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 .period-navigation {
   width: min(100%, 540px);
@@ -1030,6 +1016,7 @@ h3 {
   max-height: inherit;
 }
 .modal-head,
+.settings-screen .error,
 .modal-body {
   min-width: 0;
   padding-inline: 20px;
@@ -1050,6 +1037,13 @@ h3 {
   font-size: clamp(25px, 7vw, 28px);
   letter-spacing: -0.035em;
   line-height: 1.22;
+}
+.settings-screen .error {
+  flex: none;
+  margin: 0;
+  max-height: 16dvh;
+  overflow-y: auto;
+  font-size: 14px;
 }
 .settings-nav {
   display: flex;
@@ -1112,9 +1106,6 @@ h3 {
   background: var(--surface);
   padding-inline: 13px;
 }
-.settings-group.actions {
-  display: block;
-}
 .form-actions:not(:has(button:not([hidden]))),
 .pay-options:not(:has(.check:not([hidden]))),
 #jobListStatus:empty,
@@ -1122,13 +1113,10 @@ h3 {
   display: none;
 }
 /* A hidden conditional field should never leave its separator behind. */
-.settings-group:not(.form-row) > :not([hidden]) ~ :not([hidden]),
+.settings-group:not(.form-row) > :not([hidden], .job-list:empty) ~ :not([hidden]),
 #shiftTiming .form-row + .form-row,
 .job-row + .job-row {
   border-top: 1px solid var(--line);
-}
-.settings-group > .job-list:empty + button.settings-action {
-  border-top: 0;
 }
 .settings-group button,
 .form-row,
@@ -1239,6 +1227,25 @@ h3 {
 }
 .form-row input[type='text'] {
   width: 62%;
+  text-overflow: ellipsis;
+}
+@media screen and (max-width: 400px) {
+  #jobForm .form-row:has(#jobName, .form-choice) {
+    display: block;
+    padding-top: 10px;
+  }
+  #jobForm .form-row:has(#jobName, .form-choice) label {
+    display: block;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  #jobForm #jobName,
+  #jobForm .form-choice {
+    width: 100%;
+    max-width: none;
+    justify-content: space-between;
+    text-align: start;
+  }
 }
 .form-row input[type='password'] {
   width: 100%;
@@ -1318,6 +1325,8 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
 }
 .check {
   cursor: pointer;
+  line-height: 1.3;
+  padding-block: 10px;
 }
 .check input {
   appearance: none;
@@ -1657,12 +1666,8 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     border: 0;
     margin-bottom: 20px;
   }
-  button,
-  button.icon {
+  button {
     min-height: 44px;
-  }
-  button.icon {
-    width: 44px;
   }
   .calendar-heading {
     display: flex;
@@ -1821,6 +1826,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     height: 100%;
   }
   .modal-head,
+  .settings-screen .error,
   .modal-body {
     padding-inline:
       max(calc(16px + env(safe-area-inset-left)), calc((100% - 540px) / 2))

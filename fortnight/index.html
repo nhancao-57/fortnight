@@ -303,8 +303,9 @@
           <h2 id="settingsTitle" tabindex="-1" autofocus>Tracker settings</h2>
           <button type="submit" class="settings-nav">Done</button>
         </div>
+        <p id="settingsError" class="error" role="alert"></p>
         <div class="modal-body">
-          <section class="settings-jobs" aria-labelledby="jobsTitle">
+          <section aria-labelledby="jobsTitle">
             <h3 id="jobsTitle">Jobs</h3>
             <div class="settings-group">
               <ul id="jobList" class="job-list"></ul>
@@ -332,7 +333,7 @@
           <section aria-labelledby="visaSettingsTitle">
             <h3 id="visaSettingsTitle">Student visa compliance</h3>
             <div class="settings-group">
-              <label class="check compliance-toggle">
+              <label class="check">
                 <span>48-hour compliance check</span>
                 <input id="compliance" type="checkbox" role="switch" aria-describedby="complianceHelp" />
               </label>
@@ -351,7 +352,7 @@
           </section>
           <section aria-labelledby="backupTitle">
             <h3 id="backupTitle">Data &amp; backup</h3>
-            <div class="settings-group actions">
+            <div class="settings-group">
               <button type="button" id="export" class="settings-action">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M8 9H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-3M12 15V2m-4 4 4-4 4 4" />
@@ -376,7 +377,6 @@
               Export to keep a separate copy. Import replaces tracker data for the signed-in account.
             </p>
           </section>
-          <p id="settingsError" class="error" role="alert"></p>
         </div>
       </form>
     </dialog>
@@ -435,6 +435,7 @@
           <h2 id="jobTitle" tabindex="-1" autofocus>Add job</h2>
           <button type="submit" class="settings-nav" id="saveJob">Save job</button>
         </div>
+        <p id="jobError" class="error" role="alert"></p>
         <div class="modal-body">
           <section aria-label="Job details">
             <div class="settings-group">
@@ -555,7 +556,6 @@
             <button type="button" id="removeRate" class="settings-action danger" hidden>Remove this rate</button>
             <button type="button" id="removeJob" class="settings-action danger" hidden>Remove job</button>
           </div>
-          <p id="jobError" class="error" role="alert"></p>
         </div>
       </form>
     </dialog>
@@ -593,6 +593,7 @@
           <h2 id="shiftTitle" tabindex="-1" autofocus>Add shift</h2>
           <button id="saveShift" type="submit" class="settings-nav">Save shift</button>
         </div>
+        <p class="error" id="shiftError" role="alert"></p>
         <div class="modal-body">
           <section aria-labelledby="shiftDate">
             <p id="shiftDate" class="muted"></p>
@@ -679,7 +680,6 @@
             <div id="shiftEstimate"></div>
             <div id="shiftCompliance" class="small" role="status" hidden></div>
           </div>
-          <p class="error" id="shiftError" role="alert"></p>
           <div class="settings-group form-actions">
             <button type="button" id="deleteShift" class="settings-action danger" hidden>Remove shift</button>
           </div>

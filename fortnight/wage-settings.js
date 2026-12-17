@@ -153,7 +153,10 @@ function showRate(date) {
 }
 
 $('jobStart').oninput = () => {
-  if (!editingJobId) $('effectiveFrom').value = $('jobStart').value;
+  if (!editingJobId) {
+    $('effectiveFrom').value = $('jobStart').value;
+    updatePickerLabels($('jobForm'));
+  }
 };
 $('rateHistory').onchange = () => showRate($('rateHistory').value);
 $('addRate').onclick = () => {

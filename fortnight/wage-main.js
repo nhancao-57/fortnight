@@ -44,33 +44,32 @@ function renderForecast(drafts = visibleRosterDrafts()) {
   if ($('shiftDialog').open) shiftPreview(true);
 }
 
-// Dialog controls and pay period navigation
 // The native inputs own the values, validation and picker interactions.
+const pickerDate = new Intl.DateTimeFormat('en-AU', {
+  timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric'
+});
 function updatePickerLabels(root) {
   for (const input of root.querySelectorAll('.compact-picker input')) {
-    const date = input.type === 'date';
-    const empty = date ? (input.required ? 'Choose date' : 'None') : 'Set time';
-    input.nextElementSibling.textContent = !input.value ? empty : date
-      ? input.valueAsDate.toLocaleDateString('en-AU', {
-          timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric'
-        })
-      : input.value;
+    let label = input.value || 'Set time';
+    if (input.type === 'date') {
+      label = input.value ? pickerDate.format(input.valueAsDate) : input.required ? 'Choose date' : 'None';
+    }
+    input.nextElementSibling.textContent = label;
   }
   for (const select of root.querySelectorAll('.form-choice select')) {
     select.nextElementSibling.textContent = select.selectedOptions[0]?.textContent ?? '';
   }
 }
-document.addEventListener('input', (event) => {
-  if (event.target.matches('.compact-picker input, .form-choice select')) {
-    updatePickerLabels(event.target.form);
-  }
-});
+function syncPicker(event) {
+  const picker = event.target.closest('.compact-picker, .form-choice');
+  if (picker) updatePickerLabels(picker);
+}
+document.addEventListener('input', syncPicker);
+document.addEventListener('change', syncPicker);
 
 function showEditor(dialog) {
   updatePickerLabels(dialog);
   dialog.showModal();
-  // Compact layouts scroll the form body, wider layouts scroll the dialog.
-  dialog.scrollTop = 0;
   dialog.querySelector('.modal-body').scrollTop = 0;
 }
 
