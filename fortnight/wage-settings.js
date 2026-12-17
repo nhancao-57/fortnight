@@ -3,49 +3,63 @@
 // Settings dialog
 let settingsPageScroll = 0;
 let pendingBackupImport;
-function updateCourseBreakCount() {
-  $('courseBreakCount').textContent = $('courseBreakList').childElementCount;
+let settingsBreaks;
+
+// The break editor stages changes until the parent settings form is saved.
+function setSettingsBreaks(breaks) {
+  settingsBreaks = breaks;
+  $('courseBreakCount').textContent = breaks.length;
 }
 
 function appendCourseBreakRow({ id, name, start = '', end = '' } = {}) {
   const row = $('courseBreakTemplate').content.firstElementChild.cloneNode(true);
+  row.setAttribute('aria-label', name || 'Course break');
   const first = row.querySelector('[name="courseBreakStart"]');
   const last = row.querySelector('[name="courseBreakEnd"]');
   row.breakId = id;
   row.breakName = name;
   first.value = start;
   last.value = end;
-  const earliest = last.min;
-  const updateEndMin = () => { last.min = first.value || earliest; };
-  first.addEventListener('input', updateEndMin);
-  updateEndMin();
+  const updateDates = () => {
+    last.min = first.value || first.min;
+    for (const input of [first, last]) {
+      input.nextElementSibling.textContent = input.value
+        ? fmt(input.value, { day: 'numeric', month: 'short', year: 'numeric' })
+        : 'Choose date';
+    }
+  };
+  row.addEventListener('input', updateDates);
+  updateDates();
   row.querySelector('button').onclick = () => {
+    const next = row.nextElementSibling?.querySelector('button');
     row.remove();
-    updateCourseBreakCount();
-    $('addCourseBreak').focus();
+    (next ?? $('addCourseBreak')).focus();
   };
   $('courseBreakList').append(row);
   return first;
 }
-$('addCourseBreak').onclick = () => {
-  const first = appendCourseBreakRow();
-  updateCourseBreakCount();
-  first.focus();
+$('courseBreaks').onclick = () => {
+  $('courseBreakList').replaceChildren();
+  for (const entry of settingsBreaks) appendCourseBreakRow(entry);
+  showEditor($('courseBreakDialog'));
 };
-// Reveal invalid dates before the browser tries to focus them on submit.
-$('courseBreakList').addEventListener('invalid', () => {
-  $('courseBreaks').open = true;
-}, true);
+$('addCourseBreak').onclick = () => appendCourseBreakRow().focus();
+$('courseBreakForm').onsubmit = (event) => {
+  event.preventDefault();
+  setSettingsBreaks(Array.from($('courseBreakList').children, (row) => ({
+    id: row.breakId, name: row.breakName,
+    start: row.querySelector('[name="courseBreakStart"]').value,
+    end: row.querySelector('[name="courseBreakEnd"]').value
+  })));
+  $('courseBreakDialog').close();
+};
 
 function openSettings() {
   pendingBackupImport = undefined;
   const s = data.settings;
   $('anchor').value = s.anchor;
   $('compliance').checked = s.compliance;
-  $('courseBreaks').open = !mobileLayout.matches;
-  $('courseBreakList').replaceChildren();
-  for (const entry of s.courseBreaks) appendCourseBreakRow(entry);
-  updateCourseBreakCount();
+  setSettingsBreaks(s.courseBreaks);
   renderJobs();
   $('settingsError').textContent = '';
   settingsPageScroll = window.scrollY;
@@ -65,12 +79,7 @@ function calendarFocus(periodStart, week, currentDate) {
 
 $('settingsForm').onsubmit = (e) => {
   e.preventDefault();
-  const courseBreaks = Array.from($('courseBreakList').children, (row) => ({
-    id: row.breakId, name: row.breakName,
-    start: row.querySelector('[name="courseBreakStart"]').value,
-    end: row.querySelector('[name="courseBreakEnd"]').value
-  }));
-  const settings = { anchor: $('anchor').value, compliance: $('compliance').checked, courseBreaks };
+  const settings = { anchor: $('anchor').value, compliance: $('compliance').checked, courseBreaks: settingsBreaks };
   try {
     data = validate({ ...data, settings });
     const focus = calendarFocus(start, selectedWeek, today());

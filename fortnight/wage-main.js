@@ -109,7 +109,7 @@ document.addEventListener('gesturestart', (event) => {
 // Keep mobile dialogs above keyboards that shrink only the visual viewport.
 if (window.visualViewport) {
   const viewport = window.visualViewport;
-  const settingsDialog = $('settingsDialog');
+  const settingsScreens = document.querySelectorAll('.settings-screen');
   const positionMobileDialogs = () => {
     const inset = viewport.scale === 1
       ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
@@ -117,7 +117,9 @@ if (window.visualViewport) {
     document.documentElement.style.setProperty('--keyboard-inset', `${inset}px`);
     const offsetTop = viewport.scale === 1 ? viewport.offsetTop : 0;
     document.documentElement.style.setProperty('--settings-viewport-top', `${offsetTop}px`);
-    settingsDialog.classList.toggle('is-zoomed', viewport.scale > 1.01);
+    for (const screen of settingsScreens) {
+      screen.classList.toggle('is-zoomed', viewport.scale > 1.01);
+    }
   };
   viewport.addEventListener('resize', positionMobileDialogs);
   viewport.addEventListener('scroll', positionMobileDialogs);

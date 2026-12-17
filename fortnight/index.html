@@ -296,7 +296,7 @@
       </aside>
     </main>
 
-    <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <dialog id="settingsDialog" class="settings-screen" aria-labelledby="settingsTitle">
       <form id="settingsForm">
         <div class="modal-head">
           <button type="button" class="settings-nav" data-close="settingsDialog">Cancel</button>
@@ -334,37 +334,18 @@
                 <span>48-hour compliance check</span>
                 <input id="compliance" type="checkbox" role="switch" aria-describedby="complianceHelp" />
               </label>
-              <details class="course-breaks" id="courseBreaks">
-                <summary>
-                  Scheduled course breaks
-                  <span id="courseBreakCount" class="muted"></span>
-                  <span class="chevron chevron-right" aria-hidden="true"></span>
-                </summary>
-                <div class="break-editor">
-                  <p class="note">Enter the first and last day of each official break listed by the education provider.</p>
-                  <div id="courseBreakList"></div>
-                  <button id="addCourseBreak" type="button">+ Add break</button>
-                  <template id="courseBreakTemplate">
-                    <div class="course-break-row" role="group" aria-label="Course break">
-                      <label class="field">
-                        <span>First day</span>
-                        <input name="courseBreakStart" type="date" min="1900-01-01" max="2099-12-31" required />
-                      </label>
-                      <label class="field">
-                        <span>Last day</span>
-                        <input name="courseBreakEnd" type="date" min="1900-01-01" max="2099-12-31" required />
-                      </label>
-                      <button type="button" class="danger">Remove break</button>
-                    </div>
-                  </template>
-                  <p class="note">
-                    Visa fortnights start every Monday. Include every job. Drafts count the full rostered
-                    time until unpaid breaks are saved. Remove drafts for shifts already logged manually.
-                  </p>
-                </div>
-              </details>
+              <button id="courseBreaks" class="course-breaks" type="button" aria-haspopup="dialog" aria-controls="courseBreakDialog">
+                Scheduled course breaks
+                <span id="courseBreakCount" class="muted"></span>
+                <span class="chevron chevron-right" aria-hidden="true"></span>
+              </button>
             </div>
             <p id="complianceHelp" class="note">Includes hours worked, scheduled shifts and visible Humanforce drafts.</p>
+            <details class="note compliance-help">
+              <summary>How hours are counted</summary>
+              Visa fortnights start every Monday. Include every job. Drafts count the full rostered
+              time until unpaid breaks are saved. Remove drafts for shifts already logged manually.
+            </details>
           </section>
           <section aria-labelledby="backupTitle">
             <h3 id="backupTitle">Data &amp; backup</h3>
@@ -398,6 +379,53 @@
         <div class="modal-footer">
           <button type="button" data-close="settingsDialog">Close</button
           ><button class="primary" type="submit">Save settings</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="courseBreakDialog" class="settings-screen" aria-labelledby="courseBreakTitle">
+      <form id="courseBreakForm">
+        <div class="modal-head">
+          <button type="button" class="settings-nav break-back" data-close="courseBreakDialog">
+            <span class="chevron chevron-left" aria-hidden="true"></span>Settings
+          </button>
+          <h2 id="courseBreakTitle" tabindex="-1" autofocus>Course breaks</h2>
+          <button type="submit" class="settings-nav">Done</button>
+        </div>
+        <div class="modal-body">
+          <section aria-labelledby="scheduledBreaksTitle">
+            <h3 id="scheduledBreaksTitle">Scheduled breaks</h3>
+            <div id="courseBreakList"></div>
+            <template id="courseBreakTemplate">
+              <div class="settings-group course-break-row" role="group">
+                <label class="break-date">
+                  First day
+                  <span class="break-picker">
+                    <input name="courseBreakStart" type="date" min="1900-01-01" max="2099-12-31" required />
+                    <span aria-hidden="true"></span>
+                  </span>
+                </label>
+                <label class="break-date">
+                  Last day
+                  <span class="break-picker">
+                    <input name="courseBreakEnd" type="date" min="1900-01-01" max="2099-12-31" required />
+                    <span aria-hidden="true"></span>
+                  </span>
+                </label>
+                <button type="button" class="settings-action danger">Remove break</button>
+              </div>
+            </template>
+            <div class="settings-group">
+              <button id="addCourseBreak" type="button" class="settings-action">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8 12h8m-4-4v8" />
+                </svg>
+                Add break
+              </button>
+            </div>
+            <p class="note">Enter the first and last day of each official break listed by your education provider.</p>
+          </section>
         </div>
       </form>
     </dialog>
