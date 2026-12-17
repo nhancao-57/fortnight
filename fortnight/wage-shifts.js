@@ -161,7 +161,7 @@ function shiftPreview(preserveError = false) {
       : '';
     $('shiftEstimate').textContent = `Rate: ${money(hourlyRate)}/h${estimate}`;
   } else {
-    $('shiftEstimate').textContent = available.length ? 'Counts toward visa hours only.'
+    $('shiftEstimate').textContent = $('shiftType').options.length > 2 ? 'Counts toward visa hours only.'
       : 'Visa hours only. For paid work, add a job covering this date in Settings → Jobs.';
   }
 }
@@ -203,11 +203,17 @@ $('shiftForm').onsubmit = (e) => {
       else delete rateOverrides[activeDate];
       jobs = jobs.map((profile) => profile.id === job.id ? { ...job, rateOverrides } : profile);
     }
-    data = validate({
+    const updated = validate({
       ...data,
       jobs,
       shifts: [...data.shifts.filter((x) => x.id !== id), shift]
     });
+    // Equal durations can be legitimate split shifts. Ask when either entry
+    // lacks clock times and we cannot determine whether the intervals overlap.
+    if (possibleDuplicate(shift, data.shifts) && !confirm(
+      `You already logged ${hrs(hours)} for this work on ${activeDate}. Save another shift of the same length?`
+    )) return;
+    data = updated;
     persist();
     $('shiftDialog').close();
     render();

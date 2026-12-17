@@ -96,6 +96,33 @@ function timedHours(timing) {
   return round(timedMinutes(timing) / 60);
 }
 
+// Use local calendar minutes, just like the database's half-open timestamp
+// ranges. A break has no position within a shift, so reserve the entire span.
+function workedSpan(shift) {
+  if (shift.scheduled || shift.draft || !shift.timing) return null;
+  const midnight = dateNumber(shift.date) * 1440;
+  const start = midnight + clockMinutes(shift.timing.start);
+  const end = midnight + clockMinutes(shift.timing.end);
+  return { shift, start, end: end < start ? end + 1440 : end };
+}
+
+function checkWorkedSpans(shifts) {
+  const spans = shifts.map(workedSpan).filter(Boolean).sort((a, b) => a.start - b.start);
+  const label = ({ date, timing }) => `${date} ${timing.start}–${timing.end}`;
+  for (let i = 1; i < spans.length; i++) {
+    if (spans[i].start < spans[i - 1].end) {
+      throw Error(`Worked shifts overlap on ${label(spans[i - 1].shift)} and ${label(spans[i].shift)}. Check the times.`);
+    }
+  }
+}
+
+function possibleDuplicate(shift, saved) {
+  return !shift.scheduled && saved.some((x) =>
+    x.id !== shift.id && !x.scheduled && x.date === shift.date && x.type === shift.type &&
+    x.jobId === shift.jobId && x.hours === shift.hours && (!x.timing || !shift.timing)
+  );
+}
+
 function validateRate(entry) {
   if (!isDate(entry?.effectiveFrom)) throw Error('Enter a valid effective date.');
   const rate = { effectiveFrom: entry.effectiveFrom };
@@ -153,7 +180,7 @@ function rateAt(job, date) {
   return job.rates.findLast((entry) => entry.effectiveFrom <= date);
 }
 
-function validate(obj) {
+function validate(obj, { allowExistingOverlaps = false } = {}) {
   if (!obj || typeof obj !== 'object' || !obj.settings || !Array.isArray(obj.shifts))
     throw Error('Invalid tracker backup.');
   const { anchor, compliance, courseBreaks = [] } = obj.settings;
@@ -224,6 +251,7 @@ function validate(obj) {
     if (round(t[0]) > 24 || round(t[1]) > 24) throw Error('Daily hours exceed 24 in backup.');
     totals.set(x.date, t);
   }
+  if (!allowExistingOverlaps) checkWorkedSpans(shifts);
   return {
     settings: {
       anchor,

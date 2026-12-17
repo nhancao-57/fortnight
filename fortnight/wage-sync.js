@@ -149,6 +149,11 @@ async function changeRow(account, table, prev, next) {
     }
   }
   const { data: saved, error, status } = await query.select().maybeSingle();
+  if (error?.code === '23P01' && table === 'shifts') {
+    account.conflict = true;
+    account.overlap = true;
+    return;
+  }
   if (error && !['23505', 'PGRST116'].includes(error.code)) throw cloudRequestError(error, status);
   if (!saved || error) {
     account.conflict = true;
@@ -226,7 +231,8 @@ async function savePending(account) {
       $('signOut').disabled = false;
       if (retry) void savePending(account);
       else {
-        const message = account.conflict ? 'Cloud copy changed. Export local edits before loading it.'
+        const message = account.overlap ? 'Another worked shift overlaps these times. Export local edits before loading the cloud copy.'
+          : account.conflict ? 'Cloud copy changed. Export local edits before loading it.'
           : failureMessage ?? 'Synced to server';
         showSaveStatus(account, message);
       }

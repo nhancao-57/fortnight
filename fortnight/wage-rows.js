@@ -68,6 +68,7 @@ function fromRows(rows) {
     });
   }
   for (const r of rows.rate_overrides) jobs.get(r.job_id).rateOverrides[r.work_date] = r.hourly_rate;
+  // Keep pre-migration conflicts accessible so they can be corrected in the calendar.
   return validate({
     settings: {
       anchor: settings?.payroll_anchor ?? monday(today()),
@@ -89,5 +90,5 @@ function fromRows(rows) {
       })
     })),
     dismissedRosterDrafts: rows.dismissed_roster_drafts.map((r) => r.roster_event_id)
-  });
+  }, { allowExistingOverlaps: true });
 }

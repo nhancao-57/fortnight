@@ -144,6 +144,7 @@ $('loadCloud').onclick = async () => {
     account.base = rows;
     account.pending = null;
     account.failed = false;
+    account.overlap = false;
     account.recheck = false;
     account.conflict = false;
     storeDraft(account);
