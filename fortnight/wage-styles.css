@@ -1449,14 +1449,16 @@ button.job-row-button {
       transition: transform 190ms ease-out;
     }
   }
-  .week-picker button,
-  .week-picker button:enabled:hover:not(:active),
-  .week-picker button:enabled:active {
-    background-color: transparent;
+  .week-picker button {
     border: 0;
     font-size: 15px;
     font-weight: 400;
     outline-offset: -3px;
+  }
+  .week-picker button,
+  .week-picker button:enabled:hover:not(:active),
+  .week-picker button:enabled:active {
+    background-color: transparent;
   }
   .week-picker button[aria-pressed='true'] {
     font-weight: 650;
@@ -1710,6 +1712,7 @@ button.job-row-button {
     background: var(--green);
   }
   .day-content {
+    position: relative;
     grid-area: 1 / 2;
     display: grid;
     gap: 4px;
@@ -1743,24 +1746,27 @@ button.job-row-button {
   }
   .shift .edit {
     position: relative;
-    padding: 0 20px 0 11px;
+    padding: 0 20px 0 8px;
+    border-left: 3px solid var(--green);
+    border-radius: 2px;
     font-size: 16px;
     font-weight: 600;
     letter-spacing: -0.02em;
   }
-  .shift .edit::before {
+  /* Include today's label and the daily amount in a single shift's tap target. */
+  .shift:only-child .edit {
+    position: static;
+  }
+  .shift:only-child .edit::before {
     content: '';
     position: absolute;
-    inset: 0 auto 0 0;
-    width: 3px;
-    border-radius: 2px;
-    background: var(--green);
+    inset: 0;
   }
-  .shift.other .edit::before {
-    background: var(--muted);
+  .shift.other .edit {
+    border-color: var(--muted);
   }
-  .roster-shift .edit::before {
-    background: repeating-linear-gradient(var(--green) 0 5px, transparent 5px 8px);
+  .roster-shift .edit {
+    border-left-style: dashed;
   }
   .roster-shift .shift-job {
     color: var(--green);
@@ -1787,6 +1793,9 @@ button.job-row-button {
     font-size: 15px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+  }
+  .day-content:has(.shift:only-child) .day-total {
+    pointer-events: none;
   }
   .day-today:has(+ .day-shifts) {
     padding-left: 11px;
