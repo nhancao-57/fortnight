@@ -21,7 +21,9 @@
   --hero-muted: #c7ded2;
   --field-border: #bfcfc5;
   --login-field: #fafcf9;
-  --other-shift: #eae8f4;
+  --paid-shift: #c4e6d3;
+  --other-shift: #dfe9da;
+  --shift-secondary: #395949;
   --picker-bg: #e9ede8;
   --picker-border: #b9cfc2;
   --backdrop: #142d2766;
@@ -55,7 +57,9 @@
     --hero-muted: #d0e9db;
     --field-border: #526e5f;
     --login-field: #151517;
-    --other-shift: #302a40;
+    --paid-shift: #20533f;
+    --other-shift: #334434;
+    --shift-secondary: #cce2d4;
     --picker-bg: #232327;
     --picker-border: #587a68;
     --backdrop: #050506cc;
@@ -871,7 +875,8 @@ h3 {
   align-items: center;
   justify-content: space-between;
   gap: 3px;
-  background: var(--pale);
+  background: var(--paid-shift);
+  box-shadow: inset 3px 0 var(--green);
   border-radius: 4px;
   padding: 5px 6px;
   font-size: 12px;
@@ -879,10 +884,12 @@ h3 {
 }
 .shift.other {
   background: var(--other-shift);
+  box-shadow: inset 0 0 0 1px var(--muted);
 }
 .shift.roster-shift {
-  border: 1px dashed var(--muted);
-  background: transparent;
+  background: var(--surface);
+  border: 1px dashed var(--green);
+  box-shadow: none;
 }
 .shift button {
   padding: 2px 3px;
@@ -891,7 +898,7 @@ h3 {
   font-size: 16px;
   line-height: 1;
   flex: none;
-  color: var(--muted);
+  color: var(--shift-secondary);
 }
 .shift .edit {
   font-size: 12px;
@@ -908,7 +915,7 @@ h3 {
   display: block;
 }
 .shift-details {
-  color: var(--muted);
+  color: var(--shift-secondary);
   font-weight: 400;
   margin-top: 2px;
 }
