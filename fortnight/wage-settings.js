@@ -45,7 +45,8 @@ $('settingsDialog').addEventListener('close', () => {
 function calendarFocus(periodStart, week, currentDate) {
   const firstDay = add(periodStart, week === 2 ? 7 : 0);
   if (currentDate >= firstDay && currentDate <= add(firstDay, 6)) return currentDate;
-  return firstDay < firstTrackerDate ? firstTrackerDate : firstDay;
+  if (firstDay < firstTrackerDate) return firstTrackerDate;
+  return firstDay > lastTrackerDate ? lastTrackerDate : firstDay;
 }
 
 $('settingsForm').onsubmit = (e) => {

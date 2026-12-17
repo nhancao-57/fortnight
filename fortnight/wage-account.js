@@ -70,6 +70,7 @@ function applySession(session) {
   activeShift = null;
   activeDate = null;
   activeRosterDraft = null;
+  activeRosterUpdate = null;
   showPeriod(today());
   if (trackerAccount) void loadAccount(trackerAccount);
 }

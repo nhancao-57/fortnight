@@ -6,11 +6,13 @@ const mobileLayout = matchMedia(
 let activeShift = null;
 let activeDate = null;
 let activeRosterDraft = null;
+let activeRosterUpdate = null;
 
-function openShift(d, x = null) {
+function openShift(d, x = null, rosterUpdate = null) {
   activeDate = d;
   activeShift = x?.id || null;
   activeRosterDraft = x?.draft ? x : null;
+  activeRosterUpdate = rosterUpdate;
   const scheduled = Boolean(x?.draft || x?.scheduled);
   const latest = x?.scheduled && trackerAccount?.roster?.shifts.get(x.id);
   const rosterChanged = latest && latest.rosterSlot !== x.rosterSlot;
@@ -18,8 +20,9 @@ function openShift(d, x = null) {
   $('logRosterShiftField').hidden = !scheduled;
   $('logRosterShift').checked = false;
   $('rosterShiftNote').hidden = !scheduled;
+  $('useRosterUpdate').hidden = !rosterChanged;
   $('rosterShiftNote').textContent = rosterChanged
-    ? `Humanforce now shows ${fmt(latest.date, { day: 'numeric', month: 'short' })}, ${latest.timing.start}–${latest.timing.end}. Check actual times before logging.`
+    ? `Humanforce now shows ${latest.date}, ${latest.timing.start}–${latest.timing.end}. Saving keeps the date above unless you use the update.`
     : 'Check actual times and the unpaid break before logging this shift as worked.';
   $('shiftDate').textContent = fmt(d, {
     weekday: 'long',
@@ -53,6 +56,23 @@ function openShift(d, x = null) {
   $('shiftDialog').showModal();
   if (!mobileLayout.matches) $(x?.timing ? 'shiftStart' : 'shiftHours').focus();
 }
+$('useRosterUpdate').onclick = () => {
+  const saved = data.shifts.find((shift) => shift.id === activeShift);
+  const latest = trackerAccount?.roster?.shifts.get(activeShift);
+  if (!saved?.scheduled || !latest) {
+    $('shiftError').textContent = 'The roster changed again. Reopen the shift to review it.';
+    return;
+  }
+  const job = jobFor($('shiftType').value);
+  const other = $('shiftType').value === 'other';
+  const timing = { ...latest.timing, breakMinutes: Number($('shiftBreak').value) };
+  // Keep the original event and database IDs. Apply the new slot only on save.
+  openShift(latest.date, {
+    ...saved, date: latest.date, rosterSlot: latest.rosterSlot, timing,
+    type: other ? 'other' : 'paid', jobId: job && employed(job, latest.date) ? job.id : undefined,
+    hours: latest.hours, visa: latest.hours
+  }, latest);
+};
 function loadShiftRate() {
   const job = jobFor($('shiftType').value);
   const exceptionRate = job?.rateOverrides[activeDate];
@@ -77,7 +97,8 @@ function shiftVisaHours(hours) {
   return override.disabled || override.value === '' ? hours : override.valueAsNumber;
 }
 function rosterDraftChanged() {
-  return activeRosterDraft && trackerAccount?.roster?.shifts.get(activeShift)?.rosterSlot !== activeRosterDraft.rosterSlot;
+  const source = activeRosterDraft ?? activeRosterUpdate;
+  return source && trackerAccount?.roster?.shifts.get(activeShift)?.rosterSlot !== source.rosterSlot;
 }
 function previewCompliance(hours, scheduled) {
   const preview = $('shiftCompliance');
@@ -191,7 +212,7 @@ $('shiftForm').onsubmit = (e) => {
       throw Error('The roster changed. Close this draft and review the latest shift.');
     }
     const original = data.shifts.find((x) => x.id === activeShift);
-    const rosterSlot = original?.rosterSlot ?? activeRosterDraft?.rosterSlot;
+    const rosterSlot = activeRosterUpdate?.rosterSlot ?? original?.rosterSlot ?? activeRosterDraft?.rosterSlot;
     const scheduled = !$('logRosterShiftField').hidden && !$('logRosterShift').checked;
     const job = jobFor($('shiftType').value);
     const type = job ? 'paid' : 'other';
@@ -229,7 +250,8 @@ $('shiftForm').onsubmit = (e) => {
     data = updated;
     persist();
     $('shiftDialog').close();
-    render();
+    if (activeRosterUpdate) showPeriod(activeDate);
+    else render();
   } catch (err) {
     $('shiftError').textContent = err.message.replace('in backup', '');
   }
