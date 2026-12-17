@@ -95,7 +95,8 @@ function storeDraft(account) {
 
 function showSaveStatus(account, message) {
   const needsAttention = Boolean(account.failed || account.conflict);
-  $('saveState').textContent = message;
+  $('saveMessage').textContent = message;
+  $('saveState').setAttribute('aria-busy', Boolean(account.saving));
   $('saveState').classList.toggle('warn', needsAttention);
   appMenuToggle.classList.toggle('has-sync-warning', needsAttention);
   appMenuToggle.setAttribute('aria-label', needsAttention ? 'App menu, sync needs attention' : 'App menu');

@@ -422,6 +422,9 @@ a {
   padding-inline: 10px;
   text-align: start;
 }
+.app-menu-panel svg {
+  display: none;
+}
 .app-menu-footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1355,15 +1358,98 @@ button.job-row-button {
     border-radius: 50%;
   }
   .app-menu-panel {
-    border-radius: var(--radius);
-    padding: 6px;
+    inset-inline-end: 6px;
+    inline-size: min(380px, 100% - 6px);
+    border: 0;
+    border-radius: 21px;
+    padding: 0 14px;
+    box-shadow: 0 8px 36px var(--shadow), 0 0 0 0.5px var(--line);
   }
-  .app-menu-panel button {
-    font-size: 16px;
-    font-weight: 500;
+  :root[data-theme='dark'] .app-menu-panel {
+    --surface: #252527;
+    --line: #3a3a3c;
+    --red: #ff6259;
+  }
+  .app-menu-panel svg {
+    display: block;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .app-menu-panel > button,
+  .appearance-setting {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 12px;
+    min-height: 64px;
+    padding: 12px 0;
+    font-size: 17px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+    outline-offset: -3px;
+  }
+  /* Keep the system picker and make the entire row its touch target. */
+  .appearance-setting select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .appearance-setting:has(select:focus-visible) {
+    outline: 3px solid var(--focus);
+  }
+  .appearance-setting:active {
+    background: var(--pale);
   }
   #signOut {
     color: var(--red);
+  }
+  .app-menu-footer {
+    padding: 0;
+    border: 0;
+    gap: 0;
+  }
+  .app-menu-footer .saved {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 58px;
+    padding: 12px 0;
+    font-size: 15px;
+    letter-spacing: -0.015em;
+  }
+  .saved svg {
+    width: 16px;
+    height: 16px;
+    color: var(--green);
+  }
+  .saved.warn svg,
+  .saved[aria-busy='true'] svg {
+    color: inherit;
+  }
+  .saved:is(.warn, [aria-busy='true']) .sync-ok,
+  .saved:not(.warn) .sync-warning,
+  .saved:not([aria-busy='true']) .sync-pending {
+    display: none;
+  }
+  .app-menu-footer button {
+    color: var(--green);
+    background: var(--pale);
+    margin-bottom: 12px;
+    text-align: center;
+    font-size: 16px;
   }
   .period-navigation {
     margin-bottom: 12px;
