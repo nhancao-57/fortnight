@@ -35,8 +35,7 @@ function openSettings() {
   $('settingsError').textContent = '';
   settingsPageScroll = window.scrollY;
   document.documentElement.style.setProperty('--settings-page-top', `${-settingsPageScroll}px`);
-  $('settingsDialog').showModal();
-  $('settingsForm').querySelector('.modal-body').scrollTop = 0;
+  showEditor($('settingsDialog'));
 }
 $('settingsDialog').addEventListener('close', () => {
   document.documentElement.style.removeProperty('--settings-page-top');
@@ -106,8 +105,7 @@ function openJob(job = null) {
   }), new Option('New rate', ''));
   $('rateHistoryField').hidden = !rates.length;
   showRate(selected?.effectiveFrom ?? '');
-  $('jobDialog').showModal();
-  $('jobDialog').scrollTop = 0;
+  showEditor($('jobDialog'));
 }
 
 function showRate(date) {
@@ -259,7 +257,7 @@ $('importFile').onchange = async (e) => {
     const contents = await f.text();
     if (!isCurrent()) return;
     const incoming = prepareRestore(contents);
-    if (account.pending || account.saving) throw Error('Finish syncing your current edits before restoring a backup.');
+    if (account.pending || account.saving) throw Error('Wait for pending edits to sync before restoring a backup.');
     if (confirm('Replace all saved settings and shifts with this backup?')) {
       account.recheck = true;
       data = incoming;

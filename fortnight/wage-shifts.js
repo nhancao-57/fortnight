@@ -22,7 +22,7 @@ function openShift(d, x = null, rosterUpdate = null) {
   $('rosterShiftNote').hidden = !scheduled;
   $('useRosterUpdate').hidden = !rosterChanged;
   $('rosterShiftNote').textContent = rosterChanged
-    ? `Humanforce now shows ${latest.date}, ${latest.timing.start}–${latest.timing.end}. Saving keeps the date above unless you use the update.`
+    ? `Humanforce now shows ${latest.date}, ${latest.timing.start}–${latest.timing.end}. Saving keeps the date above unless the roster update is applied.`
     : 'Check actual times and the unpaid break before logging this shift as worked.';
   $('shiftDate').textContent = fmt(d, {
     weekday: 'long',
@@ -53,7 +53,7 @@ function openShift(d, x = null, rosterUpdate = null) {
   $('deleteShift').textContent = x?.draft ? 'Remove draft' : 'Remove shift';
   $('shiftError').textContent = '';
   shiftPreview();
-  $('shiftDialog').showModal();
+  showEditor($('shiftDialog'));
   if (!mobileLayout.matches) $(x?.timing ? 'shiftStart' : 'shiftHours').focus();
 }
 $('useRosterUpdate').onclick = () => {
@@ -110,7 +110,7 @@ function previewCompliance(hours, scheduled) {
   if (preview.hidden) return;
   if (rosterDraftChanged()) {
     preview.classList.add('risk-text');
-    preview.textContent = 'The roster changed. Reopen the latest draft to check your hours.';
+    preview.textContent = 'The roster changed. Reopen the latest draft to check the shift hours.';
     return;
   }
 
@@ -245,7 +245,7 @@ $('shiftForm').onsubmit = (e) => {
     // Equal durations can be legitimate split shifts. Ask when either entry
     // lacks clock times and we cannot determine whether the intervals overlap.
     if (possibleDuplicate(shift, data.shifts) && !confirm(
-      `You already logged ${hrs(hours)} for this work on ${activeDate}. Save another shift of the same length?`
+      `A shift of ${hrs(hours)} is already logged for this work on ${activeDate}. Save another shift of the same length?`
     )) return;
     data = updated;
     persist();

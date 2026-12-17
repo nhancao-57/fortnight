@@ -62,7 +62,7 @@ function renderEarningsForecast(worked) {
   $('forecastMetrics').hidden = Boolean(warning);
   $('forecastNote').textContent = warning || (scheduledHours
     ? 'Includes worked and scheduled paid shifts this fortnight. Roster drafts and visa-only work are excluded.'
-    : 'No scheduled paid shifts this fortnight. The forecast matches your current pay estimate.');
+    : 'No scheduled paid shifts this fortnight. The forecast matches the current pay estimate.');
   if (warning) return;
   $('forecastTakeHome').textContent = pay.takeHome === null ? '—' : money(pay.takeHome);
   $('forecastWithholding').textContent = pay.withholding === null

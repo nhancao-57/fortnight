@@ -45,6 +45,13 @@ function renderForecast(drafts = visibleRosterDrafts()) {
 }
 
 // Dialog controls and pay period navigation
+function showEditor(dialog) {
+  dialog.showModal();
+  // Compact layouts scroll the form body, wider layouts scroll the dialog.
+  dialog.scrollTop = 0;
+  dialog.querySelector('.modal-body').scrollTop = 0;
+}
+
 // WebKit can mark dialog autofocus and restored focus as keyboard focus after a tap.
 document.addEventListener('pointerdown', (event) => {
   document.documentElement.classList.toggle('touch-input', event.pointerType === 'touch');
