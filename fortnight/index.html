@@ -302,7 +302,6 @@
           <button type="button" class="settings-nav" data-close="settingsDialog">Cancel</button>
           <h2 id="settingsTitle" tabindex="-1" autofocus>Tracker settings</h2>
           <button type="submit" class="settings-nav">Done</button>
-          <button type="button" class="icon" data-close="settingsDialog" aria-label="Close settings">×</button>
         </div>
         <div class="modal-body">
           <section class="settings-jobs" aria-labelledby="jobsTitle">
@@ -321,9 +320,12 @@
           </section>
           <section aria-labelledby="payrollTitle">
             <h3 id="payrollTitle">Payroll calendar</h3>
-            <div class="settings-group field payroll-start">
+            <div class="settings-group form-row">
               <label for="anchor">Pay period start</label>
-              <input id="anchor" type="date" min="1900-01-01" max="2099-12-31" aria-describedby="anchorHelp" required />
+              <span class="compact-picker">
+                <input id="anchor" type="date" min="1900-01-01" max="2099-12-31" aria-describedby="anchorHelp" required />
+                <span aria-hidden="true"></span>
+              </span>
             </div>
             <p id="anchorHelp" class="note">Pay periods repeat every 14 days. Saved shift dates stay the same.</p>
           </section>
@@ -376,10 +378,6 @@
           </section>
           <p id="settingsError" class="error" role="alert"></p>
         </div>
-        <div class="modal-footer">
-          <button type="button" data-close="settingsDialog">Close</button
-          ><button class="primary" type="submit">Save settings</button>
-        </div>
       </form>
     </dialog>
 
@@ -398,16 +396,16 @@
             <div id="courseBreakList"></div>
             <template id="courseBreakTemplate">
               <div class="settings-group course-break-row" role="group">
-                <label class="break-date">
+                <label class="form-row">
                   First day
-                  <span class="break-picker">
+                  <span class="compact-picker">
                     <input name="courseBreakStart" type="date" min="1900-01-01" max="2099-12-31" required />
                     <span aria-hidden="true"></span>
                   </span>
                 </label>
-                <label class="break-date">
+                <label class="form-row">
                   Last day
-                  <span class="break-picker">
+                  <span class="compact-picker">
                     <input name="courseBreakEnd" type="date" min="1900-01-01" max="2099-12-31" required />
                     <span aria-hidden="true"></span>
                   </span>
@@ -430,251 +428,282 @@
       </form>
     </dialog>
 
-    <dialog id="jobDialog" aria-labelledby="jobTitle">
+    <dialog id="jobDialog" class="settings-screen" aria-labelledby="jobTitle">
       <form id="jobForm">
         <div class="modal-head">
+          <button type="button" class="settings-nav" data-close="jobDialog">Cancel</button>
           <h2 id="jobTitle" tabindex="-1" autofocus>Add job</h2>
-          <button type="button" class="icon" data-close="jobDialog" aria-label="Close job editor">&times;</button>
+          <button type="submit" class="settings-nav" id="saveJob">Save job</button>
         </div>
         <div class="modal-body">
-          <div class="field">
-            <label for="jobName">Job name</label>
-            <input id="jobName" type="text" maxlength="80" required />
-          </div>
-          <div class="fields job-dates">
-            <div class="field">
-              <label for="jobStart">First day</label>
-              <input id="jobStart" type="date" min="1900-01-01" max="2099-12-31" required />
+          <section aria-label="Job details">
+            <div class="settings-group">
+              <div class="form-row">
+                <label for="jobName">Job name</label>
+                <input id="jobName" type="text" maxlength="80" placeholder="Name" required />
+              </div>
+              <div class="form-row">
+                <label for="jobStart">First day</label>
+                <span class="compact-picker">
+                  <input id="jobStart" type="date" min="1900-01-01" max="2099-12-31" required />
+                  <span aria-hidden="true"></span>
+                </span>
+              </div>
+              <div class="form-row">
+                <label for="jobEnd">Last day (optional)</label>
+                <span class="compact-picker">
+                  <input id="jobEnd" type="date" min="1900-01-01" max="2099-12-31" />
+                  <span aria-hidden="true"></span>
+                </span>
+              </div>
             </div>
-            <div class="field">
-              <label for="jobEnd">Last day (optional)</label>
-              <input id="jobEnd" type="date" min="1900-01-01" max="2099-12-31" />
+          </section>
+          <section aria-labelledby="rateTitle">
+            <h3 id="rateTitle">Pay rate history</h3>
+            <div class="settings-group">
+              <div id="rateHistoryField" class="form-row">
+                <label for="rateHistory">Rate to edit</label>
+                <span class="form-choice">
+                  <select id="rateHistory"></select>
+                  <span aria-hidden="true"></span>
+                </span>
+              </div>
+              <div class="form-row">
+                <label for="effectiveFrom">Effective from</label>
+                <span class="compact-picker">
+                  <input id="effectiveFrom" aria-describedby="rateHelp" type="date" min="1900-01-01" max="2099-12-31" required />
+                  <span aria-hidden="true"></span>
+                </span>
+              </div>
+              <button type="button" id="addRate" class="settings-action">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8 12h8m-4-4v8" />
+                </svg>
+                Add rate
+              </button>
             </div>
-          </div>
-          <hr class="section-rule" />
-          <div class="jobs-heading">
-            <h3>Pay rate history</h3>
-            <button type="button" id="addRate">+ Add rate</button>
-          </div>
-          <div id="rateHistoryField" class="field">
-            <label for="rateHistory">Rate to edit</label>
-            <select id="rateHistory"></select>
-          </div>
-          <div class="field">
-            <label for="effectiveFrom">Effective from</label>
-            <input id="effectiveFrom" type="date" min="1900-01-01" max="2099-12-31" required />
-            <span id="rateHelp" class="small muted"></span>
-          </div>
-          <h3>Hourly pay (AUD)</h3>
-          <div class="fields">
-            <div class="field">
-              <label for="weekday">Monday – Friday</label
-              ><input id="weekday" type="number" min="0" max="10000" step="0.01" required />
+            <p id="rateHelp" class="note"></p>
+          </section>
+          <section aria-labelledby="hourlyTitle">
+            <h3 id="hourlyTitle">Hourly pay (AUD)</h3>
+            <div class="settings-group">
+              <div class="form-row">
+                <label for="weekday">Monday – Friday</label>
+                <input id="weekday" type="number" inputmode="decimal" placeholder="0.00" min="0" max="10000" step="0.01" required />
+              </div>
+              <div class="form-row">
+                <label for="saturday">Saturday</label>
+                <input id="saturday" type="number" inputmode="decimal" placeholder="0.00" min="0" max="10000" step="0.01" required />
+              </div>
+              <div class="form-row">
+                <label for="sunday">Sunday</label>
+                <input id="sunday" type="number" inputmode="decimal" placeholder="0.00" min="0" max="10000" step="0.01" required />
+              </div>
+              <div class="form-row">
+                <label for="superRate">Superannuation (%)</label>
+                <input id="superRate" type="number" inputmode="decimal" placeholder="0.00" min="0" max="100" step="0.01" required />
+              </div>
+              <div class="form-row">
+                <label for="allowance">Allowance per fortnight ($)</label>
+                <input id="allowance" type="number" inputmode="decimal" placeholder="0.00" min="0" max="10000" step="0.01" required />
+              </div>
+              <div class="form-row">
+                <label for="allowanceMode">Pay allowance</label>
+                <span class="form-choice">
+                  <select id="allowanceMode">
+                    <option value="worked_fortnight">Only in fortnights with paid work</option>
+                    <option value="every_fortnight">Every fortnight during employment</option>
+                    <option value="none">No allowance</option>
+                  </select>
+                  <span aria-hidden="true"></span>
+                </span>
+              </div>
+              <label class="check">
+                <span>Include allowance in super</span>
+                <input id="includeAllowance" type="checkbox" role="switch" />
+              </label>
             </div>
-            <div class="field">
-              <label for="saturday">Saturday</label
-              ><input id="saturday" type="number" min="0" max="10000" step="0.01" required />
+            <p class="note">Rates include any casual loading. Set date-specific rates in the shift editor.</p>
+          </section>
+          <section aria-labelledby="takeHomeTitle">
+            <h3 id="takeHomeTitle">Take-home pay</h3>
+            <div class="settings-group">
+              <div class="form-row">
+                <label for="withholdingScale">PAYG withholding scale</label>
+                <span class="form-choice">
+                  <select id="withholdingScale" aria-describedby="withholdingHelp">
+                    <option value="2">Resident · Claim tax-free threshold</option>
+                    <option value="1">Resident · No tax-free threshold</option>
+                    <option value="3">Foreign resident for tax purposes</option>
+                    <option value="5">Resident · Full Medicare levy exemption</option>
+                    <option value="6">Resident · Half Medicare levy exemption</option>
+                    <option value="residentNoTfn">Resident · No TFN provided</option>
+                    <option value="foreignNoTfn">Foreign resident · No TFN provided</option>
+                  </select>
+                  <span aria-hidden="true"></span>
+                </span>
+              </div>
             </div>
-            <div class="field">
-              <label for="sunday">Sunday</label
-              ><input id="sunday" type="number" min="0" max="10000" step="0.01" required />
-            </div>
-            <div class="field">
-              <label for="superRate">Superannuation (%)</label
-              ><input id="superRate" type="number" min="0" max="100" step="0.01" required />
-            </div>
-            <div class="field">
-              <label for="allowance">Allowance per fortnight ($)</label
-              ><input id="allowance" type="number" min="0" max="10000" step="0.01" required />
-            </div>
-          </div>
-          <div class="field">
-            <label for="allowanceMode">Pay allowance</label>
-            <select id="allowanceMode">
-              <option value="worked_fortnight">Only in fortnights with paid work</option>
-              <option value="every_fortnight">Every fortnight during employment</option>
-              <option value="none">No allowance</option>
-            </select>
-          </div>
-          <label class="check"
-            ><input id="includeAllowance" type="checkbox" /><strong
-              >Include allowance in super</strong
-            ></label
-          >
-          <p class="note">
-            Rates include any casual loading. Set date-specific rates in the shift editor.
-          </p>
-          <hr class="section-rule" />
-          <h3>Take-home pay</h3>
-          <div class="field">
-            <label for="withholdingScale">PAYG withholding scale</label>
-            <select id="withholdingScale" aria-describedby="withholdingHelp">
-              <option value="2">Resident · Claim tax-free threshold</option>
-              <option value="1">Resident · No tax-free threshold</option>
-              <option value="3">Foreign resident for tax purposes</option>
-              <option value="5">Resident · Full Medicare levy exemption</option>
-              <option value="6">Resident · Half Medicare levy exemption</option>
-              <option value="residentNoTfn">Resident · No TFN provided</option>
-              <option value="foreignNoTfn">Foreign resident · No TFN provided</option>
-            </select>
-            <span id="withholdingHelp" class="small muted">
+            <p id="withholdingHelp" class="note">
               Choose the scale that matches the payroll declaration for this job.
               ATO Schedule 1 estimates cover 1 July 2024 to 30 June 2027.
-            </span>
+            </p>
+            <p class="note">Hourly pay and super use the shift date. Allowance and PAYG settings use the last day employed in each fortnight.</p>
+          </section>
+          <div class="settings-group form-actions">
+            <button type="button" id="removeRate" class="settings-action danger" hidden>Remove this rate</button>
+            <button type="button" id="removeJob" class="settings-action danger" hidden>Remove job</button>
           </div>
-          <p class="note">Hourly pay and super use the shift date. Allowance and PAYG settings use the last day employed in each fortnight.</p>
-          <button type="button" id="removeRate" class="danger" hidden>Remove this rate</button>
           <p id="jobError" class="error" role="alert"></p>
         </div>
-        <div class="modal-footer">
-          <button type="button" id="removeJob" class="danger" hidden>Remove job</button>
-          <button type="button" data-close="jobDialog">Cancel</button>
-          <button type="submit" id="saveJob" class="primary">Save job</button>
-        </div>
       </form>
     </dialog>
 
-    <dialog id="humanforceDialog" aria-labelledby="humanforceTitle">
+    <dialog id="humanforceDialog" class="settings-screen" aria-labelledby="humanforceTitle">
       <form id="humanforceForm">
         <div class="modal-head">
-          <h2 id="humanforceTitle">Humanforce calendar</h2>
-          <button type="button" class="icon" data-close="humanforceDialog" aria-label="Close Humanforce calendar">×</button>
+          <button type="button" class="settings-nav" data-close="humanforceDialog">Close</button>
+          <h2 id="humanforceTitle" tabindex="-1" autofocus>Humanforce calendar</h2>
         </div>
         <div class="modal-body">
-          <div class="field">
-            <label for="rosterLink">Calendar subscription link</label>
-            <input id="rosterLink" type="password" required autocomplete="off" spellcheck="false" aria-describedby="rosterHelp" />
-            <span id="rosterHelp" class="small muted">Copy the link from Humanforce Work → Profile → Calendar settings. This browser stores the link for the signed-in Fortnight account.</span>
+          <section aria-labelledby="linkTitle">
+            <h3 id="linkTitle"><label for="rosterLink">Calendar subscription link</label></h3>
+            <div class="settings-group">
+              <div class="form-row">
+                <input id="rosterLink" type="password" placeholder="Paste calendar link" required autocomplete="off" spellcheck="false" aria-describedby="rosterHelp" />
+              </div>
+              <button id="connectRoster" type="submit" class="settings-action">Connect</button>
+            </div>
+            <p id="rosterHelp" class="note">Copy the link from Humanforce Work → Profile → Calendar settings. This browser stores the link for the signed-in Fortnight account.</p>
+          </section>
+          <div class="settings-group form-actions">
+            <button id="refreshRoster" type="button" class="settings-action" hidden>Refresh</button>
+            <button id="disconnectRoster" type="button" class="settings-action danger" hidden>Disconnect</button>
           </div>
-          <p id="rosterMessage" class="small muted" role="status"></p>
-        </div>
-        <div class="modal-footer">
-          <button id="disconnectRoster" type="button" hidden>Disconnect</button>
-          <button id="refreshRoster" type="button" hidden>Refresh</button>
-          <button id="connectRoster" type="submit" class="primary">Connect</button>
+          <p id="rosterMessage" class="note" role="status"></p>
         </div>
       </form>
     </dialog>
 
-    <dialog id="shiftDialog" aria-labelledby="shiftTitle">
+    <dialog id="shiftDialog" class="settings-screen" aria-labelledby="shiftTitle">
       <form id="shiftForm">
         <div class="modal-head">
+          <button type="button" class="settings-nav" data-close="shiftDialog">Cancel</button>
           <h2 id="shiftTitle" tabindex="-1" autofocus>Add shift</h2>
-          <button type="button" class="icon" data-close="shiftDialog" aria-label="Close shift">
-            ×
-          </button>
+          <button id="saveShift" type="submit" class="settings-nav">Save shift</button>
         </div>
         <div class="modal-body">
-          <p id="shiftDate" class="muted"></p>
-          <p id="rosterShiftNote" class="note" hidden></p>
-          <button type="button" id="useRosterUpdate" hidden>Use updated roster date and times</button>
-          <div class="field">
-            <label for="shiftType" id="shiftJobLabel">Job</label
-            ><select id="shiftType" required></select>
-          </div>
-          <label class="check" for="useShiftTimes">
-            <input id="useShiftTimes" type="checkbox" aria-controls="shiftTiming" />
-            <span>Calculate hours from shift times</span>
-          </label>
-          <fieldset class="shift-timing" id="shiftTiming" hidden disabled>
-            <div class="fields">
-              <div class="field">
-                <label for="shiftStart">Start time</label>
-                <input id="shiftStart" type="time" required />
+          <section aria-labelledby="shiftDate">
+            <p id="shiftDate" class="muted"></p>
+            <div class="settings-group">
+              <div class="form-row">
+                <label for="shiftType" id="shiftJobLabel">Job</label>
+                <span class="form-choice">
+                  <select id="shiftType" required></select>
+                  <span aria-hidden="true"></span>
+                </span>
               </div>
-              <div class="field">
-                <label for="shiftEnd">End time</label>
-                <input id="shiftEnd" type="time" required aria-describedby="shiftTimeHelp" />
+              <label id="logRosterShiftField" class="check" for="logRosterShift" hidden>
+                <span>Log as worked</span>
+                <input id="logRosterShift" type="checkbox" role="switch" />
+              </label>
+              <button type="button" class="settings-action" id="useRosterUpdate" hidden>Use updated roster date and times</button>
+            </div>
+            <p id="rosterShiftNote" class="note" hidden></p>
+          </section>
+          <section aria-labelledby="shiftHoursTitle">
+            <h3 id="shiftHoursTitle">Hours</h3>
+            <div class="settings-group">
+              <label class="check" for="useShiftTimes">
+                <span>Calculate hours from shift times</span>
+                <input id="useShiftTimes" type="checkbox" role="switch" aria-controls="shiftTiming" />
+              </label>
+              <div id="manualHoursField">
+                <div class="form-row">
+                  <label for="shiftHours" id="hoursLabel">Payable hours (decimal)</label>
+                  <input id="shiftHours" aria-describedby="hoursHelp" type="number" min="0.01" max="24" step="0.01" inputmode="decimal" required placeholder="e.g. 7.5" />
+                </div>
+                <p class="row-help" id="hoursHelp">7 hours 30 minutes = 7.5 hours.</p>
+              </div>
+              <fieldset id="shiftTiming" aria-label="Shift times" hidden disabled>
+                <div class="form-row">
+                  <label for="shiftStart">Start time</label>
+                  <span class="compact-picker">
+                    <input id="shiftStart" type="time" required />
+                    <span aria-hidden="true"></span>
+                  </span>
+                </div>
+                <div class="form-row">
+                  <label for="shiftEnd">End time</label>
+                  <span class="compact-picker">
+                    <input id="shiftEnd" type="time" required aria-describedby="shiftTimeHelp" />
+                    <span aria-hidden="true"></span>
+                  </span>
+                </div>
+                <div class="form-row">
+                  <label for="shiftBreak">Unpaid break (minutes)</label>
+                  <input id="shiftBreak" type="number" min="0" max="1439" step="1" inputmode="numeric" value="0" />
+                </div>
+                <p class="row-help" id="shiftTimeHelp">
+                  An earlier end time means the next day. Pay stays on the start date. Visa hours split at midnight.
+                </p>
+                <output id="calculatedHours" for="shiftStart shiftEnd shiftBreak"></output>
+              </fieldset>
+            </div>
+          </section>
+          <section class="pay-options" aria-labelledby="shiftOptionsTitle">
+            <h3 id="shiftOptionsTitle">Pay &amp; visa</h3>
+            <div class="settings-group">
+              <div id="visaOverrideField">
+                <div class="form-row">
+                  <label for="visaHours">Visa-counted hours (optional)</label>
+                  <input id="visaHours" type="number" min="0" max="24" step="0.01" inputmode="decimal" aria-describedby="visaHoursHelp" placeholder="Default" />
+                </div>
+                <p class="row-help" id="visaHoursHelp">Defaults to payable hours. Use if actual visa-counted work differs from payable time.</p>
+              </div>
+              <label class="check" id="exceptionRateToggle" for="useExceptionRate">
+                <span>Use an exception pay rate for this date</span>
+                <input id="useExceptionRate" type="checkbox" role="switch" aria-controls="exceptionRateField" />
+              </label>
+              <div id="exceptionRateField" hidden>
+                <div class="form-row">
+                  <label for="exceptionRate">Hourly pay rate (AUD)</label>
+                  <input id="exceptionRate" type="number" min="0" max="10000" step="0.01" inputmode="decimal" aria-describedby="exceptionRateHelp" placeholder="0.00" required disabled />
+                </div>
+                <p class="row-help" id="exceptionRateHelp">Applies to paid shifts for this job on this date.</p>
               </div>
             </div>
-            <div class="field">
-              <label for="shiftBreak">Unpaid break (minutes)</label>
-              <input id="shiftBreak" type="number" min="0" max="1439" step="1" inputmode="numeric" value="0" />
-            </div>
-            <p class="note" id="shiftTimeHelp">
-              An earlier end time means the next day. Pay stays on the start date. Visa hours split at midnight.
-            </p>
-            <output id="calculatedHours" class="small" for="shiftStart shiftEnd shiftBreak"></output>
-          </fieldset>
-          <div class="field" id="manualHoursField">
-            <label for="shiftHours" id="hoursLabel">Payable hours (decimal)</label
-            ><input
-              id="shiftHours"
-              type="number"
-              min="0.01"
-              max="24"
-              step="0.01"
-              inputmode="decimal"
-              required
-              placeholder="e.g. 7.5"
-            /><span class="small muted">7 hours 30 minutes = 7.5 hours.</span>
+          </section>
+          <div class="shift-preview">
+            <div id="shiftEstimate"></div>
+            <div id="shiftCompliance" class="small" role="status" hidden></div>
           </div>
-          <div class="field" id="visaOverrideField">
-            <label for="visaHours">Visa-counted hours (optional)</label
-            ><input
-              id="visaHours"
-              type="number"
-              min="0"
-              max="24"
-              step="0.01"
-              inputmode="decimal"
-              placeholder="Defaults to payable hours"
-            /><span class="small muted"
-              >Use if actual visa-counted work differs from payable time.</span
-            >
-          </div>
-          <label class="check" id="exceptionRateToggle" for="useExceptionRate">
-            <input id="useExceptionRate" type="checkbox" aria-controls="exceptionRateField" />
-            <span>Use an exception pay rate for this date</span>
-          </label>
-          <div class="field" id="exceptionRateField" hidden>
-            <label for="exceptionRate">Hourly pay rate (AUD)</label>
-            <input
-              id="exceptionRate"
-              type="number"
-              min="0"
-              max="10000"
-              step="0.01"
-              inputmode="decimal"
-              aria-describedby="exceptionRateHelp"
-              required
-              disabled
-            />
-            <span class="small muted" id="exceptionRateHelp">Applies to paid shifts for this job on this date.</span>
-          </div>
-          <label id="logRosterShiftField" class="check" for="logRosterShift" hidden>
-            <input id="logRosterShift" type="checkbox" />
-            <span>Log as worked</span>
-          </label>
-          <div class="callout" id="shiftEstimate"></div>
           <p class="error" id="shiftError" role="alert"></p>
-        </div>
-        <div class="modal-footer">
-          <div id="shiftCompliance" class="small" role="status" hidden></div>
-          <button type="button" id="deleteShift" class="danger" hidden>Remove shift</button
-          ><button type="button" data-close="shiftDialog">Cancel</button
-          ><button id="saveShift" type="submit" class="primary">Save shift</button>
+          <div class="settings-group form-actions">
+            <button type="button" id="deleteShift" class="settings-action danger" hidden>Remove shift</button>
+          </div>
         </div>
       </form>
     </dialog>
 
-    <dialog id="jumpDialog" aria-labelledby="jumpTitle">
+    <dialog id="jumpDialog" class="settings-screen" aria-labelledby="jumpTitle">
       <form id="jumpForm">
         <div class="modal-head">
-          <h2 id="jumpTitle">Go to pay period</h2>
-          <button type="button" data-close="jumpDialog" class="icon" aria-label="Close date picker">
-            ×
-          </button>
+          <button type="button" class="settings-nav" data-close="jumpDialog">Cancel</button>
+          <h2 id="jumpTitle" tabindex="-1" autofocus>Go to pay period</h2>
+          <button class="settings-nav" type="submit">Go</button>
         </div>
         <div class="modal-body">
-          <div class="field">
-            <label for="jumpDate">Choose any date in the pay period</label
-            ><input id="jumpDate" type="date" min="1900-01-01" max="2099-12-31" required />
+          <div class="settings-group">
+            <div class="form-row">
+              <label for="jumpDate">Choose any date in the pay period</label>
+              <span class="compact-picker">
+                <input id="jumpDate" type="date" min="1900-01-01" max="2099-12-31" required />
+                <span aria-hidden="true"></span>
+              </span>
+            </div>
           </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" data-close="jumpDialog">Cancel</button
-          ><button class="primary" type="submit">Go</button>
         </div>
       </form>
     </dialog>

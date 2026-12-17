@@ -163,7 +163,7 @@ $('humanforceButton').onclick = () => {
   appMenuToggle.focus();
   const account = trackerAccount;
   updateRosterStatus(account);
-  $('humanforceDialog').showModal();
+  showEditor($('humanforceDialog'));
 };
 
 $('humanforceForm').onsubmit = (event) => {

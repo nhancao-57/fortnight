@@ -45,7 +45,29 @@ function renderForecast(drafts = visibleRosterDrafts()) {
 }
 
 // Dialog controls and pay period navigation
+// The native inputs own the values, validation and picker interactions.
+function updatePickerLabels(root) {
+  for (const input of root.querySelectorAll('.compact-picker input')) {
+    const date = input.type === 'date';
+    const empty = date ? (input.required ? 'Choose date' : 'None') : 'Set time';
+    input.nextElementSibling.textContent = !input.value ? empty : date
+      ? input.valueAsDate.toLocaleDateString('en-AU', {
+          timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric'
+        })
+      : input.value;
+  }
+  for (const select of root.querySelectorAll('.form-choice select')) {
+    select.nextElementSibling.textContent = select.selectedOptions[0]?.textContent ?? '';
+  }
+}
+document.addEventListener('input', (event) => {
+  if (event.target.matches('.compact-picker input, .form-choice select')) {
+    updatePickerLabels(event.target.form);
+  }
+});
+
 function showEditor(dialog) {
+  updatePickerLabels(dialog);
   dialog.showModal();
   // Compact layouts scroll the form body, wider layouts scroll the dialog.
   dialog.scrollTop = 0;
@@ -93,7 +115,7 @@ $('next').onclick = () => showPeriod(add(start, 14));
 $('current').onclick = () => showPeriod(today());
 $('jump').onclick = () => {
   $('jumpDate').value = start < firstTrackerDate ? firstTrackerDate : start;
-  $('jumpDialog').showModal();
+  showEditor($('jumpDialog'));
 };
 $('jumpForm').onsubmit = (e) => {
   e.preventDefault();

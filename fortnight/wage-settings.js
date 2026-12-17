@@ -20,22 +20,16 @@ function appendCourseBreakRow({ id, name, start = '', end = '' } = {}) {
   row.breakName = name;
   first.value = start;
   last.value = end;
-  const updateDates = () => {
-    last.min = first.value || first.min;
-    for (const input of [first, last]) {
-      input.nextElementSibling.textContent = input.value
-        ? fmt(input.value, { day: 'numeric', month: 'short', year: 'numeric' })
-        : 'Choose date';
-    }
-  };
-  row.addEventListener('input', updateDates);
-  updateDates();
+  const updateEndMin = () => { last.min = first.value || first.min; };
+  first.addEventListener('input', updateEndMin);
+  updateEndMin();
   row.querySelector('button').onclick = () => {
     const next = row.nextElementSibling?.querySelector('button');
     row.remove();
     (next ?? $('addCourseBreak')).focus();
   };
   $('courseBreakList').append(row);
+  updatePickerLabels(row);
   return first;
 }
 $('courseBreaks').onclick = () => {
@@ -154,6 +148,7 @@ function showRate(date) {
   $('includeAllowance').checked = entry?.includeAllowance ?? true;
   $('withholdingScale').value = entry?.withholdingScale ?? (data.jobs.some((j) => !j.archived)
     ? '1' : defaultWithholdingScale);
+  updatePickerLabels($('jobForm'));
   $('jobError').textContent = '';
 }
 
