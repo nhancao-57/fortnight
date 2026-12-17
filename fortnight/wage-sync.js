@@ -48,6 +48,7 @@ function saveFailureMessage(error) {
 
 async function readTable(account, table) {
   const rows = [];
+  let expected;
   const order = table === 'user_settings' ? 'user_id' :
     table === 'dismissed_roster_drafts' ? 'roster_event_id' : 'id';
   // Use the server count even when the project's row cap is below our page size.
@@ -56,8 +57,14 @@ async function readTable(account, table) {
       .select('*', { count: 'exact' }).eq('user_id', account.id)
       .order(order).range(rows.length, rows.length + 499);
     if (error) throw cloudRequestError(error, status);
+    if (expected !== undefined && count !== expected) throw Error('Tracker changed while loading.');
+    expected = count;
     rows.push(...page);
-    if (!page.length || (count == null ? page.length < 500 : rows.length >= count)) return rows;
+    if (count == null ? page.length < 500 : rows.length === count) {
+      rowMap(table, rows); // Reject repeated rows if an intervening edit moved a page boundary.
+      return rows;
+    }
+    if (!page.length || rows.length > count) throw Error('Incomplete tracker response.');
   } while (true);
 }
 
@@ -70,7 +77,8 @@ function readDraft(account) {
     const draft = JSON.parse(sessionStorage.getItem(account.draftKey));
     if (!draft || !trackerTables.every((t) => Array.isArray(draft.base?.[t]) &&
         draft.base[t].every((row) => row.user_id === account.id))) return null;
-    return { data: validate(draft.data), base: draft.base };
+    // Like the cloud load, allow old conflicts while the user fixes them one by one.
+    return { data: validate(draft.data, { allowExistingOverlaps: true }), base: draft.base };
   } catch {
     return null;
   }
@@ -101,6 +109,10 @@ function persist() {
   if (!account?.ready) return;
   account.pending = structuredClone(data);
   storeDraft(account);
+  if (account.conflict) {
+    toast('Changes are local only. Open the app menu to resolve the sync conflict.');
+    return;
+  }
   void savePending(account);
 }
 
@@ -165,20 +177,10 @@ async function changeRow(account, table, prev, next) {
   storeDraft(account);
 }
 
-async function writeCloud(account, model) {
-  const wanted = toRows(account.id, model);
-  if (account.recheck) {
-    const remote = await readCloud(account);
-    if (!canResume(account.base, remote, wanted)) {
-      account.conflict = true;
-      return;
-    }
-    account.base = remote;
-    account.recheck = false;
-  }
+function planChanges(base, wanted) {
   const changes = {};
   for (const table of trackerTables) {
-    const before = rowMap(table, account.base[table]);
+    const before = rowMap(table, base[table]);
     const after = rowMap(table, wanted[table]);
     const remove = [], save = [];
     for (const [key, row] of before) if (!after.has(key)) remove.push([row, null]);
@@ -188,19 +190,38 @@ async function writeCloud(account, model) {
     }
     changes[table] = { remove, save };
   }
-  // Release old roster IDs and daily totals before a restore. Insert parent rows
-  // and replacement rates before dependent shifts. Remove obsolete rates last.
+  // Release old roster IDs before a restore. Save shifts before their overrides
+  // so a rejected shift cannot change the rate for other shifts on that date.
   const steps = [
     ['shifts', 'remove'],
-    ...trackerTables.map((table) => [table, 'save']),
+    ...['user_settings', 'jobs', 'job_pay_rates', 'shifts', 'rate_overrides',
+      'course_breaks', 'dismissed_roster_drafts'].map((table) => [table, 'save']),
     ...['rate_overrides', 'job_pay_rates', 'jobs', 'course_breaks', 'dismissed_roster_drafts']
       .map((table) => [table, 'remove'])
   ];
-  for (const [table, action] of steps) {
-    for (const [prev, next] of changes[table][action]) {
-      if (account !== trackerAccount || account.conflict) return;
-      await changeRow(account, table, prev, next);
+  return steps.flatMap(([table, action]) =>
+    changes[table][action].map(([prev, next]) => ({ table, prev, next })));
+}
+
+async function writeCloud(account, model) {
+  const wanted = toRows(account.id, model);
+  let changes = planChanges(account.base, wanted);
+  // An override-only edit also depends on the shift that opened the editor.
+  // Check the starting state before any related writes, then keep per-row
+  // version filters to catch races after this read.
+  if (account.recheck || changes.length > 1 || changes[0]?.table === 'rate_overrides') {
+    const remote = await readCloud(account);
+    if (!canResume(account.base, remote, wanted)) {
+      account.conflict = true;
+      return;
     }
+    account.base = remote;
+    account.recheck = false;
+    changes = planChanges(remote, wanted);
+  }
+  for (const { table, prev, next } of changes) {
+    if (account !== trackerAccount || account.conflict) return;
+    await changeRow(account, table, prev, next);
   }
 }
 
