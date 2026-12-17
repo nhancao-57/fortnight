@@ -74,7 +74,17 @@ function renderEarningsForecast(worked) {
   $('forecastHoursSplit').textContent = `${hrs(workedHours)} worked · ${hrs(scheduledHours)} scheduled`;
 }
 
-$('earningsForecast').addEventListener('toggle', () => renderEarningsForecast());
+$('earningsForecast').addEventListener('toggle', (event) => {
+  const section = event.currentTarget;
+  if (!section.open) return;
+  renderEarningsForecast();
+  // Keep the expanded totals above the floating shift reminder on small screens.
+  const reminder = $('shiftReminder');
+  const bottom = reminder.hidden ? window.innerHeight : reminder.getBoundingClientRect().top;
+  const rect = section.getBoundingClientRect();
+  const offset = Math.min(rect.top - 12, rect.bottom - bottom + 12);
+  if (offset > 0) window.scrollBy(0, offset);
+});
 
 // Round each job's daily wages once, just as displayed on the calendar.
 function dailyWages(job, date, hours) {
