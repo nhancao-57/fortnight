@@ -28,6 +28,14 @@ function tracker() {
   context.trackerAccount = vm.runInContext('trackerAccount = { roster: { shifts: new Map() } }', context);
   context.cloud = vm.runInContext('cloud', context);
   context.data = vm.runInContext('data', context);
+  context.data.jobs.push({
+    id: 'original-job', name: 'Test job', startDate: '2020-01-01', rateOverrides: {},
+    rates: [{
+      effectiveFrom: '2020-01-01', weekday: 34.44, saturday: 39.27, sunday: 47.39,
+      superRate: 12, allowance: 33.58, allowanceMode: 'every_fortnight',
+      includeAllowance: true, withholdingScale: '2'
+    }]
+  });
   return context;
 }
 

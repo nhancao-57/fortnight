@@ -331,6 +331,30 @@
             <label for="jobName">Job name</label>
             <input id="jobName" type="text" maxlength="80" required />
           </div>
+          <div class="fields job-dates">
+            <div class="field">
+              <label for="jobStart">First day</label>
+              <input id="jobStart" type="date" min="1900-01-01" max="2099-12-31" required />
+            </div>
+            <div class="field">
+              <label for="jobEnd">Last day (optional)</label>
+              <input id="jobEnd" type="date" min="1900-01-01" max="2099-12-31" />
+            </div>
+          </div>
+          <hr class="section-rule" />
+          <div class="jobs-heading">
+            <h3>Pay rate history</h3>
+            <button type="button" id="addRate">+ Add rate</button>
+          </div>
+          <div id="rateHistoryField" class="field">
+            <label for="rateHistory">Rate to edit</label>
+            <select id="rateHistory"></select>
+          </div>
+          <div class="field">
+            <label for="effectiveFrom">Effective from</label>
+            <input id="effectiveFrom" type="date" min="1900-01-01" max="2099-12-31" required />
+            <span id="rateHelp" class="small muted"></span>
+          </div>
           <h3>Hourly pay (AUD)</h3>
           <div class="fields">
             <div class="field">
@@ -354,7 +378,14 @@
               ><input id="allowance" type="number" min="0" max="10000" step="0.01" required />
             </div>
           </div>
-          <p id="allowanceHelp" class="note"></p>
+          <div class="field">
+            <label for="allowanceMode">Pay allowance</label>
+            <select id="allowanceMode">
+              <option value="worked_fortnight">Only in fortnights with paid work</option>
+              <option value="every_fortnight">Every fortnight during employment</option>
+              <option value="none">No allowance</option>
+            </select>
+          </div>
           <label class="check"
             ><input id="includeAllowance" type="checkbox" /><strong
               >Include allowance in super</strong
@@ -381,12 +412,14 @@
               ATO Schedule 1 estimates cover 1 July 2024 to 30 June 2027.
             </span>
           </div>
+          <p class="note">Hourly pay and super use the shift date. Allowance and PAYG settings use the last day employed in each fortnight.</p>
+          <button type="button" id="removeRate" class="danger" hidden>Remove this rate</button>
           <p id="jobError" class="error" role="alert"></p>
         </div>
         <div class="modal-footer">
           <button type="button" id="removeJob" class="danger" hidden>Remove job</button>
           <button type="button" data-close="jobDialog">Cancel</button>
-          <button type="submit" class="primary">Save job</button>
+          <button type="submit" id="saveJob" class="primary">Save job</button>
         </div>
       </form>
     </dialog>
@@ -547,6 +580,7 @@
     <script src="wage-settings.js"></script>
     <script src="wage-shifts.js"></script>
     <script src="wage-roster.js"></script>
+    <script src="wage-rows.js"></script>
     <script src="wage-sync.js"></script>
     <script src="wage-account.js"></script>
   </body>

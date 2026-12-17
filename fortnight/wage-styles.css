@@ -1140,8 +1140,17 @@ button.job-row-button {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   row-gap: 0;
 }
-#jobForm .fields > :last-child {
+#jobForm .fields:not(.job-dates) > :last-child {
   grid-column: 1 / -1;
+}
+#jobForm .fields .field {
+  min-width: 0;
+}
+#jobForm .job-dates {
+  align-items: end;
+}
+#jobForm .job-dates input {
+  padding-inline: 6px;
 }
 #removeJob {
   margin-right: auto;

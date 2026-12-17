@@ -29,7 +29,7 @@ function openShift(d, x = null) {
   });
   $('shiftJobLabel').textContent = x?.draft || x?.rosterSlot ? 'Assign to' : 'Job';
   const select = $('shiftType');
-  const available = data.jobs.filter((job) => !job.archived || job.id === x?.jobId);
+  const available = data.jobs.filter((job) => (!job.archived && employed(job, d)) || job.id === x?.jobId);
   const prompt = new Option('Choose a job', '');
   prompt.disabled = true;
   select.replaceChildren(
@@ -142,7 +142,9 @@ function shiftPreview(preserveError = false) {
   $('calculatedHours').textContent = calculated;
   previewCompliance(hours, scheduled);
   $('saveShift').textContent = scheduled ? 'Save scheduled shift' : 'Save shift';
-  if (!$('shiftType').value) {
+  if (paid && !scheduled && !rateAt(job, activeDate)) {
+    $('shiftEstimate').textContent = 'Add a pay rate covering this date in Settings → Jobs.';
+  } else if (!$('shiftType').value) {
     $('shiftEstimate').textContent = 'Choose a job for this shift.';
   } else if (scheduled) {
     $('shiftEstimate').textContent = data.settings.compliance
@@ -153,13 +155,14 @@ function shiftPreview(preserveError = false) {
       $('shiftEstimate').textContent = 'Enter an exception rate to see estimated earnings.';
       return;
     }
-    const hourlyRate = useExceptionRate ? exceptionRate.valueAsNumber : job[kind(activeDate)];
+    const hourlyRate = useExceptionRate ? exceptionRate.valueAsNumber : rateAt(job, activeDate)[kind(activeDate)];
     const estimate = hours > 0
       ? ` · Estimated shift earnings: ${money(round(hours * hourlyRate))}`
       : '';
     $('shiftEstimate').textContent = `Rate: ${money(hourlyRate)}/h${estimate}`;
   } else {
-    $('shiftEstimate').textContent = 'Counts toward visa hours only.';
+    $('shiftEstimate').textContent = available.length ? 'Counts toward visa hours only.'
+      : 'Visa hours only. For paid work, add a job covering this date in Settings → Jobs.';
   }
 }
 $('shiftType').addEventListener('input', () => {
@@ -187,7 +190,7 @@ $('shiftForm').onsubmit = (e) => {
     const visa = shiftVisaHours(hours);
     const id = activeShift || newId();
     const shift = {
-      id, date: activeDate, type, hours, visa,
+      id, date: activeDate, type, hours, visa, dbId: original?.dbId, notes: original?.notes,
       ...(job && { jobId: job.id }),
       ...(timing && { timing }),
       ...(rosterSlot && { rosterSlot }),

@@ -7,8 +7,12 @@ function calculate(periodStart) {
   const jobPay = [];
   for (const job of data.jobs) {
     const jobShifts = paid.filter((shift) => shift.jobId === job.id);
-    const originalActive = job.id === originalJobId && !job.archived;
-    if (jobShifts.length || originalActive) jobPay.push(calculateJob(job, jobShifts, periodEnd));
+    // Use the final employed day for settings applied once per job per fortnight.
+    const lastDay = job.endDate && job.endDate < periodEnd ? job.endDate : periodEnd;
+    if (lastDay < periodStart || lastDay < job.startDate) continue;
+    const terms = rateAt(job, lastDay);
+    if (jobShifts.length || (terms?.allowanceMode === 'every_fortnight' && (!job.archived || job.endDate)))
+      jobPay.push(calculateJob(job, jobShifts, periodEnd, terms));
   }
   const gross = sum(jobPay, (pay) => pay.gross);
   const withholding = jobPay.some((pay) => pay.withholding === null)
@@ -28,34 +32,35 @@ function calculate(periodStart) {
   };
 }
 
-function calculateJob(job, paid, periodEnd) {
-  const groups = {};
-  const exceptionHours = new Map();
-
-  for (const shift of paid) {
-    if (job.rateOverrides[shift.date] !== undefined)
-      exceptionHours.set(shift.date, (exceptionHours.get(shift.date) ?? 0) + shift.hours);
+function calculateJob(job, paid, periodEnd, terms) {
+  const buckets = new Map();
+  const labels = { weekday: 'Weekday', saturday: 'Saturday', sunday: 'Sunday' };
+  for (const { date, hours } of paid) {
+    const entry = rateAt(job, date);
+    const exception = job.rateOverrides[date] !== undefined;
+    const key = exception ? date : entry.effectiveFrom + kind(date);
+    if (!buckets.has(key)) {
+      buckets.set(key, {
+        label: exception ? 'Exception rate (' + fmt(date, { day: 'numeric', month: 'short' }) + ')' : labels[kind(date)],
+        hourlyRate: rate(date, job), superRate: entry.superRate, hours: 0
+      });
+    }
+    buckets.get(key).hours += hours;
   }
-
-  for (const dayType of ['weekday', 'saturday', 'sunday']) {
-    const hours = sum(
-      paid.filter((shift) => !exceptionHours.has(shift.date) && kind(shift.date) === dayType),
-      (shift) => shift.hours
-    );
-    groups[dayType] = { hours, amount: round(hours * job[dayType]) };
-  }
-
-  const exceptions = [...exceptionHours.keys()].sort().map((date) => {
-    const hours = round(exceptionHours.get(date));
-    return { date, hours, amount: round(hours * rate(date, job)) };
-  });
-  const wages = sum([...Object.values(groups), ...exceptions], (group) => group.amount);
-  const gross = round(wages + job.allowance);
-  const withholding = fortnightlyWithholding(gross, periodEnd, job.withholdingScale);
-  const superAllowance = job.includeAllowance ? job.allowance : 0;
-  const superGross = round(((wages + superAllowance) * job.superRate) / 100);
-
-  return { job, groups, exceptions, gross, withholding, superGross, hours: sum(paid, (x) => x.hours) };
+  const groups = [...buckets.values()].map((g) => ({
+    ...g, hours: round(g.hours), amount: round(round(g.hours) * g.hourlyRate)
+  }));
+  const allowance = terms.allowanceMode === 'none' ? 0 : terms.allowance;
+  const gross = round(sum(groups, (g) => g.amount) + allowance);
+  const withholding = fortnightlyWithholding(gross, periodEnd, terms.withholdingScale);
+  const superAmount = groups.reduce((n, g) => n + g.amount * g.superRate, 0) +
+    (terms.includeAllowance ? allowance * terms.superRate : 0);
+  const percentages = new Set(groups.map((g) => g.superRate));
+  if (terms.includeAllowance && allowance) percentages.add(terms.superRate);
+  return {
+    job, groups, allowance, gross, withholding, superGross: round(superAmount / 100),
+    superRate: percentages.size === 1 ? [...percentages][0] : null, hours: sum(paid, (x) => x.hours)
+  };
 }
 
 function renderPaySummary(pay) {
@@ -65,9 +70,9 @@ function renderPaySummary(pay) {
     ? 'PAYG rates unavailable for this period'
     : `${money(pay.withholding)} estimated PAYG withheld`;
   $('super').textContent = money(pay.superGross);
-  $('superSub').textContent = pay.jobPay.length === 1
-    ? `${pay.jobPay[0].job.superRate}% of eligible earnings`
-    : 'Based on each job’s super rate';
+  $('superSub').textContent = pay.jobPay.length === 1 && pay.jobPay[0].superRate !== null
+    ? `${pay.jobPay[0].superRate}% of eligible earnings`
+    : 'Based on applicable super rates';
   $('hours').textContent = hrs(pay.hours);
   $('hoursSub').textContent = `${pay.paid.length} paid shift${pay.paid.length === 1 ? '' : 's'}`;
 }

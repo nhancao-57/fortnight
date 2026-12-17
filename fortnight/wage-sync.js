@@ -2,12 +2,10 @@
 
 const cloudOrigin = 'https://hpmwothzhqgdevtrdviy.supabase.co';
 const cloudPublishableKey = 'sb_publishable_TeHFWVzh52J7MMaMI-SW5w_gKeJqlu3';
-const cloudTableName = 'fortnight_state';
 const cloud = globalThis.supabase?.createClient(cloudOrigin, cloudPublishableKey, {
   auth: { detectSessionInUrl: false },
   global: { fetch: fetchCloudRequest }
 });
-const revisionPath = 'data->>_syncRevision';
 
 async function fetchCloudRequest(input, init) {
   const callerSignal = init?.signal ?? (input instanceof Request ? input.signal : null);
@@ -21,7 +19,7 @@ async function fetchCloudRequest(input, init) {
       !cloudPublishableKey.startsWith('sb_publishable_')) return response;
 
   const url = new URL(input);
-  if (url.origin !== cloudOrigin || url.pathname !== `/rest/v1/${cloudTableName}` ||
+  if (url.origin !== cloudOrigin || !trackerTables.some((t) => url.pathname === `/rest/v1/${t}`) ||
       url.searchParams.has('apikey')) return response;
   const error = await response.clone().json().catch(() => null);
   if (error?.message !== 'No API key found in request') return response;
@@ -30,10 +28,6 @@ async function fetchCloudRequest(input, init) {
   // Retry with only the public project key in the URL and keep the session token in the header.
   url.searchParams.set('apikey', cloudPublishableKey);
   return fetch(url, { ...init, redirect: 'error' });
-}
-
-function cloudTable() {
-  return cloud.from(cloudTableName);
 }
 
 function cloudRequestError(error, status) {
@@ -52,44 +46,31 @@ function saveFailureMessage(error) {
   return `Cloud save failed${suffix}. Unsynced edits are still in this tab.`;
 }
 
+async function readTable(account, table) {
+  const rows = [];
+  const order = table === 'user_settings' ? 'user_id' :
+    table === 'dismissed_roster_drafts' ? 'roster_event_id' : 'id';
+  // Use the server count even when the project's row cap is below our page size.
+  do {
+    const { data: page, count, error, status } = await cloud.from(table)
+      .select('*', { count: 'exact' }).eq('user_id', account.id)
+      .order(order).range(rows.length, rows.length + 499);
+    if (error) throw cloudRequestError(error, status);
+    rows.push(...page);
+    if (!page.length || rows.length >= count) return rows;
+  } while (true);
+}
+
 async function readCloud(account) {
-  const { data: row, error, status } = await cloudTable()
-    .select('data')
-    .eq('user_id', account.id)
-    .maybeSingle();
-  if (error) throw cloudRequestError(error, status);
-  return row;
-}
-
-function rowRevision(row) {
-  // An existing row without a revision can be loaded and upgraded on its next save.
-  return row ? row.data._syncRevision ?? null : undefined;
-}
-
-function readLegacyData() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? validate(JSON.parse(raw)) : null;
-  } catch {
-    return null;
-  }
+  return Object.fromEntries(await Promise.all(trackerTables.map(async (t) => [t, await readTable(account, t)])));
 }
 
 function readDraft(account) {
   try {
     const draft = JSON.parse(sessionStorage.getItem(account.draftKey));
-    if (!draft) return null;
-    if (typeof draft.revision !== 'string' || !draft.revision ||
-        (draft.baseRevision != null && (typeof draft.baseRevision !== 'string' || !draft.baseRevision))) return null;
-    const attemptedRevisions = Array.isArray(draft.attemptedRevisions)
-      ? draft.attemptedRevisions
-      : [draft.attemptedRevision];
-    return {
-      revision: draft.revision,
-      baseRevision: draft.baseRevision,
-      data: validate(draft.data),
-      attemptedRevisions: attemptedRevisions.filter((revision) => typeof revision === 'string' && revision)
-    };
+    if (!draft || !trackerTables.every((t) => Array.isArray(draft.base?.[t]) &&
+        draft.base[t].every((row) => row.user_id === account.id))) return null;
+    return { data: validate(draft.data), base: draft.base };
   } catch {
     return null;
   }
@@ -97,15 +78,8 @@ function readDraft(account) {
 
 function storeDraft(account) {
   try {
-    if (!account.pending) {
-      sessionStorage.removeItem(account.draftKey);
-      return;
-    }
-    sessionStorage.setItem(account.draftKey, JSON.stringify({
-      ...account.pending,
-      baseRevision: account.revision,
-      attemptedRevisions: [...account.attemptedRevisions]
-    }));
+    if (!account.pending) sessionStorage.removeItem(account.draftKey);
+    else sessionStorage.setItem(account.draftKey, JSON.stringify({ data: account.pending, base: account.base }));
   } catch {
     // Saving still works when tab storage is unavailable. Keep the draft in memory.
   }
@@ -125,36 +99,104 @@ function showSaveStatus(account, message) {
 function persist() {
   const account = trackerAccount;
   if (!account?.ready) return;
-  account.pending = {
-    data: structuredClone(data),
-    revision: Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, '0')).join('')
-  };
+  account.pending = structuredClone(data);
   storeDraft(account);
   void savePending(account);
 }
 
-async function writeCloud(account, draft) {
-  const originalJob = draft.data.jobs.find((job) => job.id === originalJobId);
-  const payload = {
-    ...draft.data,
-    // The existing database check still requires the legacy top-level map.
-    rateOverrides: originalJob?.rateOverrides ?? {},
-    _syncRevision: draft.revision
-  };
-  if (account.revision === undefined) {
-    const { error, status } = await cloudTable().insert({ user_id: account.id, data: payload });
-    if (!error) return true;
-    if (error.code !== '23505') throw cloudRequestError(error, status);
+// Compare only writable fields. Postgres returns seconds for TIME and generates
+// hours, timestamps, versions and some UUIDs that are never part of an update.
+function matchesRow(saved, wanted) {
+  return Object.entries(wanted).every(([key, value]) => {
+    const actual = key.endsWith('_time') && saved[key] ? saved[key].slice(0, 5) : saved[key];
+    return actual === value;
+  });
+}
+
+function rowMap(table, rows) {
+  const map = new Map(rows.map((row) => [rowKey(table, row), row]));
+  if (map.size !== rows.length) throw Error('Duplicate tracker record.');
+  return map;
+}
+
+// If a response was lost, the server may already contain the attempted change.
+// Never replay a stale draft over a different edit from another device.
+function canResume(base, remote, wanted) {
+  return trackerTables.every((table) => {
+    const before = rowMap(table, base[table]);
+    const after = rowMap(table, remote[table]);
+    const target = rowMap(table, wanted[table]);
+    for (const key of new Set([...before.keys(), ...after.keys()])) {
+      const a = before.get(key), b = after.get(key), next = target.get(key);
+      if (a && b && a.id === b.id && a.version === b.version && a.created_at === b.created_at) continue;
+      if (b ? !next || !matchesRow(b, next) : next) return false;
+    }
+    return true;
+  });
+}
+
+async function changeRow(account, table, prev, next) {
+  let query;
+  if (!prev) {
+    query = cloud.from(table).insert(next);
   } else {
-    let query = cloudTable().update({ data: payload }).eq('user_id', account.id);
-    query = account.revision === null
-      ? query.is(revisionPath, null)
-      : query.eq(revisionPath, account.revision);
-    const { data: row, error, status } = await query.select('user_id').maybeSingle();
-    if (error) throw cloudRequestError(error, status);
-    if (row) return true;
+    query = (next ? cloud.from(table).update(next) : cloud.from(table).delete())
+      .eq('user_id', account.id);
+    if (prev.id) query = query.eq('id', prev.id);
+    if (prev.version != null) query = query.eq('version', prev.version);
+    if (table === 'dismissed_roster_drafts') {
+      query = query.eq('source', prev.source).eq('roster_event_id', prev.roster_event_id);
+    }
   }
-  return false;
+  const { data: saved, error, status } = await query.select().maybeSingle();
+  if (error && error.code !== '23505') throw cloudRequestError(error, status);
+  if (!saved || error) {
+    account.conflict = true;
+    return;
+  }
+  const rows = account.base[table];
+  if (prev) rows.splice(rows.indexOf(prev), 1);
+  if (next) rows.push(saved);
+  storeDraft(account);
+}
+
+async function writeCloud(account, model) {
+  const wanted = toRows(account.id, model);
+  if (account.recheck) {
+    const remote = await readCloud(account);
+    if (!canResume(account.base, remote, wanted)) {
+      account.conflict = true;
+      return;
+    }
+    account.base = remote;
+    account.recheck = false;
+  }
+  const changes = {};
+  for (const table of trackerTables) {
+    const before = rowMap(table, account.base[table]);
+    const after = rowMap(table, wanted[table]);
+    const remove = [], save = [];
+    for (const [key, row] of before) if (!after.has(key)) remove.push([row, null]);
+    for (const [key, row] of after) {
+      const prev = before.get(key);
+      if (!prev || !matchesRow(prev, row)) save.push([prev, row]);
+    }
+    changes[table] = { remove, save };
+  }
+  // Release old roster IDs and daily totals before a restore. Insert parent rows
+  // and replacement rates before dependent shifts. Remove obsolete rates last.
+  const steps = [
+    ['shifts', 'remove'],
+    ...trackerTables.map((table) => [table, 'save']),
+    ...['rate_overrides', 'job_pay_rates', 'jobs', 'course_breaks', 'dismissed_roster_drafts']
+      .map((table) => [table, 'remove'])
+  ];
+  for (const [table, action] of steps) {
+    for (const [prev, next] of changes[table][action]) {
+      if (account !== trackerAccount || account.conflict) return;
+      await changeRow(account, table, prev, next);
+    }
+  }
 }
 
 async function savePending(account) {
@@ -167,24 +209,14 @@ async function savePending(account) {
   try {
     while (account.pending && account === trackerAccount) {
       const attempt = account.pending;
-      account.attemptedRevisions.add(attempt.revision);
-      storeDraft(account);
-      const saved = await writeCloud(account, attempt);
-      if (account !== trackerAccount) return;
-      // A previous request from this tab may have reached the server after the tab reloaded.
-      const revision = saved ? attempt.revision : rowRevision(await readCloud(account));
-      if (account !== trackerAccount) return;
-      if (!account.attemptedRevisions.has(revision)) {
-        account.conflict = true;
-        break;
-      }
-      account.revision = revision;
-      account.attemptedRevisions.clear();
-      if (account.pending.revision === revision) account.pending = null;
+      await writeCloud(account, attempt);
+      if (account !== trackerAccount || account.conflict) break;
+      if (account.pending === attempt) account.pending = null;
       storeDraft(account);
     }
   } catch (error) {
     account.failed = true;
+    account.recheck = true;
     failureMessage = saveFailureMessage(error);
   } finally {
     account.saving = false;

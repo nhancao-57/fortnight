@@ -3,10 +3,12 @@
 // Settings dialog
 let settingsPageScroll = 0;
 let pendingBackupImport;
-function appendCourseBreakRow({ start = '', end = '' } = {}) {
+function appendCourseBreakRow({ id, name, start = '', end = '' } = {}) {
   const row = $('courseBreakTemplate').content.firstElementChild.cloneNode(true);
   const first = row.querySelector('[name="courseBreakStart"]');
   const last = row.querySelector('[name="courseBreakEnd"]');
+  row.breakId = id;
+  row.breakName = name;
   first.value = start;
   last.value = end;
   const earliest = last.min;
@@ -43,6 +45,7 @@ $('settingsDialog').addEventListener('close', () => {
 $('settingsForm').onsubmit = (e) => {
   e.preventDefault();
   const courseBreaks = Array.from($('courseBreakList').children, (row) => ({
+    id: row.breakId, name: row.breakName,
     start: row.querySelector('[name="courseBreakStart"]').value,
     end: row.querySelector('[name="courseBreakEnd"]').value
   }));
@@ -72,7 +75,9 @@ function renderJobs(message = '') {
     button.setAttribute('aria-haspopup', 'dialog');
     button.onclick = () => openJob(job);
     const name = node('strong', 'job-row-name', job.name);
-    const pay = node('span', 'small muted', `${money(job.weekday)}/h weekday`);
+    const entry = rateAt(job, today()) ?? job.rates[0];
+    const pay = node('span', 'small muted', entry
+      ? money(entry.weekday) + '/h weekday · from ' + entry.effectiveFrom : 'Add a pay rate');
     const details = node('span', 'job-row-details');
     details.append(name, pay);
     button.append(details, node('span', 'chevron chevron-right'));
@@ -85,21 +90,63 @@ function openJob(job = null) {
   editingJobId = job?.id ?? null;
   $('jobTitle').textContent = job ? 'Edit job' : 'Add job';
   $('jobName').value = job?.name ?? '';
-  for (const k of jobRateFields) $(k).value = job?.[k] ?? '';
-  $('superRate').value = job?.superRate ?? 12;
-  $('allowance').value = job?.allowance ?? 0;
-  $('includeAllowance').checked = job?.includeAllowance ?? true;
-  $('withholdingScale').value = job?.withholdingScale ?? (data.jobs.some((profile) => !profile.archived)
-    ? '1'
-    : defaultWithholdingScale);
-  $('allowanceHelp').textContent = job?.id === originalJobId
-    ? 'Included each fortnight while this job is active.'
-    : 'Included in fortnights with a logged paid shift for this job.';
+  $('jobStart').value = job?.startDate ?? today();
+  $('jobEnd').value = job?.endDate ?? '';
   $('removeJob').hidden = !job;
-  $('jobError').textContent = '';
+  const rates = job?.rates ?? [];
+  const selected = job && (rateAt(job, today()) ?? rates[0]);
+  $('rateHistory').replaceChildren(...rates.slice().reverse().map((entry) => {
+    const label = entry.effectiveFrom > today() ? 'Future' : entry === selected ? 'Current' : 'Past';
+    return new Option(label + ' · ' + entry.effectiveFrom + ' · ' + money(entry.weekday) + '/h', entry.effectiveFrom);
+  }), new Option('New rate', ''));
+  $('rateHistoryField').hidden = !rates.length;
+  showRate(selected?.effectiveFrom ?? '');
   $('jobDialog').showModal();
-  $('jobForm').querySelector('.modal-body').scrollTop = 0;
+  $('jobDialog').scrollTop = 0;
 }
+
+function showRate(date) {
+  const job = jobFor(editingJobId);
+  const adding = !date;
+  const entry = adding ? (job && (rateAt(job, today()) ?? job.rates[0])) :
+    job.rates.find((r) => r.effectiveFrom === date);
+  $('rateHistory').value = date;
+  $('effectiveFrom').value = date || (job?.rates.length ? '' : $('jobStart').value);
+  $('rateHelp').textContent = adding
+    ? 'This rate applies from this date until the next rate starts.'
+    : 'Editing this rate changes past calculations. Use Add rate for a pay rise.';
+  $('addRate').hidden = adding;
+  $('removeRate').hidden = adding || job.rates.length < 2;
+  $('saveJob').textContent = adding && job ? 'Save new rate' : 'Save job';
+  for (const k of jobRateFields) $(k).value = entry?.[k] ?? '';
+  $('superRate').value = entry?.superRate ?? 12;
+  $('allowance').value = entry?.allowance ?? 0;
+  $('allowanceMode').value = entry?.allowanceMode ?? 'worked_fortnight';
+  $('includeAllowance').checked = entry?.includeAllowance ?? true;
+  $('withholdingScale').value = entry?.withholdingScale ?? (data.jobs.some((j) => !j.archived)
+    ? '1' : defaultWithholdingScale);
+  $('jobError').textContent = '';
+}
+
+$('jobStart').oninput = () => {
+  if (!editingJobId) $('effectiveFrom').value = $('jobStart').value;
+};
+$('rateHistory').onchange = () => showRate($('rateHistory').value);
+$('addRate').onclick = () => {
+  showRate('');
+  $('effectiveFrom').focus();
+};
+$('removeRate').onclick = () => {
+  const job = jobFor(editingJobId);
+  const date = $('rateHistory').value;
+  if (!confirm('Remove the rate from ' + date + '? Affected shifts will use the previous rate.')) return;
+  try {
+    const rates = job.rates.filter((r) => r.effectiveFrom !== date);
+    saveJobs(data.jobs.map((j) => j === job ? { ...job, rates } : j), 'Rate removed.', job.id);
+  } catch (error) {
+    $('jobError').textContent = error.message;
+  }
+};
 function saveJobs(jobs, message, focusId) {
   data = validate({ ...data, jobs });
   persist();
@@ -119,14 +166,16 @@ $('jobForm').onsubmit = (event) => {
     return;
   }
   const original = jobFor(editingJobId);
-  const job = {
-    id: original?.id ?? newId(),
-    name,
-    includeAllowance: $('includeAllowance').checked,
-    withholdingScale: $('withholdingScale').value,
-    rateOverrides: original?.rateOverrides ?? {}
+  const entry = {
+    effectiveFrom: $('effectiveFrom').value, allowanceMode: $('allowanceMode').value,
+    includeAllowance: $('includeAllowance').checked, withholdingScale: $('withholdingScale').value
   };
-  for (const k of jobRateFields) job[k] = $(k).valueAsNumber;
+  for (const k of jobRateFields) entry[k] = $(k).valueAsNumber;
+  const rates = (original?.rates ?? []).filter((r) => r.effectiveFrom !== $('rateHistory').value);
+  const job = {
+    id: original?.id ?? newId(), name, startDate: $('jobStart').value, endDate: $('jobEnd').value || null,
+    rates: [...rates, entry], rateOverrides: original?.rateOverrides ?? {}
+  };
   try {
     const jobs = original ? data.jobs.map((profile) => profile.id === job.id ? job : profile) : [...data.jobs, job];
     saveJobs(jobs, `${name} saved.`, job.id);
@@ -150,7 +199,7 @@ $('removeJob').onclick = () => {
 $('export').onclick = () => {
   const blob = new Blob(
       [
-        JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), ...data }, null, 2)
+        JSON.stringify({ version: 3, exportedAt: new Date().toISOString(), ...data }, null, 2)
       ],
       { type: 'application/json' }
     ),

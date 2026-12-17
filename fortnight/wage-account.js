@@ -9,35 +9,16 @@ async function loadAccount(account) {
   $('accountError').textContent = '';
   $('retryLoad').hidden = true;
   try {
-    const row = await readCloud(account);
+    const rows = await readCloud(account);
     if (account !== trackerAccount) return;
-    const cloudData = row ? validate(row.data) : null;
     const draft = readDraft(account);
-    account.revision = rowRevision(row);
-    account.attemptedRevisions = new Set();
-    account.pending = null;
-    account.conflict = false;
+    account.base = rows;
+    account.pending = draft?.data ?? null;
+    account.conflict = Boolean(draft && !canResume(draft.base, rows, toRows(account.id, draft.data)));
+    if (account.conflict) account.base = draft.base;
     account.failed = false;
+    data = draft?.data ?? fromRows(rows);
     account.ready = true;
-
-    if (draft && draft.revision !== account.revision) {
-      account.pending = { data: draft.data, revision: draft.revision };
-      const attemptedRevisions = new Set(draft.attemptedRevisions);
-      account.conflict = draft.baseRevision !== account.revision && !attemptedRevisions.has(account.revision);
-      // Keep the original base for a conflicting draft when further local edits are saved.
-      if (account.conflict) account.revision = draft.baseRevision;
-      if (draft.baseRevision === account.revision) account.attemptedRevisions = attemptedRevisions;
-      data = draft.data;
-    } else if (cloudData) {
-      data = cloudData;
-      storeDraft(account);
-    } else {
-      const legacy = readLegacyData();
-      const importLegacy = legacy && confirm(
-        'Copy the tracker data saved in this browser to the signed-in account? Choose Cancel to start with an empty tracker.'
-      );
-      data = importLegacy ? legacy : emptyTrackerData();
-    }
 
     initRoster(account);
     showPeriod(today());
@@ -47,7 +28,7 @@ async function loadAccount(account) {
       showSaveStatus(account, 'Cloud copy changed. Export local edits before loading it.');
     } else if (account.pending) {
       void savePending(account);
-    } else if (!row) {
+    } else if (!rows.user_settings.length) {
       persist();
     } else {
       showSaveStatus(account, 'Synced to server');
@@ -58,7 +39,7 @@ async function loadAccount(account) {
     account.ready = false;
     $('accountStatus').textContent = '';
     $('accountError').textContent = error?.code === 'PGRST205' || error?.code === '42P01'
-      ? 'Fortnight could not find its table in Supabase. Check the database setup and retry.'
+      ? 'Fortnight could not find the tracker tables in Supabase. Check the database setup and retry.'
       : 'Could not load the tracker. Check the connection and retry.';
     $('retryLoad').hidden = false;
   } finally {
@@ -69,7 +50,7 @@ async function loadAccount(account) {
 function applySession(session) {
   const id = session?.user?.id;
   if (trackerAccount !== undefined && trackerAccount?.id === id) return;
-  trackerAccount = id ? { id, draftKey: `${KEY}:draft:${id}`, dismissedShiftReminders: new Map() } : null;
+  trackerAccount = id ? { id, draftKey: `${KEY}:relational-draft:${id}`, dismissedShiftReminders: new Map() } : null;
 
   appMenu.open = false;
   $('tracker').hidden = true;
@@ -157,16 +138,17 @@ $('loadCloud').onclick = async () => {
   if (!confirm('Replace the edits in this tab with the cloud copy?')) return;
   $('tracker').inert = true;
   try {
-    const row = await readCloud(account);
+    const rows = await readCloud(account);
     if (account !== trackerAccount) return;
-    data = row ? validate(row.data) : emptyTrackerData();
-    account.revision = rowRevision(row);
+    data = fromRows(rows);
+    account.base = rows;
     account.pending = null;
-    account.attemptedRevisions.clear();
+    account.failed = false;
+    account.recheck = false;
     account.conflict = false;
     storeDraft(account);
     showPeriod(today());
-    showSaveStatus(account, row ? 'Synced to server' : 'No cloud save yet');
+    showSaveStatus(account, 'Synced to server');
   } catch {
     toast('Could not load the cloud copy. Unsynced edits are still in this tab.');
   } finally {

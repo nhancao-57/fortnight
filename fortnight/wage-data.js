@@ -8,8 +8,8 @@ const lastTrackerDate = '2099-12-31';
 const originalJobId = 'original-job';
 const originalJobName = 'IELTS Operations Assistant';
 const jobRateFields = ['weekday', 'saturday', 'sunday', 'superRate', 'allowance'];
-const newId = () => globalThis.crypto?.randomUUID?.() ||
-  Date.now().toString(36) + Math.random().toString(36);
+const newId = () => globalThis.crypto.randomUUID();
+const isUuid = (id) => typeof id === 'string' && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id);
 
 // Calendar dates and display formatting
 const dateNumber = (s) => Date.parse(s + 'T00:00:00Z') / DAY;
@@ -42,18 +42,7 @@ const hrs = (n) => round(n).toLocaleString('en-AU', { maximumFractionDigits: 2 }
 function emptyTrackerData() {
   return {
     settings: { anchor: monday(today()), compliance: true, courseBreaks: [] },
-    jobs: [{
-      id: originalJobId,
-      name: originalJobName,
-      weekday: 34.44,
-      saturday: 39.27,
-      sunday: 47.39,
-      superRate: 12,
-      allowance: 33.58,
-      includeAllowance: true,
-      withholdingScale: defaultWithholdingScale,
-      rateOverrides: {}
-    }],
+    jobs: [],
     shifts: [],
     dismissedRosterDrafts: []
   };
@@ -99,32 +88,61 @@ function timedHours(timing) {
   return round(timedMinutes(timing) / 60);
 }
 
+function validateRate(entry) {
+  if (!isDate(entry?.effectiveFrom)) throw Error('Enter a valid effective date.');
+  const rate = { effectiveFrom: entry.effectiveFrom };
+  for (const k of jobRateFields) {
+    const n = entry[k];
+    if (!Number.isFinite(n) || n < 0 || n > (k === 'superRate' ? 100 : 10000) || round(n) !== n)
+      throw Error('Invalid setting: ' + k);
+    rate[k] = n;
+  }
+  const { includeAllowance, allowanceMode, withholdingScale } = entry;
+  if (typeof includeAllowance !== 'boolean' ||
+      !['none', 'every_fortnight', 'worked_fortnight'].includes(allowanceMode))
+    throw Error('Invalid allowance setting.');
+  if (!isWithholdingScale(withholdingScale)) throw Error('Invalid PAYG withholding scale.');
+  return { ...rate, includeAllowance, allowanceMode, withholdingScale };
+}
+
 function validateJob(job) {
   if (!job || typeof job.id !== 'string' || !job.id || job.id === 'other' ||
       typeof job.name !== 'string' || !job.name.trim() || job.name.length > 80 ||
       (job.archived !== undefined && job.archived !== true))
     throw Error('Invalid job profile.');
-  for (const k of jobRateFields)
-    if (
-      !Number.isFinite(job[k]) ||
-      job[k] < 0 ||
-      job[k] > (k === 'superRate' ? 100 : 10000)
-    )
-      throw Error('Invalid setting: ' + k);
-  if (typeof job.includeAllowance !== 'boolean') throw Error('Invalid allowance setting.');
-  const { withholdingScale = defaultWithholdingScale, rateOverrides = {} } = job;
-  if (!isWithholdingScale(withholdingScale)) throw Error('Invalid PAYG withholding scale.');
+  // Old backups had one configuration per job, with no employment dates.
+  const legacy = job.rates === undefined;
+  const startDate = legacy ? firstTrackerDate : job.startDate;
+  const endDate = job.endDate ?? null;
+  if (!isDate(startDate) || (endDate !== null && (!isDate(endDate) || endDate < startDate)))
+    throw Error('Check the job start and end dates.');
+  const entries = legacy ? [{
+    ...job, effectiveFrom: startDate, withholdingScale: job.withholdingScale ?? defaultWithholdingScale,
+    allowanceMode: job.id === originalJobId ? 'every_fortnight' : 'worked_fortnight'
+  }] : job.rates;
+  if (!Array.isArray(entries)) throw Error('Invalid rate history.');
+  const rates = entries.map(validateRate).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+  if (new Set(rates.map((r) => r.effectiveFrom)).size !== rates.length)
+    throw Error('A pay rate already starts on this date.');
+  const { rateOverrides = {} } = job;
   if (!rateOverrides || typeof rateOverrides !== 'object' || Array.isArray(rateOverrides))
     throw Error('Invalid exception pay rates in backup.');
   for (const [date, rate] of Object.entries(rateOverrides)) {
     if (!isDate(date) || !Number.isFinite(rate) || rate < 0 || rate > 10000 || round(rate) !== rate)
       throw Error('Invalid exception pay rate in backup.');
   }
-  const { id, name, weekday, saturday, sunday, superRate, allowance, includeAllowance, archived } = job;
   return {
-    id, name: name.trim(), weekday, saturday, sunday, superRate, allowance, includeAllowance,
-    withholdingScale, rateOverrides: { ...rateOverrides }, ...(archived && { archived })
+    id: isUuid(job.id) ? job.id : newId(), name: job.name.trim(), startDate, endDate, rates,
+    rateOverrides: { ...rateOverrides }, ...(job.archived && { archived: true })
   };
+}
+
+function employed(job, date) {
+  return date >= job.startDate && (!job.endDate || date <= job.endDate);
+}
+
+function rateAt(job, date) {
+  return job.rates.findLast((entry) => entry.effectiveFrom <= date);
 }
 
 function validate(obj) {
@@ -142,14 +160,19 @@ function validate(obj) {
     : obj.jobs;
   if (!Array.isArray(profiles)) throw Error('Invalid job profiles.');
   const jobs = profiles.map(validateJob);
-  const jobIds = new Set(jobs.map((job) => job.id));
+  const jobIds = new Map(profiles.map((profile, i) => [profile.id, jobs[i]]));
   if (jobIds.size !== jobs.length) throw Error('Duplicate job profiles.');
   const { dismissedRosterDrafts = [] } = obj;
   if (!Array.isArray(dismissedRosterDrafts) || dismissedRosterDrafts.some((id) => typeof id !== 'string' || !id))
     throw Error('Invalid dismissed Humanforce drafts in backup.');
-  const shifts = legacy
-    ? obj.shifts.map((x) => x?.type === 'paid' ? { ...x, jobId: originalJobId } : x)
-    : obj.shifts;
+  const shifts = obj.shifts.map((x) => {
+    const job = jobIds.get(legacy ? originalJobId : x?.jobId);
+    if (x?.type === 'paid') {
+      if (!job || !employed(job, x.date)) throw Error('Check that all shifts fall within the job dates.');
+      if (!x.scheduled && !rateAt(job, x.date)) throw Error('A worked shift has no effective pay rate on ' + x.date + '.');
+    }
+    return { ...x, jobId: job?.id };
+  });
   let ids = new Set(),
     totals = new Map();
   for (const x of shifts) {
@@ -160,7 +183,7 @@ function validate(obj) {
       ids.has(x.id) ||
       !isDate(x.date) ||
       !['paid', 'other'].includes(x.type) ||
-      (x.type === 'paid' && !jobIds.has(x.jobId)) ||
+      round(x.hours) !== x.hours || round(x.visa) !== x.visa ||
       typeof x.hours !== 'number' ||
       !Number.isFinite(x.hours) ||
       x.hours <= 0 ||
@@ -189,13 +212,16 @@ function validate(obj) {
     settings: {
       anchor,
       compliance,
-      courseBreaks: courseBreaks.map(({ start, end }) => ({ start, end }))
+      courseBreaks: courseBreaks.map(({ id, start, end, name }) =>
+        ({ id: isUuid(id) ? id : newId(), start, end, name: name ?? null }))
         .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end))
     },
     jobs,
     dismissedRosterDrafts: [...new Set(dismissedRosterDrafts)],
     shifts: shifts.map((x) => ({
-      id: x.id,
+      id: x.rosterSlot || isUuid(x.id) ? x.id : newId(),
+      ...(x.rosterSlot && { dbId: isUuid(x.dbId) ? x.dbId : newId() }),
+      ...(typeof x.notes === 'string' && { notes: x.notes }),
       date: x.date,
       type: x.type,
       hours: x.hours,
@@ -225,7 +251,7 @@ function jobFor(id) {
   return data.jobs.find((job) => job.id === id);
 }
 function rate(date, job) {
-  return job.rateOverrides[date] ?? job[kind(date)];
+  return job.rateOverrides[date] ?? rateAt(job, date)?.[kind(date)];
 }
 function inRange(a, b, shifts = data.shifts) {
   return shifts.filter((x) => x.date >= a && x.date <= b);
