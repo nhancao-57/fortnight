@@ -86,7 +86,9 @@ function revealForecast(section) {
   const reminder = $('shiftReminder');
   const bottom = reminder.hidden ? window.innerHeight : reminder.getBoundingClientRect().top;
   const rect = section.getBoundingClientRect();
-  const offset = Math.min(rect.top - 12, rect.bottom - bottom + 12);
+  const header = document.querySelector('.app-bar');
+  const top = compactScreen.matches ? header.getBoundingClientRect().bottom : 0;
+  const offset = Math.min(rect.top - top - 12, rect.bottom - bottom + 12);
   if (offset > 0) window.scrollBy({ top: offset, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
 

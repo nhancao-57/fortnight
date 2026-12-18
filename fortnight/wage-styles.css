@@ -1991,7 +1991,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     padding-bottom: max(24px, env(safe-area-inset-bottom));
     overscroll-behavior: none;
   }
-  .settings-screen:not(.is-zoomed) .modal-body {
+  html:not(.is-zoomed) .settings-screen .modal-body {
     overflow-x: hidden;
     touch-action: pan-y pinch-zoom;
   }

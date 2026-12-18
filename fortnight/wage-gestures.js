@@ -55,13 +55,22 @@
     edit.focus({ preventScroll: true });
     const rect = edit.getBoundingClientRect();
     menu.showModal();
-    const gap = 12;
-    const left = Math.min(rect.left, innerWidth - menu.offsetWidth - gap);
-    const top = rect.bottom + menu.offsetHeight + gap < innerHeight
-      ? rect.bottom + 6 : rect.top - menu.offsetHeight - 6;
-    menu.style.left = Math.max(gap, left) + 'px';
-    menu.style.top = Math.max(gap, top) + 'px';
+    placeMenu(rect);
   }
+
+  function placeMenu(rect) {
+    const height = menu.offsetHeight;
+    const top = rect.bottom + height + 18 < innerHeight
+      ? rect.bottom + 6 : rect.top - height - 6;
+    menu.style.setProperty('--menu-width', menu.offsetWidth + 'px');
+    menu.style.setProperty('--menu-height', height + 'px');
+    menu.style.setProperty('--menu-left', rect.left + 'px');
+    menu.style.setProperty('--menu-top', top + 'px');
+  }
+
+  menu.addEventListener('close', () => {
+    for (const button of menu.querySelectorAll('button:not([data-close])')) button.onclick = null;
+  });
 
   calendar.addEventListener('contextmenu', event => {
     const edit = event.target.closest('.edit');
@@ -105,15 +114,15 @@
       finish(null);
       return;
     }
-    if (!event.isPrimary || event.button !== 0 || !compactScreen.matches ||
-        window.visualViewport?.scale > 1.01 || event.clientX < 28 || event.clientX > innerWidth - 28) return;
+    if (!event.isPrimary || event.button !== 0 || window.visualViewport?.scale > 1.01 ||
+        event.clientX < 28 || event.clientX > innerWidth - 28) return;
     const sheet = target.closest('.sheet');
     const header = target.closest('.modal-head');
     const edit = target.closest('.shift .edit');
     const row = edit?.closest('.shift');
     const week = target.closest('.calendar-week');
     if (sheet) {
-      if (!header || target.closest('button')) return;
+      if (!compactScreen.matches || !header || target.closest('button')) return;
     } else if (!week && !target.closest('.week-picker')) return;
     else if (event.pointerType === 'mouse' || target.closest('.remove-shift')) return;
 
@@ -139,14 +148,14 @@
     if (!g.axis) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 9) return;
       clearTimeout(g.timer);
-      if (g.sheet ? dy <= Math.abs(dx) : Math.abs(dx) < Math.abs(dy) * 1.35) {
+      if (!compactScreen.matches || (g.sheet ? dy <= Math.abs(dx) : Math.abs(dx) < Math.abs(dy) * 1.35)) {
         gesture = null;
         return;
       }
       g.axis = g.sheet ? 'sheet' :
         g.row && (g.wasOpen || dx < 0) && getComputedStyle(g.row).getPropertyValue('--swipe-actions').trim() === '1'
           ? 'row' : 'week';
-      g.target.setPointerCapture(event.pointerId);
+      if (g.target.isConnected) g.target.setPointerCapture(event.pointerId);
       suppressTap = true;
       if (g.axis === 'row') {
         g.row.classList.add('tracking');
@@ -215,7 +224,14 @@
   document.addEventListener('pointerup', finish);
   document.addEventListener('pointercancel', finish);
   window.addEventListener('blur', () => finish(null));
-  window.addEventListener('resize', () => { finish(null); hideRow(); });
+  window.addEventListener('resize', () => {
+    finish(null);
+    hideRow();
+    if (menu.open) {
+      menu.style.setProperty('--menu-width', menu.offsetWidth + 'px');
+      menu.style.setProperty('--menu-height', menu.offsetHeight + 'px');
+    }
+  });
   for (const dialog of document.querySelectorAll('.sheet, #shiftActions')) {
     let outside = false;
     const inBackdrop = event => {
