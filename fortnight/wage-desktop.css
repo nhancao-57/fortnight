@@ -1,0 +1,223 @@
+/* Desktop only. The link's media query keeps touch layouts and print independent. */
+html { scrollbar-gutter: stable; }
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1240px;
+}
+
+/* One toolbar keeps the pay period next to Today and the app menu. */
+.app-bar, .period-navigation {
+  grid-area: 1 / 1;
+  margin: 0 0 18px;
+  padding-bottom: 14px;
+}
+.app-bar { z-index: auto; }
+.period-navigation {
+  position: relative;
+  justify-self: center;
+  width: min(420px, 52%);
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+}
+#jump {
+  gap: 1px;
+  font-size: clamp(17px, 1.7vw, 21px);
+}
+.app-menu {
+  position: relative;
+  z-index: 3;
+}
+.app-menu-panel {
+  width: 235px;
+  max-height: calc(100dvh - 90px);
+  border-radius: var(--radius);
+}
+.app-menu-panel button { min-height: 36px; }
+.period-step, #current, .app-menu summary {
+  min-width: 36px;
+  min-height: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.app-menu summary { width: 36px; }
+.period-step .chevron { width: 9px; height: 9px; }
+#current { padding: 0 14px; }
+
+/* Keep both weeks legible, including in narrower desktop windows. */
+.calendar-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+#rosterStatus {
+  grid-area: 1 / 2;
+  margin: 0;
+  max-width: 48vw;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+#jobSetup, #calendar { grid-column: 1 / -1; }
+.week-header { margin: 12px 0 6px; }
+.day { padding: 8px; min-height: 100px; }
+.day .add { min-height: 28px; padding-block: 3px; }
+.shift {
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 4px 2px 4px 5px;
+}
+.shift .edit { min-height: 32px; }
+.shift .remove-shift {
+  min-width: 24px;
+  min-height: 26px;
+  align-self: flex-start;
+}
+.shift .remove-shift:enabled:hover:not(:active) {
+  color: var(--red);
+  background: var(--danger-bg);
+  text-decoration: none;
+}
+@media (max-width: 980px) {
+  .shell { padding-inline: 14px; }
+  .day { padding: 6px; }
+  .shift { position: relative; }
+  .shift .remove-shift {
+    position: absolute;
+    right: 0;
+    top: 0;
+    opacity: 0;
+    background: var(--surface);
+    pointer-events: none;
+  }
+  .shift:is(:hover, :focus-within) .remove-shift {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.finance-title { font-size: 18px; margin-bottom: 9px; }
+.metrics, .earnings-forecast, #complianceActive, #complianceOff {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+.metrics { padding: 14px 0; }
+.metric .amount { font-size: min(15cqi, 25px); }
+.hero .amount { font-size: min(15cqi, 30px); margin-top: 4px; }
+.hero .metric-label { font-size: 14px; }
+.metric .small { margin-top: 4px; }
+.earnings-forecast { margin: 10px 0 20px; }
+.earnings-forecast .metrics { border: 0; }
+.earnings-forecast summary, .visa-windows summary {
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.breakdown th, .breakdown td { padding: 8px; }
+.breakdown tbody tr:hover { background: var(--pale); }
+
+/* The same form actions stay visible below the scrolling fields. */
+.settings-screen {
+  width: min(580px, calc(100vw - 48px));
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 14px;
+}
+#jobDialog { width: min(680px, calc(100vw - 48px)); }
+#jumpDialog, #appearanceDialog { width: 440px; }
+.settings-screen .modal-body {
+  padding: 0 22px 18px;
+  scroll-padding-top: 74px;
+  font-size: 14px;
+  letter-spacing: normal;
+}
+.settings-screen .modal-body > h2 {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-size: 20px;
+  margin: 0 -22px 16px;
+  padding: 16px 22px;
+}
+.settings-screen .compact-title { display: none; }
+.settings-screen .error { order: 1; padding-bottom: 10px; }
+.settings-screen .modal-head {
+  order: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--line);
+  background: var(--subtle);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.settings-screen :is(.settings-nav, .settings-group .settings-action) {
+  display: inline-flex;
+  justify-content: center;
+  width: auto;
+  min-height: 36px;
+  padding: 7px 13px;
+  margin: 0;
+  border: 1px solid var(--field-border);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+  outline-offset: 2px;
+}
+.settings-screen .settings-nav[type=submit], #connectRoster {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+.settings-screen .settings-nav[type=submit]:hover, #connectRoster:enabled:hover {
+  background: var(--primary-hover);
+}
+.settings-screen button:enabled:hover:not([type=submit]) { background: var(--pale); }
+.settings-screen button.danger:enabled:hover { background: var(--danger-bg); }
+.settings-screen .modal-body section + section {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.settings-screen .modal-body section h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: normal;
+  text-transform: none;
+  margin: 0 0 10px;
+}
+.settings-group {
+  padding: 0;
+  border-radius: 0;
+}
+.settings-screen .settings-group:not(.form-row) > :nth-child(n),
+#shiftTiming .form-row + .form-row { border-top: 0; }
+.settings-screen .modal-body :is(.note, .row-help, .job-row-details .small) {
+  font-size: 13px;
+  line-height: 1.4;
+  margin-inline: 0;
+}
+.settings-screen .row-help { padding: 0; margin-top: 5px; }
+.settings-help summary { min-height: 34px; }
+.settings-group .job-row-button, .settings-group .course-breaks {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-height: 38px;
+  padding: 8px 12px;
+}
+.job-row-details { gap: 2px; }
+.job-list:not(:empty) { margin-bottom: 10px; }
+.job-row + .job-row { margin-top: 6px; border-top: 0; }
+.form-actions, .settings-group:has(> #export) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
