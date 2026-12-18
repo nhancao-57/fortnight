@@ -136,8 +136,8 @@ function showRate(date) {
   $('rateHistory').value = date;
   $('effectiveFrom').value = date || (job?.rates.length ? '' : $('jobStart').value);
   $('rateHelp').textContent = adding
-    ? 'This rate applies from this date until the next rate starts.'
-    : 'Editing this rate changes past calculations. Use Add rate for a pay rise.';
+    ? 'Applies until the next rate starts.'
+    : 'Edits affect past pay estimates. For a pay rise, add a new rate.';
   $('addRate').hidden = adding;
   $('removeRate').hidden = adding || job.rates.length < 2;
   $('saveJob').textContent = adding && job ? 'Save new rate' : 'Save job';

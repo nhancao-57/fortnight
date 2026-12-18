@@ -341,7 +341,7 @@
                 <span aria-hidden="true"></span>
               </span>
             </div>
-            <p id="anchorHelp" class="note">Pay periods repeat every 14 days. Saved shift dates stay the same.</p>
+            <p id="anchorHelp" class="note">Repeats every 14 days. Shift dates stay the same.</p>
           </section>
           <section aria-labelledby="visaSettingsTitle">
             <h3 id="visaSettingsTitle">Student visa compliance</h3>
@@ -351,17 +351,16 @@
                 <input id="compliance" type="checkbox" role="switch" aria-describedby="complianceHelp" />
               </label>
               <button id="courseBreaks" class="course-breaks" type="button" aria-haspopup="dialog" aria-controls="courseBreakDialog">
-                Scheduled course breaks
+                Course breaks
                 <span id="courseBreakCount" class="muted"></span>
                 <span class="chevron chevron-right" aria-hidden="true"></span>
               </button>
             </div>
-            <p id="complianceHelp" class="note">Includes hours worked, scheduled shifts and visible Humanforce drafts.</p>
-            <details class="note compliance-help">
+            <details class="note settings-help">
               <summary>How hours are counted</summary>
               <div>
-                Visa fortnights start every Monday. Include every job. Drafts count the full rostered
-                time until unpaid breaks are saved. Remove drafts for shifts already logged manually.
+                <p id="complianceHelp">Each fortnight starts on a Monday and counts hours worked, scheduled shifts and visible Humanforce drafts across all jobs.</p>
+                <p>Drafts count the full shift until you save unpaid breaks. Remove drafts for shifts you’ve already logged.</p>
               </div>
             </details>
           </section>
@@ -388,9 +387,7 @@
               </button>
             </div>
             <input type="file" accept="application/json,.json" id="importFile" hidden />
-            <p class="note">
-              Export to keep a separate copy. Import replaces tracker data for the signed-in account.
-            </p>
+            <p class="note">Importing replaces this account’s tracker data.</p>
           </section>
         </div>
       </form>
@@ -437,7 +434,7 @@
                 Add break
               </button>
             </div>
-            <p class="note">Enter the first and last day of each official break listed by your education provider.</p>
+            <p class="note">Use your education provider’s official break dates.</p>
           </section>
         </div>
       </form>
@@ -521,7 +518,7 @@
                 <input id="superRate" type="number" inputmode="decimal" placeholder="0.00" min="0" max="100" step="0.01" required />
               </div>
               <div class="form-row">
-                <label for="allowance">Allowance per fortnight ($)</label>
+                <label for="allowance">Fortnightly allowance ($)</label>
                 <input id="allowance" type="number" inputmode="decimal" placeholder="0.00" min="0" max="10000" step="0.01" required />
               </div>
               <div class="form-row">
@@ -540,7 +537,7 @@
                 <input id="includeAllowance" type="checkbox" role="switch" />
               </label>
             </div>
-            <p class="note">Rates include any casual loading. Set date-specific rates in the shift editor.</p>
+            <p class="note">Include casual loading. Set one-off rates in the shift editor.</p>
           </section>
           <section aria-labelledby="takeHomeTitle">
             <h3 id="takeHomeTitle">Take-home pay</h3>
@@ -561,11 +558,14 @@
                 </span>
               </div>
             </div>
-            <p id="withholdingHelp" class="note">
-              Choose the scale that matches the payroll declaration for this job.
-              ATO Schedule 1 estimates cover 1 July 2024 to 30 June 2027.
-            </p>
-            <p class="note">Hourly pay and super use the shift date. Allowance and PAYG settings use the last day employed in each fortnight.</p>
+            <p id="withholdingHelp" class="note">Match the scale on your payroll declaration.</p>
+            <details class="note settings-help">
+              <summary>How pay is calculated</summary>
+              <div>
+                <p>Hourly pay and super use the shift date. Allowance and PAYG use your last day of employment in each fortnight.</p>
+                <p>ATO Schedule 1 estimates cover 1 July 2024 to 30 June 2027.</p>
+              </div>
+            </details>
           </section>
           <div class="settings-group form-actions">
             <button type="button" id="removeRate" class="settings-action danger" hidden>Remove this rate</button>
