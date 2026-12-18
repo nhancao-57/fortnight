@@ -1351,12 +1351,6 @@ h3 {
 .settings-screen:not(.sheet) .settings-help {
   margin-top: 0;
 }
-.settings-screen:not(.sheet) .settings-help + * {
-  margin-top: 0;
-}
-.settings-screen:not(.sheet) .section-heading {
-  font-size: var(--type-caption);
-}
 .settings-screen:not(.sheet) :is(.compact-picker, #courseBreakCount) {
   font-weight: 400;
   letter-spacing: normal;
