@@ -92,7 +92,7 @@ a:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
-.touch-input :is(dialog, .modal-head h2, button, summary):focus {
+.touch-input :is(dialog, .modal-body h2, button, summary):focus {
   outline: none;
 }
 button {
@@ -643,12 +643,6 @@ h3 {
 .visa-windows[open] summary::after {
   transform: translateY(-2px) rotate(45deg);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .earnings-forecast summary::after,
-  .visa-windows summary::after {
-    transition: transform 160ms ease;
-  }
-}
 .earnings-forecast summary:active,
 .visa-windows summary:active {
   opacity: 0.65;
@@ -912,6 +906,7 @@ h3 {
 }
 .shift {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 3px;
@@ -945,11 +940,12 @@ h3 {
   line-height: 1.3;
   color: var(--ink);
   font-weight: 650;
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 70px;
+  min-width: 44px;
   text-align: left;
   overflow-wrap: anywhere;
 }
+.shift .remove-shift { margin-left: auto; }
 .shift-job,
 .shift-details {
   display: block;
@@ -1091,14 +1087,6 @@ h3 {
   flex-wrap: wrap;
   gap: 2px 8px;
   padding-top: 6px;
-}
-.modal-head h2 {
-  order: 1;
-  flex-basis: 100%;
-  padding-block: 3px 6px;
-  font-size: clamp(25px, 7vw, 28px);
-  letter-spacing: -0.035em;
-  line-height: 1.22;
 }
 .settings-screen .error {
   flex: none;
@@ -1395,11 +1383,13 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   -webkit-appearance: none;
   flex: none;
   width: 50px;
-  height: 30px;
+  height: 44px;
   margin: 0;
   padding: 3px;
   border: 0;
-  border-radius: 18px;
+  border-block: 7px solid transparent;
+  border-radius: 24px;
+  background-clip: padding-box;
   background-color: #dfdfe4;
   cursor: pointer;
 }
@@ -1427,14 +1417,6 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   }
   .check input::before {
     display: none;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .check input {
-    transition: background-color 160ms;
-  }
-  .check input::before {
-    transition: transform 160ms ease-out;
   }
 }
 #shiftDate {
@@ -1492,7 +1474,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
 }
 .toast {
   position: fixed;
-  bottom: 20px;
+  bottom: max(20px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   background: var(--toast-bg);
@@ -1525,13 +1507,6 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
 }
 
 /* Narrow screens and printing */
-@media screen and (pointer: coarse) {
-  /* Use the app's pressed colors without the browser's tap overlay. */
-  button,
-  summary {
-    -webkit-tap-highlight-color: transparent;
-  }
-}
 @media screen and (max-width: 850px) {
   .bottom-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1769,11 +1744,6 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   }
   .week-picker:has(#week2Btn[aria-pressed='true'])::before {
     transform: translateX(100%);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .week-picker::before {
-      transition: transform 190ms ease-out;
-    }
   }
   .week-picker button {
     border: 0;
@@ -2024,12 +1994,6 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   .settings-screen:not(.is-zoomed) .modal-body {
     overflow-x: hidden;
     touch-action: pan-y pinch-zoom;
-  }
-}
-@media screen and (max-height: 420px) {
-  .modal-head h2 {
-    font-size: 19px;
-    padding-block: 0 2px;
   }
 }
 
