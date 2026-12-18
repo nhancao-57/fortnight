@@ -1,9 +1,13 @@
 :root {
   --type-caption: 13px;
+  --type-detail: 14px;
   --type-body: 16px;
   --type-nav: 17px;
   --type-heading: 20px;
   --type-large: clamp(25px, 7.2vw, 30px);
+  --row-line-height: 1.3;
+  --row-tracking: -0.02em;
+  --row-weight: 600;
   color-scheme: light;
   --bg: #f6f7f4;
   --surface: #fff;
@@ -1010,9 +1014,9 @@ h3 {
 }
 .shift .edit {
   font-size: 12px;
-  line-height: 1.3;
+  line-height: var(--row-line-height);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--row-weight);
   flex: 1 1 70px;
   min-width: 44px;
   text-align: left;
@@ -1291,9 +1295,16 @@ h3 {
 #courseBreakCount {
   margin-left: auto;
 }
-.compliance-help summary {
+.settings-help summary {
   cursor: pointer;
   color: var(--green);
+  font-weight: 500;
+}
+.settings-help p {
+  margin: 0;
+}
+.settings-help p + p {
+  margin-top: 8px;
 }
 .course-break-row {
   margin-bottom: 14px;
@@ -1309,10 +1320,46 @@ h3 {
 .job-row-details {
   display: grid;
   min-width: 0;
-  gap: 3px;
+  gap: 5px;
 }
-.job-row-name {
-  font-weight: 600;
+/* Settings, jobs and course breaks share the calendar's row hierarchy. */
+.settings-screen:not(.sheet) .modal-body {
+  line-height: var(--row-line-height);
+  letter-spacing: normal;
+}
+.settings-screen:not(.sheet) .modal-body h3 {
+  margin: 0 13px 6px;
+  font-size: var(--type-caption);
+  letter-spacing: normal;
+}
+.settings-screen:not(.sheet) :is(.job-row-name, .form-row > label, .check > span, .course-breaks, label.form-row) {
+  font-weight: var(--row-weight);
+  letter-spacing: var(--row-tracking);
+}
+.settings-screen:not(.sheet) .settings-action {
+  font-weight: 500;
+}
+.settings-screen:not(.sheet) :is(.note, .job-row-details .small) {
+  font-size: var(--type-detail);
+  line-height: var(--row-line-height);
+  font-weight: 400;
+  letter-spacing: normal;
+}
+.settings-screen:not(.sheet) .note {
+  margin-inline: 13px;
+}
+.settings-screen:not(.sheet) .settings-help {
+  margin-top: 0;
+}
+.settings-screen:not(.sheet) .settings-help + * {
+  margin-top: 0;
+}
+.settings-screen:not(.sheet) .section-heading {
+  font-size: var(--type-caption);
+}
+.settings-screen:not(.sheet) :is(.compact-picker, #courseBreakCount) {
+  font-weight: 400;
+  letter-spacing: normal;
 }
 .form-row {
   padding-block: 4px;
@@ -1591,6 +1638,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   :root {
     --bg: #f2f2f7;
     --type-body: 17px;
+    --type-page-title: clamp(28px, 8.7vw, 34px);
     --ink: #1c1c1e;
     --muted: #636368;
     --line: #dcdce0;
@@ -1625,8 +1673,11 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     display: none;
   }
   .app-brand strong {
-    font-size: clamp(28px, 8.7vw, 34px);
+    font-size: var(--type-page-title);
     line-height: 1.2;
+  }
+  .settings-screen:not(.sheet) {
+    --type-large: var(--type-page-title);
   }
   #current {
     font-size: var(--type-body);
@@ -2163,8 +2214,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     border-left: 3px solid var(--green);
     border-radius: 2px;
     font-size: var(--type-body);
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--row-tracking);
   }
   /* Include today's label and the daily amount in a single shift's tap target. */
   .shift:only-child .edit {
@@ -2197,7 +2247,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   }
   .shift-details {
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--type-detail);
     margin-top: 5px;
     letter-spacing: normal;
   }

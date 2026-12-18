@@ -29,9 +29,9 @@ button, summary, .check, .compact-picker, .form-choice, .theme-option {
 }
 button, summary { min-width: 44px; min-height: 44px; }
 .compact-picker, .form-choice { min-width: 44px; }
-.compliance-help summary::-webkit-details-marker { display: none; }
-.compliance-help summary { display: flex; align-items: center; gap: 8px; }
-.compliance-help summary::after {
+.settings-help summary::-webkit-details-marker { display: none; }
+.settings-help summary { display: flex; align-items: center; gap: 8px; }
+.settings-help summary::after {
   content: '';
   width: 6px;
   height: 6px;
@@ -39,7 +39,7 @@ button, summary { min-width: 44px; min-height: 44px; }
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(-45deg);
 }
-.compliance-help[open] summary::after { transform: rotate(45deg); }
+.settings-help[open] summary::after { transform: rotate(45deg); }
 .app-menu-panel, .shift-reminder, .toast, .shift-actions {
   box-shadow: var(--floating-shadow);
 }
