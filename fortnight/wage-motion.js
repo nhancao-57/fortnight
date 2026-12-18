@@ -82,9 +82,13 @@ function editorSnapshot(dialog) {
   return JSON.stringify(values);
 }
 
+function hasUnsavedEdits(entry) {
+  return entry.dialog.open && entry.initial !== editorSnapshot(entry.dialog);
+}
+
 function allowDiscard(dialog) {
   const entry = editorStack.find(view => view.dialog === dialog);
-  return !entry || entry.initial === editorSnapshot(dialog) || confirm('Discard unsaved changes?');
+  return !entry || !hasUnsavedEdits(entry) || confirm('Discard unsaved changes?');
 }
 
 function dismissEditor(dialog) {
@@ -149,13 +153,13 @@ function presentEditor(dialog) {
 function editorClosed() {
   let steps = 0;
   while (editorStack.length && !editorStack.at(-1).dialog.open) {
-    const { dialog, route, trigger } = editorStack.pop();
+    const { route, trigger } = editorStack.pop();
     if (route.key && history.state?.fortnightView === route.key) steps = 1;
     else if (steps) steps++;
-    // A save may have replaced the original calendar row.
     if (document.activeElement === document.body) {
       const fallback = editorStack.at(-1)?.dialog.querySelector('h2') ?? appMenuToggle;
-      (trigger?.isConnected && trigger !== document.body ? trigger : fallback).focus({ preventScroll: true });
+      const target = trigger?.isConnected ? trigger : replacementCalendarButton(trigger);
+      (target?.getClientRects().length && target !== document.body ? target : fallback).focus({ preventScroll: true });
     }
   }
   if (steps) history.go(-steps);
@@ -166,7 +170,7 @@ window.addEventListener('popstate', event => {
   const depth = key ? editorRoutes.findIndex(route => route.key === key) + 1 : 0;
   if (depth < editorStack.length) {
     const leaving = editorStack.slice(depth).reverse();
-    if (leaving.some(view => !allowDiscard(view.dialog))) {
+    if (leaving.some(hasUnsavedEdits) && !confirm('Discard unsaved changes?')) {
       history.go(leaving.length);
       return;
     }

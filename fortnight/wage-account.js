@@ -177,7 +177,7 @@ window.addEventListener('online', () => {
   else void savePending(account);
 });
 window.addEventListener('beforeunload', (event) => {
-  if (!trackerAccount?.pending) return;
+  if (!trackerAccount?.pending && !editorStack.some(hasUnsavedEdits)) return;
   event.preventDefault();
   event.returnValue = '';
 });

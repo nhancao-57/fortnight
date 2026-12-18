@@ -23,6 +23,8 @@ function renderCalendar(drafts) {
   $('rosterStatus').hidden = !roster?.url;
   $('rosterStatus').textContent = roster?.message ?? '';
   $('addToday').hidden = currentDate < start || currentDate > add(start, 13);
+  if ($('shiftActions').open) $('shiftActions').close();
+  const focus = document.activeElement;
   host.replaceChildren();
   for (let w = 0; w < 2; w++) {
     const a = add(start, w * 7),
@@ -77,6 +79,7 @@ function renderCalendar(drafts) {
             : paid ? `${hrs(x.hours)} · ${money(rate(d, job))}/h` : `${hrs(x.hours)} visa`;
           const chip = node('div', planned ? 'shift roster-shift' : paid ? 'shift' : 'shift other');
           const edit = node('button', 'edit');
+          edit.dataset.shiftId = x.id;
           edit.type = 'button';
           edit.title = x.draft ? 'Review draft' : 'Edit shift';
           edit.setAttribute('aria-describedby', 'shiftHint');
@@ -115,6 +118,7 @@ function renderCalendar(drafts) {
         content.append(node('span', 'day-empty', 'No shifts'));
       }
       const btn = node('button', 'add');
+      btn.dataset.addDate = d;
       btn.append(node('span', 'add-label', '+ Add shift'));
       btn.type = 'button';
       btn.disabled = !isDate(d);
@@ -137,7 +141,18 @@ function renderCalendar(drafts) {
     host.append(week);
   }
   selectWeek(selectedWeek);
+  replacementCalendarButton(focus)?.focus({ preventScroll: true });
   renderShiftReminder(drafts);
+}
+
+// Saves and roster refreshes rebuild the calendar, including the focused row.
+function replacementCalendarButton(previous) {
+  if (previous?.isConnected || !previous?.closest('.day')) return null;
+  const id = previous.closest('.shift')?.querySelector('.edit').dataset.shiftId;
+  const date = previous.closest('.day').querySelector('.add').dataset.addDate;
+  const calendar = $('calendar');
+  return (id && [...calendar.querySelectorAll('.edit')].find(button => button.dataset.shiftId === id))
+    || calendar.querySelector(`[data-add-date="${date}"]`);
 }
 
 function selectWeek(week) {

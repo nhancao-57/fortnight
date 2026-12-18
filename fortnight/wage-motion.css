@@ -229,8 +229,8 @@ html:has(dialog[open]) { overflow: hidden; }
   }
   .shift.swiping .edit {
     position: relative;
-    transform: translateX(var(--swipe, 0px));
   }
+  .shift.swiping .edit::after { visibility: hidden; }
   .shift.swiping .remove-shift {
     display: flex;
     align-items: center;
@@ -238,6 +238,7 @@ html:has(dialog[open]) { overflow: hidden; }
     position: absolute;
     inset: 0 0 0 auto;
     border-radius: 10px;
+    box-shadow: 0 0 0 5px var(--surface), -10px 0 12px 6px var(--surface);
     width: 84px;
     min-height: 44px;
     background: var(--danger-bg);
@@ -293,7 +294,7 @@ html:has(dialog[open]) { overflow: hidden; }
   @starting-style {
     .settings-screen[open]::backdrop { opacity: 0; }
   }
-  .shift.swiping:not(.tracking) :is(.edit, .remove-shift) {
+  .shift.swiping:not(.tracking) .remove-shift {
     transition: transform var(--motion-normal) var(--ease-spring);
   }
 }

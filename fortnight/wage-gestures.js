@@ -28,7 +28,7 @@
       row.style.removeProperty('--swipe');
       row.querySelector('.remove-shift').inert = false;
     };
-    const slide = row.querySelector('.edit').getAnimations?.().find(a => a.transitionProperty === 'transform');
+    const slide = row.querySelector('.remove-shift').getAnimations?.().find(a => a.transitionProperty === 'transform');
     if (slide) slide.finished.then(clean, clean);
     else clean();
   }
