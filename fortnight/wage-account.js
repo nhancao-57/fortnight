@@ -65,6 +65,8 @@ function applySession(session) {
   $('accountError').textContent = '';
   $('accountStatus').textContent = '';
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  editorClosed();
+  editorRoutes.length = 0;
   $('toast').hidden = true;
   pendingBackupImport = undefined;
   data = emptyTrackerData();

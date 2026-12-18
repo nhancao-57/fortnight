@@ -62,14 +62,10 @@
 * {
   box-sizing: border-box;
 }
-/* Avoid double-tap zoom on the page and inside dialogs. */
-html,
 button,
 input,
 select,
-.week-grid,
-dialog,
-.modal-body {
+summary {
   touch-action: manipulation;
 }
 body {
@@ -1404,7 +1400,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   padding: 3px;
   border: 0;
   border-radius: 18px;
-  background: #dfdfe4;
+  background-color: #dfdfe4;
   cursor: pointer;
 }
 .check input::before {
@@ -1417,10 +1413,10 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
 }
 :root[data-theme='dark'] .check input:not(:checked) {
-  background: #48484a;
+  background-color: #48484a;
 }
 .check input:checked {
-  background: var(--green);
+  background-color: var(--green);
 }
 .check input:checked::before {
   transform: translateX(20px);
@@ -2124,6 +2120,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   .shift,
   .shift.other,
   .shift.roster-shift {
+    --swipe-actions: 1;
     padding: 0;
     border: 0;
     box-shadow: none;
