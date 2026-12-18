@@ -6,11 +6,6 @@
   --motion-settle: 340ms;
   --ease-smooth: cubic-bezier(.22, .72, .22, 1);
   --ease-spring: cubic-bezier(.2, 1.08, .32, 1);
-  --type-caption: 13px;
-  --type-body: 16px;
-  --type-nav: 17px;
-  --type-heading: 20px;
-  --type-large: clamp(25px, 7vw, 30px);
   --floating-shadow: 0 10px 34px var(--shadow), inset 0 1px 0 rgb(255 255 255 / 8%);
 }
 .visually-hidden {
@@ -21,12 +16,8 @@
   white-space: nowrap;
   overflow: hidden;
 }
-.small, .note, .row-help, .week-header {
-  font-size: var(--type-caption);
-}
-.finance-title, #calendarTitle { font-size: var(--type-heading); }
-.modal-body, .shift-actions button { font-size: var(--type-body); }
-.settings-nav, .compact-title { font-size: var(--type-nav); }
+.shift-actions button { font-size: var(--type-body); }
+.compact-title { font-size: var(--type-nav); }
 .metric, .week-stats, .shift-details, .day-total, .job-row-details, #shiftDate,
 .shift-preview, .compliance-card, #calculatedHours, .form-row, .week-summary {
   font-variant-numeric: tabular-nums;
@@ -186,6 +177,7 @@ html:has(dialog[open]) { overflow: hidden; }
   }
   .app-brand { transform-origin: center left; }
   .app-bar.compact .app-brand { transform: scale(.72); }
+  .app-bar.compact .app-brand strong { font-weight: 600; }
   .app-bar.compact { box-shadow: 0 1px 0 var(--line); }
   .app-menu-panel { inset-block-start: calc(100% + 2px); }
   .settings-screen { --entry: translateX(100%); }
@@ -300,12 +292,13 @@ html:has(dialog[open]) { overflow: hidden; }
 }
 @media not (prefers-reduced-transparency: reduce) {
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (color: color-mix(in srgb, black, transparent)) {
-    .app-bar.compact, .compact .modal-head, .app-menu-panel, .shift-actions, .shift-reminder {
-      background: color-mix(in srgb, var(--surface) 91%, transparent);
+    .app-menu-panel, .shift-actions, .shift-reminder {
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
       -webkit-backdrop-filter: saturate(140%) blur(12px);
       backdrop-filter: saturate(140%) blur(12px);
     }
-    .app-bar.compact, .compact .modal-head {
+    /* A filtered header would prevent its menu from blurring the page beneath it. */
+    .app-bar.compact:not(:has(.app-menu[open])), .compact .modal-head {
       background: color-mix(in srgb, var(--bg) 87%, transparent);
       -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);

@@ -72,6 +72,8 @@ const editorStack = [];
 const editorRoutes = [];
 let restoringRoute = false;
 function editorSnapshot(dialog) {
+  // Appearance changes are applied and persisted as soon as a choice is made.
+  if (dialog.id === 'appearanceDialog') return '';
   const values = Array.from(dialog.querySelectorAll('input:not([type=file]), select'), input => {
     if (input.type === 'password') return Boolean(input.value);
     if (input.type === 'checkbox') return input.checked;

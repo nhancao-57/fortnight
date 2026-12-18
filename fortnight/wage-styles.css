@@ -1,4 +1,9 @@
 :root {
+  --type-caption: 13px;
+  --type-body: 16px;
+  --type-nav: 17px;
+  --type-heading: 20px;
+  --type-large: clamp(25px, 7.2vw, 30px);
   color-scheme: light;
   --bg: #f6f7f4;
   --surface: #fff;
@@ -1584,6 +1589,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   screen and (max-width: 1100px) and (hover: none) and (pointer: coarse) {
   :root {
     --bg: #f2f2f7;
+    --type-body: 17px;
     --ink: #1c1c1e;
     --muted: #636368;
     --line: #dcdce0;
@@ -1618,7 +1624,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     display: none;
   }
   .app-brand strong {
-    font-size: clamp(28px, 8vw, 34px);
+    font-size: clamp(28px, 8.7vw, 34px);
     line-height: 1.2;
   }
   #current {
