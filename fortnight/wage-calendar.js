@@ -79,7 +79,7 @@ function renderCalendar(drafts) {
             : paid ? `${hrs(x.hours)} · ${money(rate(d, job))}/h` : `${hrs(x.hours)} visa`;
           const chip = node('div', planned ? 'shift roster-shift' : paid ? 'shift' : 'shift other');
           const edit = node('button', 'edit');
-          edit.dataset.shiftId = x.id;
+          edit.setAttribute('data-shift-id', x.id);
           edit.type = 'button';
           edit.title = x.draft ? 'Review draft' : 'Edit shift';
           edit.setAttribute('aria-describedby', 'shiftHint');
@@ -118,7 +118,7 @@ function renderCalendar(drafts) {
         content.append(node('span', 'day-empty', 'No shifts'));
       }
       const btn = node('button', 'add');
-      btn.dataset.addDate = d;
+      btn.setAttribute('data-add-date', d);
       btn.append(node('span', 'add-label', '+ Add shift'));
       btn.type = 'button';
       btn.disabled = !isDate(d);
