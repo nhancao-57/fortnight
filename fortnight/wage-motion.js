@@ -1,0 +1,221 @@
+'use strict';
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const compactScreen = matchMedia(
+  'screen and (max-width: 700px), screen and (max-width: 1100px) and (hover: none) and (pointer: coarse)'
+);
+
+// CSS and gesture-driven animations share their timing and settling curves.
+function animateUI(element, frames, speed = 'settle', curve = 'spring') {
+  if (!element?.animate || reducedMotion.matches) return null;
+  const tokens = getComputedStyle(document.documentElement);
+  return element.animate(frames, {
+    duration: parseFloat(tokens.getPropertyValue('--motion-' + speed)),
+    easing: tokens.getPropertyValue('--ease-' + curve).trim()
+  });
+}
+
+function animateWeek(week, previous) {
+  if (!compactScreen.matches) return;
+  const target = $('calendarWeek' + week);
+  animateUI(target, [
+    { transform: 'translateX(' + (week > previous ? 22 : -22) + 'px)', opacity: 0.55 },
+    { transform: 'none', opacity: 1 }
+  ]);
+}
+
+const disclosureAnimations = new WeakMap();
+function toggleDisclosure(event) {
+  if (reducedMotion.matches || !event.currentTarget.animate) return;
+  event.preventDefault();
+  const section = event.currentTarget.parentElement;
+  const body = section.lastElementChild;
+  const previous = disclosureAnimations.get(section);
+  const opening = previous ? !previous.opening : !section.open;
+  const from = section.open ? body.getBoundingClientRect().height : 0;
+  previous?.animation.cancel();
+  section.open = true;
+  if (opening && section === $('earningsForecast')) renderEarningsForecast();
+  const to = opening ? body.getBoundingClientRect().height : 0;
+  body.style.overflow = 'clip';
+  // Only the disclosure body changes height, letting following rows track its edge.
+  const animation = animateUI(body, [
+    { height: from + 'px', opacity: from ? 1 : 0 },
+    { height: to + 'px', opacity: opening ? 1 : 0 }
+  ], 'normal', 'smooth');
+  disclosureAnimations.set(section, { animation, opening });
+  animation.onfinish = () => {
+    disclosureAnimations.delete(section);
+    body.style.overflow = '';
+    section.open = opening && section.open;
+    if (section === $('earningsForecast') && section.open) revealForecast(section);
+  };
+}
+
+function watchAmount(element) {
+  let last = element.textContent;
+  let animation;
+  new MutationObserver(() => {
+    if (last === element.textContent) return;
+    last = element.textContent;
+    animation?.cancel();
+    if (!element.getClientRects().length) return;
+    animation = animateUI(element, [
+      { opacity: 0.45, transform: 'translateY(4px)' },
+      { opacity: 1, transform: 'none' }
+    ], 'normal');
+  }).observe(element, { childList: true, characterData: true, subtree: true });
+}
+
+// No form values or roster contents are stored in browser history.
+const editorStack = [];
+const editorRoutes = [];
+let restoringRoute = false;
+function editorSnapshot(dialog) {
+  const values = Array.from(dialog.querySelectorAll('input:not([type=file]), select'), input => {
+    if (input.type === 'password') return Boolean(input.value);
+    if (input.type === 'checkbox') return input.checked;
+    return input.validity.badInput ? null : input.value;
+  });
+  if (dialog.id === 'settingsDialog') values.push(settingsBreaks);
+  if (dialog.id === 'shiftDialog') values.push(activeDate, activeRosterUpdate?.rosterSlot);
+  return JSON.stringify(values);
+}
+
+function allowDiscard(dialog) {
+  const entry = editorStack.find(view => view.dialog === dialog);
+  return !entry || entry.initial === editorSnapshot(dialog) || confirm('Discard unsaved changes?');
+}
+
+function dismissEditor(dialog) {
+  if (!dialog.open || !allowDiscard(dialog)) return false;
+  dialog.close();
+  return true;
+}
+
+function editorRoute(dialog) {
+  const jobId = editingJobId;
+  const date = activeDate;
+  const shiftId = activeShift;
+  const account = trackerAccount;
+  return {
+    key: newId(),
+    scroll: 0,
+    reopen() {
+      if (!account || account !== trackerAccount) return;
+      switch (dialog.id) {
+        case 'settingsDialog': openSettings(); break;
+        case 'jobDialog': {
+          const job = jobId && jobFor(jobId);
+          if (!jobId || job) openJob(job || null);
+          break;
+        }
+        case 'courseBreakDialog': $('courseBreaks').click(); break;
+        case 'humanforceDialog': $('humanforceButton').click(); break;
+        case 'jumpDialog': $('jump').click(); break;
+        case 'shiftDialog': {
+          const shift = shiftId && [...data.shifts, ...visibleRosterDrafts()].find(item => item.id === shiftId);
+          if (!shiftId || shift) openShift(shift?.date ?? date, shift || null);
+          break;
+        }
+      }
+    }
+  };
+}
+
+function presentEditor(dialog) {
+  const body = dialog.querySelector('.modal-body');
+  const title = dialog.querySelector('h2');
+  dialog.querySelector('.compact-title').textContent = title.textContent;
+  if (dialog.open) return;
+  const depth = editorStack.length;
+  const route = restoringRoute ? editorRoutes[depth] : editorRoute(dialog);
+  if (!restoringRoute) {
+    editorRoutes.splice(depth, editorRoutes.length, route);
+    try {
+      history.pushState({ ...history.state, fortnightView: route.key }, '');
+    } catch {
+      // Sandboxed previews can disable same-document navigation.
+      route.key = null;
+    }
+  }
+  const trigger = document.activeElement;
+  editorStack.push({ dialog, route, initial: editorSnapshot(dialog), trigger });
+  dialog.showModal();
+  body.scrollTop = route.scroll;
+  dialog.classList.toggle('compact', body.scrollTop > 28);
+}
+
+function editorClosed() {
+  let steps = 0;
+  while (editorStack.length && !editorStack.at(-1).dialog.open) {
+    const { dialog, route, trigger } = editorStack.pop();
+    if (route.key && history.state?.fortnightView === route.key) steps = 1;
+    else if (steps) steps++;
+    // A save may have replaced the original calendar row.
+    if (document.activeElement === document.body) {
+      const fallback = editorStack.at(-1)?.dialog.querySelector('h2') ?? appMenuToggle;
+      (trigger?.isConnected && trigger !== document.body ? trigger : fallback).focus({ preventScroll: true });
+    }
+  }
+  if (steps) history.go(-steps);
+}
+
+window.addEventListener('popstate', event => {
+  const key = event.state?.fortnightView;
+  const depth = key ? editorRoutes.findIndex(route => route.key === key) + 1 : 0;
+  if (depth < editorStack.length) {
+    const leaving = editorStack.slice(depth).reverse();
+    if (leaving.some(view => !allowDiscard(view.dialog))) {
+      history.go(leaving.length);
+      return;
+    }
+    for (const { dialog } of leaving) dialog.close();
+    editorClosed();
+  } else {
+    restoringRoute = true;
+    try {
+      for (let i = editorStack.length; i < depth; i++) {
+        editorRoutes[i].reopen();
+        if (editorStack.length === i) break;
+      }
+    } finally {
+      restoringRoute = false;
+    }
+  }
+});
+
+function prepareEditor(dialog) {
+  const head = dialog.querySelector('.modal-head');
+  const body = dialog.querySelector('.modal-body');
+  const title = head.querySelector('h2');
+  // Keep the real heading in the scroll area. Only the compact copy is decorative.
+  const compact = node('span', 'compact-title');
+  compact.setAttribute('aria-hidden', 'true');
+  title.before(compact);
+  body.prepend(title);
+  body.addEventListener('scroll', () => {
+    const view = editorStack.find(entry => entry.dialog === dialog);
+    if (view && dialog.open) view.route.scroll = body.scrollTop;
+    dialog.classList.toggle('compact', body.scrollTop > 28);
+  }, { passive: true });
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    if (document.activeElement.matches('input:not([type=checkbox]), select')) {
+      document.activeElement.blur();
+      title.focus({ preventScroll: true });
+    } else dismissEditor(dialog);
+  });
+  dialog.addEventListener('close', editorClosed);
+}
+
+if (document.documentElement) {
+  document.querySelectorAll('.settings-screen').forEach(prepareEditor);
+  document.querySelectorAll('details:not(.app-menu) > summary')
+    .forEach(summary => summary.addEventListener('click', toggleDisclosure));
+  document.querySelectorAll('.metric .amount').forEach(watchAmount);
+  const bar = document.querySelector('.app-bar');
+  window.addEventListener('scroll', () => {
+    bar.classList.toggle('compact', window.scrollY > 32);
+  }, { passive: true });
+}

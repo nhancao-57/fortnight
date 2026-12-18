@@ -79,6 +79,8 @@ function renderCalendar(drafts) {
           const edit = node('button', 'edit');
           edit.type = 'button';
           edit.title = x.draft ? 'Review draft' : 'Edit shift';
+          edit.setAttribute('aria-describedby', 'shiftHint');
+          edit.setAttribute('aria-keyshortcuts', 'Shift+F10');
           edit.append(
             node('span', 'shift-job', label),
             node('span', 'shift-details', changed ? `${details} · Roster changed` : details)
@@ -88,7 +90,7 @@ function renderCalendar(drafts) {
             `${x.draft ? 'Review' : 'Edit'} ${label} on ${d}, ${details}${changed ? ', roster changed' : ''}`
           );
           edit.onclick = () => openShift(d, x);
-          const del = node('button', '', '×');
+          const del = node('button', 'remove-shift', '×');
           del.type = 'button';
           del.title = x.draft ? 'Remove draft' : 'Remove shift';
           del.setAttribute('aria-label', x.draft ? `Remove Humanforce draft on ${d}, ${details}` : `Remove shift on ${d}`);
@@ -139,10 +141,12 @@ function renderCalendar(drafts) {
 }
 
 function selectWeek(week) {
+  const previous = Number($('calendar').dataset.week);
   selectedWeek = week;
   $('calendar').dataset.week = week;
   $('week1Btn').setAttribute('aria-pressed', week === 1);
   $('week2Btn').setAttribute('aria-pressed', week === 2);
+  if (previous && previous !== week) animateWeek(week, previous);
 }
 
 $('week1Btn').onclick = () => selectWeek(1);

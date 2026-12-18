@@ -62,9 +62,6 @@
 * {
   box-sizing: border-box;
 }
-html {
-  overscroll-behavior-x: none;
-}
 /* Avoid double-tap zoom on the page and inside dialogs. */
 html,
 button,
@@ -80,9 +77,9 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    15px/1.5 system-ui,
-    -apple-system,
+    15px/1.5 -apple-system,
     BlinkMacSystemFont,
+    system-ui,
     'Segoe UI',
     sans-serif;
 }
@@ -1533,10 +1530,6 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
 
 /* Narrow screens and printing */
 @media screen and (pointer: coarse) {
-  /* The root limits zoom for all descendants, including scrollable dialogs. */
-  html {
-    touch-action: pan-x pan-y;
-  }
   /* Use the app's pressed colors without the browser's tap overlay. */
   button,
   summary {

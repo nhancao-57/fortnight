@@ -17,6 +17,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="icons/fortnight-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="icons/fortnight-180.png" />
     <link rel="stylesheet" href="wage-styles.css" />
+    <link rel="stylesheet" href="wage-motion.css" />
   </head>
   <body>
     <main id="accountScreen" class="account-screen" aria-labelledby="accountTitle">
@@ -159,6 +160,7 @@
             Week 2 <span id="week2Dates"></span>
           </button>
         </div>
+        <span id="shiftHint" class="visually-hidden">Hold or press Shift and F10 for shift actions.</span>
         <div id="calendar"></div>
       </section>
 
@@ -361,8 +363,10 @@
             <p id="complianceHelp" class="note">Includes hours worked, scheduled shifts and visible Humanforce drafts.</p>
             <details class="note compliance-help">
               <summary>How hours are counted</summary>
-              Visa fortnights start every Monday. Include every job. Drafts count the full rostered
-              time until unpaid breaks are saved. Remove drafts for shifts already logged manually.
+              <div>
+                Visa fortnights start every Monday. Include every job. Drafts count the full rostered
+                time until unpaid breaks are saved. Remove drafts for shifts already logged manually.
+              </div>
             </details>
           </section>
           <section aria-labelledby="backupTitle">
@@ -575,7 +579,7 @@
       </form>
     </dialog>
 
-    <dialog id="humanforceDialog" class="settings-screen" aria-labelledby="humanforceTitle">
+    <dialog id="humanforceDialog" class="settings-screen sheet" aria-labelledby="humanforceTitle">
       <form id="humanforceForm">
         <div class="modal-head">
           <button type="button" class="settings-nav" data-close="humanforceDialog">Close</button>
@@ -601,7 +605,7 @@
       </form>
     </dialog>
 
-    <dialog id="shiftDialog" class="settings-screen" aria-labelledby="shiftTitle">
+    <dialog id="shiftDialog" class="settings-screen sheet" aria-labelledby="shiftTitle">
       <form id="shiftForm">
         <div class="modal-head">
           <button type="button" class="settings-nav" data-close="shiftDialog">Cancel</button>
@@ -702,7 +706,7 @@
       </form>
     </dialog>
 
-    <dialog id="jumpDialog" class="settings-screen" aria-labelledby="jumpTitle">
+    <dialog id="jumpDialog" class="settings-screen sheet" aria-labelledby="jumpTitle">
       <form id="jumpForm">
         <div class="modal-head">
           <button type="button" class="settings-nav" data-close="jumpDialog">Cancel</button>
@@ -722,6 +726,13 @@
         </div>
       </form>
     </dialog>
+    <dialog id="shiftActions" class="shift-actions" aria-labelledby="shiftActionsTitle">
+      <h2 id="shiftActionsTitle"></h2>
+      <button type="button" id="shiftActionEdit" autofocus></button>
+      <button type="button" id="shiftActionAdd">Add another shift</button>
+      <button type="button" id="shiftActionRemove" class="danger"></button>
+      <button type="button" data-close="shiftActions">Cancel</button>
+    </dialog>
     <div id="toast" class="toast" role="status" hidden></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -737,6 +748,8 @@
     <script src="wage-roster.js"></script>
     <script src="wage-rows.js"></script>
     <script src="wage-sync.js"></script>
+    <script src="wage-motion.js"></script>
+    <script src="wage-gestures.js"></script>
     <script src="wage-account.js"></script>
   </body>
 </html>

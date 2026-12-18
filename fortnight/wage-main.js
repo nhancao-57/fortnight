@@ -69,8 +69,7 @@ document.addEventListener('change', syncPicker);
 
 function showEditor(dialog) {
   updatePickerLabels(dialog);
-  dialog.showModal();
-  dialog.querySelector('.modal-body').scrollTop = 0;
+  presentEditor(dialog);
 }
 
 // WebKit can mark dialog autofocus and restored focus as keyboard focus after a tap.
@@ -99,7 +98,7 @@ document.addEventListener('keydown', (event) => {
 });
 document
   .querySelectorAll('[data-close]')
-  .forEach((b) => (b.onclick = () => $(b.dataset.close).close()));
+  .forEach((b) => (b.onclick = () => dismissEditor($(b.dataset.close))));
 function showPeriod(date) {
   if (!isDate(date)) return;
   start = periodFor(date);
@@ -121,11 +120,6 @@ $('jumpForm').onsubmit = (e) => {
   $('jumpDialog').close();
   showPeriod($('jumpDate').value);
 };
-
-// Safari can also send a native gesture event for a pinch.
-document.addEventListener('gesturestart', (event) => {
-  if (matchMedia('screen and (pointer: coarse)').matches) event.preventDefault();
-}, { passive: false });
 
 // Keep mobile dialogs above keyboards that shrink only the visual viewport.
 if (window.visualViewport) {
