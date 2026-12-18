@@ -358,6 +358,7 @@ a {
   border-radius: 8px;
 }
 .app-brand strong {
+  color: var(--green);
   font-size: 19px;
   letter-spacing: -0.02em;
 }
@@ -1596,7 +1597,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     --green: #116b4c;
     --pale: #dceee6;
     --picker-bg: #dfdfe4;
-    --segment: #fff;
+    --segment: #effaf4;
     --radius: 16px;
   }
   :root[data-theme='dark'] {
@@ -1608,7 +1609,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     --green: #98dfbf;
     --pale: #1b3028;
     --picker-bg: #1c1c1e;
-    --segment: #636366;
+    --segment: #2b493e;
   }
   .shell {
     padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
@@ -1672,6 +1673,9 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     stroke-width: 1.9;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+  .app-menu-panel > button:not(#signOut) svg {
+    color: var(--green);
   }
   .app-menu-panel > button {
     position: relative;
@@ -1814,6 +1818,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     background-color: transparent;
   }
   .week-picker button[aria-pressed='true'] {
+    color: var(--green);
     font-weight: 600;
   }
   .week-picker button:enabled:active {
