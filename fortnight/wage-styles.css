@@ -1668,6 +1668,9 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   }
   .app-brand strong {
     font-size: var(--type-page-title);
+  }
+  .app-brand strong,
+  .settings-screen:not(.sheet) .modal-body > h2 {
     line-height: 1.2;
   }
   .settings-screen:not(.sheet) {

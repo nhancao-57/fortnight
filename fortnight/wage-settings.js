@@ -87,6 +87,7 @@ $('settingsForm').onsubmit = (e) => {
 
 // Job profiles
 let editingJobId = null;
+const rateDate = date => fmt(date, { day: 'numeric', month: 'short', year: 'numeric' });
 function renderJobs(message = '') {
   const list = $('jobList');
   list.replaceChildren();
@@ -99,8 +100,7 @@ function renderJobs(message = '') {
     const name = node('strong', 'job-row-name', job.name);
     const entry = rateAt(job, today()) ?? job.rates[0];
     const pay = node('span', 'small muted', entry
-      ? money(entry.weekday) + '/h weekday · From ' +
-        fmt(entry.effectiveFrom, { day: 'numeric', month: 'short', year: 'numeric' })
+      ? money(entry.weekday) + '/h weekday · From ' + rateDate(entry.effectiveFrom)
       : 'Add a pay rate');
     const details = node('span', 'job-row-details');
     details.append(name, pay);
@@ -121,7 +121,7 @@ function openJob(job = null) {
   const selected = job && (rateAt(job, today()) ?? rates[0]);
   $('rateHistory').replaceChildren(...rates.slice().reverse().map((entry) => {
     const label = entry.effectiveFrom > today() ? 'Future' : entry === selected ? 'Current' : 'Past';
-    return new Option(label + ' · ' + entry.effectiveFrom + ' · ' + money(entry.weekday) + '/h', entry.effectiveFrom);
+    return new Option(label + ' · ' + rateDate(entry.effectiveFrom) + ' · ' + money(entry.weekday) + '/h', entry.effectiveFrom);
   }), new Option('New rate', ''));
   $('rateHistoryField').hidden = !rates.length;
   showRate(selected?.effectiveFrom ?? '');
