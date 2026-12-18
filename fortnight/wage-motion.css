@@ -58,10 +58,20 @@ button, summary { min-width: 44px; min-height: 44px; }
     scale: .97;
     transition-duration: var(--motion-press);
   }
-  .week-picker::before, .check input::before {
+  .week-picker::before {
     transition: transform var(--motion-settle) var(--ease-spring);
   }
-  .check input { transition: background-color var(--motion-quick) var(--ease-smooth); }
+  .check input::before { transition: background-color var(--motion-quick) var(--ease-smooth); }
+  .check input::after {
+    transition: transform var(--motion-normal) var(--ease-spring),
+      width var(--motion-normal) var(--ease-spring);
+  }
+  /* Stretch towards the other end while keeping the outer edge anchored. */
+  .check:active input:enabled::after {
+    width: 33px;
+    transition-duration: var(--motion-press);
+  }
+  .check:active input:enabled:checked::after { transform: translateX(14px); }
   details > summary::after {
     transition: transform var(--motion-quick) var(--ease-smooth);
   }

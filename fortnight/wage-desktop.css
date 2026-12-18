@@ -291,7 +291,7 @@ button:enabled:active, summary:active, .theme-option:active { scale: none; }
   padding: 0;
   border: 0;
 }
-.check input::before { display: none; }
+.check input::before, .check input::after { display: none; }
 
 /* Related dates, pay rates and shift times can share a line on desktop. */
 #settingsForm .settings-group.form-row {

@@ -1493,43 +1493,59 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   padding-block: 10px;
 }
 .check input {
+  --switch-off: #e9e9ea;
+  --switch-on: #34c759;
   appearance: none;
   -webkit-appearance: none;
+  position: relative;
   flex: none;
-  width: 50px;
+  width: 51px;
   height: 44px;
   margin: 0;
-  padding: 3px;
+  padding: 0;
   border: 0;
-  border-block: 7px solid transparent;
-  border-radius: 24px;
-  background-clip: padding-box;
-  background-color: #dfdfe4;
+  border-radius: 999px;
+  background: transparent;
   cursor: pointer;
 }
-.check input::before {
+:root[data-theme='dark'] .check input {
+  --switch-off: #39393d;
+  --switch-on: #30d158;
+}
+/* Centre the pill inside the touch target so its ends stay semicircular. */
+.check input::before,
+.check input::after {
   content: '';
-  display: block;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: white;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+  position: absolute;
+  inset-block: 0;
+  margin-block: auto;
+  border-radius: 999px;
+  pointer-events: none;
 }
-:root[data-theme='dark'] .check input:not(:checked) {
-  background-color: #48484a;
-}
-.check input:checked {
-  background-color: var(--green);
+.check input::before {
+  inset-inline: 0;
+  height: 31px;
+  background: var(--switch-off);
 }
 .check input:checked::before {
+  background: var(--switch-on);
+}
+.check input::after {
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  background: white;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 5%), 0 1px 3px rgb(0 0 0 / 18%), 0 3px 7px rgb(0 0 0 / 10%);
+}
+.check input:checked::after {
   transform: translateX(20px);
 }
 @media (forced-colors: active) {
   .check input {
     appearance: auto;
   }
-  .check input::before {
+  .check input::before,
+  .check input::after {
     display: none;
   }
 }
