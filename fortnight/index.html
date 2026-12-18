@@ -86,18 +86,14 @@
                 <path d="M7 3v4m10-4v4M3 10h18" />
               </svg>
             </button>
-            <div class="appearance-setting">
-              <label for="themePreference">Appearance</label>
+            <button type="button" id="appearanceButton" aria-haspopup="dialog" aria-controls="appearanceDialog">
+              Appearance
+              <span id="appearanceValue" class="muted"></span>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M8 5a8.5 8.5 0 1 0 11 11A9 9 0 0 1 8 5Z" />
                 <path d="M13 6a5 5 0 0 1 5 5m-5-9v1m6 2 1-1m1 7h1" />
               </svg>
-              <select id="themePreference">
-                <option value="system">System</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-              </select>
-            </div>
+            </button>
             <button id="signOut" type="button">
               Sign out
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -575,6 +571,59 @@
             <button type="button" id="removeRate" class="settings-action danger" hidden>Remove this rate</button>
             <button type="button" id="removeJob" class="settings-action danger" hidden>Remove job</button>
           </div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="appearanceDialog" class="settings-screen sheet" aria-labelledby="appearanceTitle">
+      <form method="dialog">
+        <div class="modal-head">
+          <h2 id="appearanceTitle" tabindex="-1" autofocus>Appearance</h2>
+          <button type="submit" class="settings-nav">Done</button>
+        </div>
+        <div class="modal-body">
+          <svg class="visually-hidden" aria-hidden="true" width="0" height="0">
+            <defs>
+              <clipPath id="previewHalf"><rect x="36" width="36" height="112" /></clipPath>
+              <g id="themePreview">
+                <rect width="72" height="112" rx="13" fill="var(--screen)" />
+                <rect x="26" y="5" width="20" height="4" rx="2" fill="currentColor" />
+                <path d="M10 20h28" stroke="currentColor" stroke-width="5" stroke-linecap="round" />
+                <circle cx="61" cy="20" r="4" fill="var(--accent)" />
+                <rect x="7" y="30" width="58" height="28" rx="6" fill="var(--card)" />
+                <path d="M15 40h18M15 49h32" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" />
+                <rect x="7" y="63" width="58" height="34" rx="6" fill="var(--card)" />
+                <path d="M15 73h20m16 0h6M15 86h25m11 0h6" stroke="currentColor" opacity=".55"
+                  stroke-width="3" stroke-linecap="round" />
+                <rect x="24" y="105" width="24" height="2.5" rx="1.25" fill="currentColor" />
+              </g>
+            </defs>
+          </svg>
+          <fieldset id="themePreference" aria-describedby="appearanceHelp">
+            <legend class="visually-hidden">Colour scheme</legend>
+            <label class="theme-option">
+              <input type="radio" name="appearance" value="system" />
+              <svg viewBox="0 0 72 112" aria-hidden="true">
+                <use href="#themePreview" />
+                <use href="#themePreview" class="dark-preview" clip-path="url(#previewHalf)" />
+              </svg>
+              System
+              <span class="theme-check" aria-hidden="true"></span>
+            </label>
+            <label class="theme-option">
+              <input type="radio" name="appearance" value="light" />
+              <svg viewBox="0 0 72 112" aria-hidden="true"><use href="#themePreview" /></svg>
+              Light
+              <span class="theme-check" aria-hidden="true"></span>
+            </label>
+            <label class="theme-option">
+              <input type="radio" name="appearance" value="dark" />
+              <svg viewBox="0 0 72 112" aria-hidden="true"><use href="#themePreview" class="dark-preview" /></svg>
+              Dark
+              <span class="theme-check" aria-hidden="true"></span>
+            </label>
+          </fieldset>
+          <p class="note" id="appearanceHelp">System follows your device’s light or dark appearance.</p>
         </div>
       </form>
     </dialog>

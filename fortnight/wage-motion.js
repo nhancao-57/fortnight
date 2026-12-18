@@ -116,6 +116,7 @@ function editorRoute(dialog) {
         }
         case 'courseBreakDialog': $('courseBreaks').click(); break;
         case 'humanforceDialog': $('humanforceButton').click(); break;
+        case 'appearanceDialog': $('appearanceButton').click(); break;
         case 'jumpDialog': $('jump').click(); break;
         case 'shiftDialog': {
           const shift = shiftId && [...data.shifts, ...visibleRosterDrafts()].find(item => item.id === shiftId);
@@ -205,7 +206,7 @@ function prepareEditor(dialog) {
   }, { passive: true });
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
-    if (document.activeElement.matches('input:not([type=checkbox]), select')) {
+    if (document.activeElement.matches('input:not([type=checkbox], [type=radio]), select')) {
       document.activeElement.blur();
       title.focus({ preventScroll: true });
     } else dismissEditor(dialog);

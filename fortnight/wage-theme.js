@@ -37,9 +37,15 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const appearance = document.getElementById('themePreference');
-    appearance.value = preference;
-    appearance.addEventListener('change', () => {
-      preference = validPreference(appearance.value);
+    function syncControls() {
+      const radio = appearance.querySelector('input[value="' + preference + '"]');
+      radio.checked = true;
+      document.getElementById('appearanceValue').textContent = radio.labels[0].textContent.trim();
+    }
+    syncControls();
+    appearance.addEventListener('change', (event) => {
+      preference = validPreference(event.target.value);
+      syncControls();
       applyTheme();
       try {
         storage?.setItem(storageKey, preference);
@@ -50,7 +56,7 @@
     window.addEventListener('storage', (event) => {
       if (event.storageArea !== storage || (event.key !== storageKey && event.key !== null)) return;
       preference = validPreference(event.newValue);
-      appearance.value = preference;
+      syncControls();
       applyTheme();
     });
   });

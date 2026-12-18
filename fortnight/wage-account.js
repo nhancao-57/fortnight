@@ -159,14 +159,14 @@ $('loadCloud').onclick = async () => {
   } finally {
     if (account === trackerAccount) {
       $('tracker').inert = false;
-      if (appMenu.open) appMenuToggle.focus();
+      if (appMenu.open) appMenuToggle.focus({ preventScroll: true });
     }
   }
 };
 
 $('retryLoad').onclick = () => void loadAccount(trackerAccount);
 $('retrySave').onclick = () => {
-  appMenuToggle.focus();
+  appMenuToggle.focus({ preventScroll: true });
   void savePending(trackerAccount);
 };
 $('signOut').onclick = signOut;

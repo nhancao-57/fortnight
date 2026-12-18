@@ -31,13 +31,13 @@
 .shift-preview, .compliance-card, #calculatedHours, .form-row, .week-summary {
   font-variant-numeric: tabular-nums;
 }
-button, summary, .check, .compact-picker, .form-choice, .appearance-setting {
+button, summary, .check, .compact-picker, .form-choice, .theme-option {
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;
 }
 button, summary { min-width: 44px; min-height: 44px; }
-.compact-picker, .form-choice, .appearance-setting select { min-width: 44px; }
+.compact-picker, .form-choice { min-width: 44px; }
 .compliance-help summary::-webkit-details-marker { display: none; }
 .compliance-help summary { display: flex; align-items: center; gap: 8px; }
 .compliance-help summary::after {
@@ -55,11 +55,11 @@ button, summary { min-width: 44px; min-height: 44px; }
 .app-menu-panel button { background-color: transparent; }
 
 @media (prefers-reduced-motion: no-preference) {
-  button, summary, .appearance-setting {
+  button, summary, .theme-option {
     transition: scale var(--motion-normal) var(--ease-spring),
       background-color var(--motion-quick) var(--ease-smooth);
   }
-  button:enabled:active, summary:active, .appearance-setting:active {
+  button:enabled:active, summary:active, .theme-option:active {
     scale: .97;
     transition-duration: var(--motion-press);
   }
@@ -114,7 +114,7 @@ button, summary { min-width: 44px; min-height: 44px; }
 .modal-body > h2 {
   font-size: var(--type-large);
   line-height: 1.22;
-  letter-spacing: -.035em;
+  letter-spacing: -.02em;
   margin-bottom: 14px;
   outline: none;
 }

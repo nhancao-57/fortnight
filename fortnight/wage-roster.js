@@ -159,8 +159,7 @@ async function refreshHumanforce(account, newUrl) {
 }
 
 $('humanforceButton').onclick = () => {
-  appMenu.open = false;
-  appMenuToggle.focus();
+  closeAppMenu();
   const account = trackerAccount;
   updateRosterStatus(account);
   showEditor($('humanforceDialog'));

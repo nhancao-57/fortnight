@@ -82,10 +82,17 @@ document.addEventListener('keydown', () => {
 
 const appMenu = $('appMenu');
 const appMenuToggle = $('appMenuToggle');
-$('settingsBtn').onclick = () => {
+function closeAppMenu() {
   appMenu.open = false;
-  appMenuToggle.focus();
+  appMenuToggle.focus({ preventScroll: true });
+}
+$('settingsBtn').onclick = () => {
+  closeAppMenu();
   openSettings();
+};
+$('appearanceButton').onclick = () => {
+  closeAppMenu();
+  showEditor($('appearanceDialog'));
 };
 document.addEventListener('click', (event) => {
   if (appMenu.open && !appMenu.contains(event.target)) appMenu.open = false;
@@ -93,8 +100,7 @@ document.addEventListener('click', (event) => {
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || !appMenu.open) return;
   event.preventDefault();
-  appMenu.open = false;
-  appMenuToggle.focus();
+  closeAppMenu();
 });
 document
   .querySelectorAll('[data-close]')

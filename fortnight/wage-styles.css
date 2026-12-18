@@ -68,16 +68,24 @@ select,
 summary {
   touch-action: manipulation;
 }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
   font:
-    15px/1.5 -apple-system,
+    15px/1.4 -apple-system,
     BlinkMacSystemFont,
+    'Segoe UI Variable',
     system-ui,
     'Segoe UI',
     sans-serif;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 button,
 input,
@@ -172,7 +180,7 @@ a {
 }
 .account-wordmark strong {
   font-size: 23px;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   line-height: 1.15;
 }
 .account-calendar {
@@ -242,7 +250,7 @@ a {
 }
 .account-field label {
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .account-field input {
   width: 100%;
@@ -253,7 +261,7 @@ a {
   padding: 12px 14px;
   background: var(--login-field);
   color: var(--ink);
-  font-size: 16px;
+  font-size: var(--type-body);
 }
 .account-password {
   position: relative;
@@ -281,7 +289,7 @@ a {
   min-height: 52px;
   margin-top: 6px;
   border-radius: 10px;
-  font-size: 16px;
+  font-size: var(--type-body);
 }
 .account-panel .error:not(:empty) {
   margin: 16px 0 0;
@@ -346,7 +354,7 @@ a {
 }
 .app-brand strong {
   font-size: 19px;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
 }
 .app-menu summary {
   position: relative;
@@ -414,32 +422,91 @@ a {
 .app-menu-footer .saved {
   padding: 5px 10px;
 }
-.appearance-setting {
+#appearanceButton {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px 8px;
-  padding: 4px 6px 4px 10px;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
+  gap: 8px;
 }
-.appearance-setting select {
-  min-height: 44px;
-  max-width: 100%;
-  border: 1px solid var(--field-border);
-  border-radius: 7px;
-  padding: 5px 8px;
+#appearanceValue {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: .92em;
+}
+#themePreference {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-inline-size: 0;
+  margin: 0;
+  padding: 20px 8px;
+  border: 0;
+  border-radius: 18px;
   background: var(--surface);
-  color: var(--ink);
-  font-size: 16px;
+}
+.theme-option {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  border-radius: 12px;
+}
+.theme-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.theme-option svg {
+  width: min(77%, 72px);
+  border-radius: 18% / 12%;
+  box-shadow: 0 0 0 1px rgb(128 128 128 / 25%);
+}
+.theme-option use {
+  --screen: #f2f2f7;
+  --card: #fff;
+  --accent: #197052;
+  color: #1c1c1e;
+}
+.theme-option .dark-preview {
+  --screen: #050505;
+  --card: #29292c;
+  --accent: #98dfbf;
+  color: #f2f2f7;
+}
+.theme-check {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  border: 1.5px solid var(--muted);
+}
+.theme-option input:checked ~ .theme-check {
+  border-color: var(--green);
+  background: var(--green);
+}
+.theme-option input:checked ~ .theme-check::after {
+  content: '';
+  width: 5px;
+  height: 10px;
+  border: solid var(--surface);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.theme-option:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 .muted {
   color: var(--muted);
 }
 .small {
-  font-size: 13px;
+  font-size: var(--type-caption);
 }
 .period-navigation {
   width: min(100%, 540px);
@@ -476,7 +543,7 @@ a {
   gap: 3px;
   text-wrap: balance;
   font-size: clamp(16px, 3.7vw, 25px);
-  font-weight: 720;
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: inherit;
 }
@@ -525,7 +592,7 @@ a {
 }
 h1 {
   font-size: clamp(26px, 4vw, 36px);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   line-height: 1.15;
   margin: 5px 0 4px;
 }
@@ -540,9 +607,9 @@ h3 {
 /* Earnings and forecast */
 .finance-title {
   margin-bottom: 12px;
-  font-size: 20px;
+  font-size: var(--type-heading);
   line-height: 1.25;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
 }
 .metrics {
   display: grid;
@@ -568,8 +635,8 @@ h3 {
 .metric .amount {
   margin-top: 5px;
   font-size: min(15cqi, 27px);
-  font-weight: 650;
-  letter-spacing: -0.035em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.2;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
@@ -585,13 +652,13 @@ h3 {
   color: var(--green);
 }
 .hero .metric-label {
-  font-size: 16px;
+  font-size: var(--type-body);
   font-weight: 600;
 }
 .hero .amount {
   margin-top: 10px;
   font-size: min(15cqi, 42px);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.025em;
 }
 .earnings-forecast {
   margin: 12px 0 26px;
@@ -607,7 +674,7 @@ h3 {
   gap: 10px;
   min-height: 54px;
   padding-block: 10px;
-  font-size: 16px;
+  font-size: var(--type-body);
   font-weight: 500;
   letter-spacing: -0.015em;
   list-style: none;
@@ -771,8 +838,8 @@ h3 {
   display: block;
   color: var(--ink);
   font-size: 17cqi;
-  font-weight: 650;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   margin-bottom: 3px;
   text-wrap: balance;
 }
@@ -781,8 +848,8 @@ h3 {
   color: var(--state-color);
   font-size: 18px;
   line-height: 1.2;
-  letter-spacing: -0.025em;
-  font-weight: 650;
+  letter-spacing: -0.015em;
+  font-weight: 600;
 }
 #complianceBreakdown {
   margin-top: 6px;
@@ -790,7 +857,7 @@ h3 {
 #complianceNote {
   margin: 6px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-caption);
 }
 #workedWarning {
   grid-column: 1 / -1;
@@ -823,7 +890,7 @@ h3 {
 }
 .window-breakdown {
   flex-basis: 100%;
-  font-size: 13px;
+  font-size: var(--type-caption);
 }
 .risk-text {
   color: var(--red);
@@ -847,7 +914,7 @@ h3 {
   flex-wrap: wrap;
   gap: 2px 12px;
   margin: 15px 0 8px;
-  font-size: 13px;
+  font-size: var(--type-caption);
   color: var(--muted);
 }
 .week-header strong {
@@ -930,7 +997,7 @@ h3 {
   padding: 2px 3px;
   border: none;
   background: transparent;
-  font-size: 16px;
+  font-size: var(--type-body);
   line-height: 1;
   flex: none;
   color: var(--shift-secondary);
@@ -939,7 +1006,7 @@ h3 {
   font-size: 12px;
   line-height: 1.3;
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 600;
   flex: 1 1 70px;
   min-width: 44px;
   text-align: left;
@@ -959,7 +1026,7 @@ h3 {
   align-self: start;
   margin-top: auto;
   padding: 6px 0;
-  font-size: 13px;
+  font-size: var(--type-caption);
   border: 0;
   background: transparent;
   color: var(--green);
@@ -1019,7 +1086,7 @@ h3 {
   font-weight: 700;
 }
 .breakdown thead th {
-  font-size: 13px;
+  font-size: var(--type-caption);
   color: var(--muted);
 }
 .breakdown th {
@@ -1037,7 +1104,7 @@ h3 {
   color: var(--green);
 }
 .note {
-  font-size: 13px;
+  font-size: var(--type-caption);
   color: var(--muted);
   margin: 9px 0;
 }
@@ -1105,11 +1172,11 @@ h3 {
   border: 0;
   background: transparent;
   color: var(--green);
-  font-size: 17px;
+  font-size: var(--type-nav);
   font-weight: 400;
 }
 .settings-nav[type='submit'] {
-  font-weight: 650;
+  font-weight: 600;
   margin-left: auto;
 }
 .break-back .chevron {
@@ -1123,7 +1190,7 @@ h3 {
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-padding-block: 16px;
-  font-size: 16px;
+  font-size: var(--type-body);
   letter-spacing: -0.015em;
 }
 .modal-body section + section,
@@ -1142,7 +1209,7 @@ h3 {
 .modal-body .note,
 .row-help {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-caption);
   line-height: 1.38;
   margin: 7px 8px 0;
 }
@@ -1255,7 +1322,7 @@ h3 {
   padding: 4px 0;
   border: 0;
   border-radius: 6px;
-  font-size: 16px;
+  font-size: var(--type-body);
   color: var(--green);
   background: transparent;
   text-align: end;
@@ -1462,7 +1529,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
 }
 .error {
   color: var(--red);
-  font-size: 13px;
+  font-size: var(--type-caption);
   min-height: 0;
 }
 .error:empty {
@@ -1483,7 +1550,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   padding: 12px 18px;
   z-index: 5;
   max-width: 90vw;
-  font-size: 13px;
+  font-size: var(--type-caption);
 }
 .shift-reminder {
   position: fixed;
@@ -1555,7 +1622,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     line-height: 1.2;
   }
   #current {
-    font-size: 16px;
+    font-size: var(--type-body);
     font-weight: 500;
     padding-inline: 8px;
   }
@@ -1600,8 +1667,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .app-menu-panel > button,
-  .appearance-setting {
+  .app-menu-panel > button {
     position: relative;
     display: flex;
     justify-content: space-between;
@@ -1610,27 +1676,12 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     gap: 12px;
     min-height: 64px;
     padding: 12px 0;
-    font-size: 17px;
+    font-size: var(--type-nav);
     font-weight: 400;
     letter-spacing: -0.02em;
     border-radius: 0;
     border-bottom: 1px solid var(--line);
     outline-offset: -3px;
-  }
-  /* Keep the system picker and make the entire row its touch target. */
-  .appearance-setting select {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .appearance-setting:has(select:focus-visible) {
-    outline: 3px solid var(--focus);
-  }
-  .appearance-setting:active {
-    background: var(--pale);
   }
   #signOut {
     color: var(--red);
@@ -1668,7 +1719,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     background: var(--pale);
     margin-bottom: 12px;
     text-align: center;
-    font-size: 16px;
+    font-size: var(--type-body);
   }
   .period-navigation {
     margin-bottom: 12px;
@@ -1676,7 +1727,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   #jump {
     font-size: clamp(16px, 4.6vw, 20px);
     font-weight: 600;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.015em;
   }
   .period-step .chevron {
     width: 12px;
@@ -1698,8 +1749,8 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     min-height: 44px;
   }
   #calendarTitle {
-    font-size: 20px;
-    letter-spacing: -0.025em;
+    font-size: var(--type-heading);
+    letter-spacing: -0.015em;
   }
   #addToday {
     display: flex;
@@ -1710,10 +1761,10 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     border-radius: 22px;
     background: var(--pale);
     color: var(--green);
-    font-size: 16px;
+    font-size: var(--type-body);
   }
   #addToday span {
-    font-size: 20px;
+    font-size: var(--type-heading);
     font-weight: 400;
   }
   #addToday:active {
@@ -1757,7 +1808,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     background-color: transparent;
   }
   .week-picker button[aria-pressed='true'] {
-    font-weight: 650;
+    font-weight: 600;
   }
   .week-picker button:enabled:active {
     opacity: 0.6;
@@ -1794,8 +1845,8 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     margin: 5px 0 0;
     font-size: min(20cqi, 20px);
     color: var(--ink);
-    font-weight: 650;
-    letter-spacing: -0.025em;
+    font-weight: 600;
+    letter-spacing: -0.015em;
     font-variant-numeric: tabular-nums;
     line-height: 1.25;
     overflow-wrap: anywhere;
@@ -1865,7 +1916,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   }
   .earnings-forecast .amount {
     margin-top: 0;
-    font-size: 17px;
+    font-size: var(--type-nav);
   }
   .earnings-forecast .small {
     grid-column: 1 / -1;
@@ -1896,7 +1947,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     gap: 3px 12px;
     padding: 13px 15px;
     background: var(--surface);
-    font-size: 16px;
+    font-size: var(--type-body);
     line-height: 1.35;
     letter-spacing: -0.015em;
   }
@@ -1909,7 +1960,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   }
   .breakdown td:nth-child(2) {
     grid-area: 2 / 1;
-    font-size: 13px;
+    font-size: var(--type-caption);
     color: var(--muted);
     text-align: left;
     font-weight: 400;
@@ -1927,7 +1978,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   .breakdown .gross-row {
     border-radius: 16px 16px 0 0;
     margin-top: 12px;
-    font-weight: 650;
+    font-weight: 600;
   }
   .breakdown tr:last-child,
   .breakdown tr:has(+ .breakdown-job) {
@@ -1943,7 +1994,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   }
   .breakdown .take-home {
     color: var(--green);
-    font-weight: 650;
+    font-weight: 600;
   }
   .wages .note {
     margin: 8px 8px 0;
@@ -2100,7 +2151,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     padding: 0 20px 0 8px;
     border-left: 3px solid var(--green);
     border-radius: 2px;
-    font-size: 16px;
+    font-size: var(--type-body);
     font-weight: 600;
     letter-spacing: -0.02em;
   }
