@@ -1,5 +1,6 @@
 /* Desktop only. The link's media query keeps touch layouts and print independent. */
 html { scrollbar-gutter: stable; }
+button:enabled:active, summary:active, .theme-option:active { scale: none; }
 .shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -33,7 +34,7 @@ html { scrollbar-gutter: stable; }
   border-radius: var(--radius);
 }
 .app-menu-panel button { min-height: 36px; }
-.period-step, #current, .app-menu summary {
+.period-navigation .period-step, #current, .app-menu summary {
   min-width: 36px;
   min-height: 36px;
   height: 36px;
@@ -145,7 +146,7 @@ html { scrollbar-gutter: stable; }
 }
 .settings-screen .compact-title { display: none; }
 .settings-screen .error { order: 1; padding-bottom: 10px; }
-.settings-screen .modal-head {
+.settings-screen form .modal-head {
   order: 2;
   display: flex;
   justify-content: flex-end;
@@ -180,13 +181,13 @@ html { scrollbar-gutter: stable; }
   background: var(--primary-hover);
 }
 .settings-screen button:enabled:hover:not([type=submit]) { background: var(--pale); }
-.settings-screen button.danger:enabled:hover { background: var(--danger-bg); }
+.settings-screen .settings-group button.danger:enabled:hover { background: var(--danger-bg); }
 .settings-screen .modal-body section + section {
   padding-top: 14px;
   margin-top: 14px;
   border-top: 1px solid var(--line);
 }
-.settings-screen .modal-body section h3 {
+.settings-screen .modal-body section[aria-labelledby] h3 {
   font-size: 15px;
   font-weight: 600;
   color: var(--ink);
@@ -198,8 +199,11 @@ html { scrollbar-gutter: stable; }
   padding: 0;
   border-radius: 0;
 }
-.settings-screen .settings-group:not(.form-row) > :nth-child(n),
+.settings-screen .modal-body .settings-group:not(.form-row) > :not(button, [hidden]),
 #shiftTiming .form-row + .form-row { border-top: 0; }
+.settings-screen .modal-body .settings-group > button.settings-action {
+  border-top: 1px solid var(--field-border);
+}
 .settings-screen .modal-body :is(.note, .row-help, .job-row-details .small) {
   font-size: 13px;
   line-height: 1.4;
@@ -220,4 +224,123 @@ html { scrollbar-gutter: stable; }
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* Restore visible browser date/time pickers, selects and editable fields. */
+.settings-screen .form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-height: 0;
+  padding: 0;
+}
+.settings-screen .modal-body :is(.form-row > label, label.form-row) {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.settings-screen :is(.compact-picker, .form-choice) {
+  display: block;
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+}
+.compact-picker span, .form-choice span, .form-choice::after { display: none; }
+.settings-screen .form-row :is(input, select),
+.settings-screen .modal-body .compact-picker input:focus-visible {
+  position: static;
+  opacity: 1;
+  width: 100%;
+  height: 37px;
+  min-height: 0;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--field-border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-align: left;
+}
+.compact-picker input::-webkit-calendar-picker-indicator {
+  position: revert;
+  inset: revert;
+  width: 1em;
+  height: 1em;
+  padding: revert;
+  margin: revert;
+  opacity: 1;
+}
+.settings-screen .modal-body .form-choice:has(select:focus-visible) { outline: none; }
+.check {
+  justify-content: flex-start;
+  min-height: 32px;
+  gap: 9px;
+  padding: 4px 0;
+}
+.settings-screen .modal-body .check span { font-weight: 400; letter-spacing: normal; }
+.check input {
+  order: -1;
+  appearance: auto;
+  -webkit-appearance: checkbox;
+  accent-color: var(--primary);
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+}
+.check input::before { display: none; }
+
+/* Related dates, pay rates and shift times can share a line on desktop. */
+#settingsForm .settings-group.form-row {
+  grid-template-columns: 1fr 200px;
+  align-items: center;
+}
+#settingsForm .check { margin-bottom: 6px; }
+.settings-screen .course-break-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 10px;
+}
+#jobForm section .settings-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+#jobForm .form-row:has(#jobName, #withholdingScale), #jobForm .check,
+#shiftTiming :is(.row-help, output) { grid-column: 1 / -1; }
+#jobForm :is(.settings-action, .check) { justify-self: start; }
+#jobForm [aria-labelledby=hourlyTitle] .settings-group {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#jobForm [aria-labelledby=hourlyTitle] .form-row { grid-column: span 2; }
+#jobForm .form-row:has(#superRate, #allowance) { grid-column: span 3; }
+#jobForm .form-row:has(#allowanceMode) { grid-column: 1 / -1; }
+#shiftForm .form-row {
+  grid-template-columns: minmax(0, 1fr) 175px;
+  align-items: center;
+}
+#shiftForm .form-row:has(#shiftType) { grid-template-columns: 100px minmax(0, 1fr); }
+#shiftForm .check + :not([hidden]), #shiftForm #exceptionRateToggle { margin-top: 6px; }
+#shiftTiming {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  border: 0;
+}
+#shiftTiming .form-row { grid-template-columns: minmax(0, 1fr); }
+#calculatedHours { padding: 0; }
+.shift-preview { border-radius: 6px; padding: 10px 12px; }
+#shiftDate { margin-bottom: 10px; font-size: 14px; }
+#shiftEstimate { font-size: 14px; }
+#humanforceForm section .settings-group {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
 }
