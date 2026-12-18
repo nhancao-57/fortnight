@@ -6,6 +6,8 @@
   --motion-settle: 340ms;
   --ease-smooth: cubic-bezier(.22, .72, .22, 1);
   --ease-spring: cubic-bezier(.2, 1.08, .32, 1);
+  --ease-slide: cubic-bezier(.22, .9, .3, 1);
+  --ease-exit: cubic-bezier(.32, .08, .58, 1);
   --floating-shadow: 0 10px 34px var(--shadow), inset 0 1px 0 rgb(255 255 255 / 8%);
 }
 .visually-hidden {
@@ -124,7 +126,7 @@ html:has(dialog[open]) { overflow: hidden; }
   background: var(--backdrop);
   opacity: var(--shade);
 }
-.settings-screen.dragging { transform: translateY(var(--drag, 0px)); }
+.settings-screen[open].dragging { transform: translateY(var(--drag, 0px)); }
 .shift-actions {
   position: fixed;
   inset: auto;
@@ -188,10 +190,13 @@ html:has(dialog[open]) { overflow: hidden; }
   }
   .app-brand { transform-origin: center left; }
   .app-bar.compact .app-brand { transform: scale(.72); }
-  .app-bar.compact .app-brand strong { font-weight: 600; }
   .app-bar.compact { box-shadow: 0 1px 0 var(--line); }
   .app-menu-panel { inset-block-start: calc(100% + 2px); }
-  .settings-screen { --entry: translateX(100%); }
+  /* Keep the moving surface opaque. Only the backdrop fades on mobile. */
+  .settings-screen {
+    --entry: translateX(100%);
+    --entry-opacity: 1;
+  }
   .settings-screen.sheet {
     --entry: translateY(100%);
     --sheet-space: max(16px, env(safe-area-inset-top));
@@ -266,30 +271,34 @@ html:has(dialog[open]) { overflow: hidden; }
     transition: transform var(--motion-normal) var(--ease-spring),
       opacity var(--motion-quick) var(--ease-smooth);
   }
-  .settings-screen:not(.dragging) {
+  .settings-screen {
     transition: opacity var(--motion-quick) var(--ease-smooth),
-      transform var(--motion-normal) var(--ease-smooth),
-      display var(--motion-normal) allow-discrete,
-      overlay var(--motion-normal) allow-discrete;
+      transform var(--motion-normal) var(--ease-exit),
+      display var(--motion-normal), overlay var(--motion-normal);
+    transition-behavior: allow-discrete;
   }
   .settings-screen:not([open]) {
     transform: var(--entry);
-    opacity: 0;
+    opacity: var(--entry-opacity, 0);
   }
-  .settings-screen[open]:not(.dragging) {
+  .settings-screen[open] {
     transition-duration: var(--motion-normal), var(--motion-settle), 0s, 0s;
-    transition-timing-function: var(--ease-smooth), var(--ease-spring), linear, linear;
+    transition-timing-function: var(--ease-smooth), var(--ease-slide), linear, linear;
   }
   @starting-style {
     .settings-screen[open] {
-      opacity: 0;
+      opacity: var(--entry-opacity, 0);
       transform: var(--entry);
     }
   }
-  .settings-screen:not(.dragging)::backdrop {
+  .settings-screen::backdrop {
     transition: opacity var(--motion-normal) var(--ease-smooth),
-      display var(--motion-normal) allow-discrete, overlay var(--motion-normal) allow-discrete;
+      display var(--motion-normal), overlay var(--motion-normal);
+    transition-behavior: allow-discrete;
   }
+  /* close() removes [open] before pointer cleanup. Restore the exit transition immediately. */
+  .settings-screen[open].dragging,
+  .settings-screen[open].dragging::backdrop { transition: none; }
   .settings-screen:not([open])::backdrop { opacity: 0; }
   @starting-style {
     .settings-screen[open]::backdrop { opacity: 0; }

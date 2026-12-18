@@ -11,10 +11,18 @@
   let revealed;
   let suppressTap = false;
 
+  // Pick up a surface where it is being drawn, even during a return animation.
+  function translation(element, axis) {
+    const transform = getComputedStyle(element).transform;
+    return transform === 'none' ? 0 : new DOMMatrixReadOnly(transform)[axis];
+  }
+
   function setReveal(row, distance) {
-    row.classList.add('swiping');
+    row.classList.toggle('swiping', true);
     row.style.setProperty('--swipe', -distance + 'px');
-    row.querySelector('.remove-shift').inert = distance < revealWidth;
+    const remove = row.querySelector('.remove-shift');
+    const inert = distance < revealWidth;
+    if (remove.inert !== inert) remove.inert = inert;
   }
 
   function hideRow(row = revealed) {
@@ -128,7 +136,7 @@
 
     gesture = {
       pointer: event.pointerId, x: event.clientX, y: event.clientY,
-      started: event.timeStamp, sheet, week, row, dx: 0, dy: 0,
+      time: event.timeStamp, velocity: 0, sheet, week, row, dx: 0, dy: 0, offset: 0,
       wasOpen: Boolean(row && row === revealed), target
     };
     if (edit) {
@@ -140,11 +148,25 @@
     }
   }
 
+  // Weight the last 60 ms of movement so a pause and a flick feel different.
+  function sample(g, event) {
+    const dx = event.clientX - g.x;
+    const dy = event.clientY - g.y;
+    const elapsed = event.timeStamp - g.time;
+    if (elapsed > 0) {
+      const speed = (g.sheet ? dy - g.dy : dx - g.dx) / elapsed;
+      g.velocity += (speed - g.velocity) * Math.min(1, elapsed / 60);
+    }
+    g.time = event.timeStamp;
+    g.dx = dx;
+    g.dy = dy;
+  }
+
   function move(event) {
     const g = gesture;
     if (!g || event.pointerId !== g.pointer) return;
-    const dx = event.clientX - g.x;
-    const dy = event.clientY - g.y;
+    sample(g, event);
+    const { dx, dy } = g;
     if (!g.axis) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 9) return;
       clearTimeout(g.timer);
@@ -152,33 +174,43 @@
         gesture = null;
         return;
       }
-      g.axis = g.sheet ? 'sheet' :
-        g.row && (g.wasOpen || dx < 0) && getComputedStyle(g.row).getPropertyValue('--swipe-actions').trim() === '1'
-          ? 'row' : 'week';
+      const swipeRow = g.row && (g.row.classList.contains('swiping') || dx < 0) &&
+        getComputedStyle(g.row).getPropertyValue('--swipe-actions').trim() === '1';
+      g.axis = g.sheet ? 'sheet' : swipeRow ? 'row' : 'week';
       if (g.target.isConnected) g.target.setPointerCapture(event.pointerId);
       suppressTap = true;
       if (g.axis === 'row') {
+        if (g.row.classList.contains('swiping')) {
+          g.offset = revealWidth - translation(g.row.querySelector('.remove-shift'), 'm41');
+        }
         g.row.classList.add('tracking');
-        g.row.querySelector('.remove-shift').inert = true;
       } else if (g.sheet) {
         g.height = g.sheet.offsetHeight;
+        g.offset = translation(g.sheet, 'm42');
         g.sheet.classList.add('dragging');
+      } else if (g.week) {
+        g.offset = translation(g.week, 'm41');
+        weekAnimation?.cancel();
       }
+      // Apply the initial offset in the same frame that interrupts the transition.
+      draw(g);
+      return;
     }
-    g.dx = dx;
-    g.dy = Math.max(0, dy);
     if (!g.frame) g.frame = requestAnimationFrame(() => draw(g));
   }
 
   function draw(g) {
     g.frame = null;
     if (g.sheet) {
-      g.sheet.style.setProperty('--drag', g.dy + 'px');
-      g.sheet.style.setProperty('--shade', Math.max(.25, 1 - g.dy / g.height));
+      const distance = Math.max(0, g.offset + g.dy);
+      g.sheet.style.setProperty('--drag', distance + 'px');
+      g.sheet.style.setProperty('--shade', Math.max(.25, 1 - distance / g.height));
     } else if (g.axis === 'row') {
-      setReveal(g.row, Math.min(revealWidth, Math.max(0, (g.wasOpen ? revealWidth : 0) - g.dx)));
+      setReveal(g.row, Math.min(revealWidth, Math.max(0, g.offset - g.dx)));
     } else if (g.week && !reducedMotion.matches) {
-      g.week.style.transform = 'translateX(' + Math.max(-52, Math.min(52, g.dx * .32)) + 'px)';
+      const edge = g.dx > 0 ? selectedWeek === 1 : selectedWeek === 2;
+      const distance = (edge ? 24 : 56) * Math.tanh(g.dx / 150);
+      g.week.style.transform = 'translateX(' + (g.offset + distance) + 'px)';
     }
   }
 
@@ -190,16 +222,16 @@
     cancelAnimationFrame(g.frame);
     if (!g.axis) return;
     const ended = event?.type === 'pointerup';
-    const duration = ended ? Math.max(1, event.timeStamp - g.started) : Infinity;
+    if (ended) sample(g, event);
     if (g.sheet) {
-      if (ended && (g.dy > Math.min(130, g.height * .32) || g.dy > 44 && g.dy / duration > .65)) {
+      if (ended && (g.dy > Math.min(130, g.height * .32) || g.dy > 44 && g.velocity > .65)) {
         dismissEditor(g.sheet);
       }
       g.sheet.classList.remove('dragging');
       g.sheet.style.removeProperty('--drag');
       g.sheet.style.removeProperty('--shade');
     } else if (g.axis === 'row') {
-      const open = ended ? g.wasOpen ? g.dx < 32 : g.dx < -36 : g.wasOpen;
+      const open = ended ? g.offset - g.dx > (g.wasOpen ? 52 : 36) : g.wasOpen;
       if (open) {
         revealed = g.row;
         g.row.classList.remove('tracking');
@@ -209,11 +241,11 @@
       const next = g.dx < 0 ? 2 : 1;
       const distance = Math.abs(g.dx);
       const change = ended && next !== selectedWeek &&
-        (distance > Math.min(88, innerWidth * .18) || distance > 36 && distance / duration > .55);
+        (distance > Math.min(88, innerWidth * .18) || distance > 36 && g.velocity * Math.sign(g.dx) > .55);
       if (g.week) {
         const transform = g.week.style.transform;
         g.week.style.transform = '';
-        if (!change && transform) animateUI(g.week, [{ transform }, { transform: 'none' }]);
+        if (!change && transform) weekAnimation = animateUI(g.week, [{ transform }, { transform: 'none' }]);
       }
       if (change) selectWeek(next);
     }
@@ -223,6 +255,7 @@
   document.addEventListener('pointermove', move, { passive: true });
   document.addEventListener('pointerup', finish);
   document.addEventListener('pointercancel', finish);
+  document.addEventListener('lostpointercapture', finish);
   window.addEventListener('blur', () => finish(null));
   window.addEventListener('resize', () => {
     finish(null);

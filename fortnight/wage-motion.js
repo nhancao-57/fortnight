@@ -15,13 +15,15 @@ function animateUI(element, frames, speed = 'settle', curve = 'spring') {
   });
 }
 
+let weekAnimation;
 function animateWeek(week, previous) {
+  weekAnimation?.cancel();
   if (!compactScreen.matches) return;
   const target = $('calendarWeek' + week);
-  animateUI(target, [
-    { transform: 'translateX(' + (week > previous ? 22 : -22) + 'px)', opacity: 0.55 },
+  weekAnimation = animateUI(target, [
+    { transform: 'translateX(' + (week > previous ? 22 : -22) + 'px)', opacity: 0.8 },
     { transform: 'none', opacity: 1 }
-  ]);
+  ], 'settle', 'slide');
 }
 
 const disclosureAnimations = new WeakMap();
@@ -33,6 +35,8 @@ function toggleDisclosure(event) {
   const previous = disclosureAnimations.get(section);
   const opening = previous ? !previous.opening : !section.open;
   const from = section.open ? body.getBoundingClientRect().height : 0;
+  // Sample both properties before cancelling so a second tap can reverse mid-frame.
+  const opacity = previous ? Number(getComputedStyle(body).opacity) : Number(section.open);
   previous?.animation.cancel();
   section.open = true;
   if (opening && section === $('earningsForecast')) renderEarningsForecast();
@@ -40,11 +44,13 @@ function toggleDisclosure(event) {
   body.style.overflow = 'clip';
   // Only the disclosure body changes height, letting following rows track its edge.
   const animation = animateUI(body, [
-    { height: from + 'px', opacity: from ? 1 : 0 },
+    { height: from + 'px', opacity },
     { height: to + 'px', opacity: opening ? 1 : 0 }
   ], 'normal', 'smooth');
+  if (previous) animation.playbackRate = 1 / Math.max(.5, Math.abs(Number(opening) - opacity));
   disclosureAnimations.set(section, { animation, opening });
   animation.onfinish = () => {
+    if (disclosureAnimations.get(section)?.animation !== animation) return;
     disclosureAnimations.delete(section);
     body.style.overflow = '';
     section.open = opening && section.open;
@@ -219,6 +225,13 @@ function trackEditorField(event) {
   }, { once: true });
 }
 
+// Separate thresholds keep small scroll reversals from restarting the title transition.
+function updateCompactTitle(element, scrollTop, threshold) {
+  const compact = element.classList.contains('compact');
+  if (!compact && scrollTop > threshold) element.classList.add('compact');
+  else if (compact && scrollTop < threshold - 8) element.classList.remove('compact');
+}
+
 function prepareEditor(dialog) {
   const head = dialog.querySelector('.modal-head');
   const body = dialog.querySelector('.modal-body');
@@ -232,7 +245,7 @@ function prepareEditor(dialog) {
   body.addEventListener('scroll', () => {
     const view = editorStack.find(entry => entry.dialog === dialog);
     if (view && dialog.open) view.route.scroll = body.scrollTop;
-    dialog.classList.toggle('compact', body.scrollTop > 28);
+    updateCompactTitle(dialog, body.scrollTop, 28);
   }, { passive: true });
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
@@ -251,6 +264,6 @@ if (document.documentElement) {
   document.querySelectorAll('.metric .amount').forEach(watchAmount);
   const bar = document.querySelector('.app-bar');
   window.addEventListener('scroll', () => {
-    bar.classList.toggle('compact', window.scrollY > 32);
+    updateCompactTitle(bar, window.scrollY, 32);
   }, { passive: true });
 }
