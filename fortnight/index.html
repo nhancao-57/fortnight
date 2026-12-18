@@ -162,14 +162,15 @@
         <div id="calendar"></div>
       </section>
 
-      <section class="metrics" aria-label="Pay summary" aria-live="polite">
+      <h2 class="finance-title" id="earningsTitle">Earnings summary</h2>
+      <section class="metrics earnings-summary" aria-labelledby="earningsTitle" aria-live="polite">
         <div class="metric hero">
           <div class="metric-label">Estimated take-home pay</div>
           <div class="amount" id="takeHome">—</div>
           <div class="small muted" id="withholdingSummary"></div>
         </div>
         <div class="metric">
-          <div class="metric-label">Estimated gross wage</div>
+          <div class="metric-label">Gross wage</div>
           <div class="amount" id="gross">$0.00</div>
           <div class="small muted">Before tax</div>
         </div>
@@ -178,7 +179,7 @@
           <div class="amount" id="super">$0.00</div>
           <div class="small muted" id="superSub"></div>
         </div>
-        <div class="metric">
+        <div class="metric hours-metric">
           <div class="metric-label">Paid hours</div>
           <div class="amount" id="hours">0 h</div>
           <div class="small muted" id="hoursSub"></div>
@@ -186,7 +187,12 @@
       </section>
 
       <details id="earningsForecast" class="earnings-forecast">
-        <summary>Earnings forecast</summary>
+        <summary>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 4v16h18M6 15l5-5 3 3 7-8m-6 0h6v6" />
+          </svg>
+          Earnings forecast
+        </summary>
         <div aria-live="polite">
           <p id="forecastNote" class="small muted"></p>
           <div class="metrics" id="forecastMetrics" hidden>
@@ -214,18 +220,23 @@
       </details>
 
       <div class="bottom-grid">
-        <section class="panel">
-          <h2>Wage breakdown</h2>
-          <table class="breakdown">
+        <section class="wages" aria-labelledby="wageTitle">
+          <h2 class="finance-title" id="wageTitle">Wage breakdown</h2>
+          <table class="breakdown" aria-labelledby="wageTitle">
             <thead>
               <tr>
                 <th scope="col">Earnings</th>
-                <th scope="col">Hours</th>
+                <th scope="col">Hours and rate</th>
                 <th scope="col">Amount</th>
               </tr>
             </thead>
             <tbody id="breakdown"></tbody>
             <tfoot>
+              <tr class="gross-row">
+                <th scope="row">Gross wage</th>
+                <td id="breakdownHours"></td>
+                <td id="breakdownGross"></td>
+              </tr>
               <tr>
                 <th scope="row">Tax withheld (PAYG)</th>
                 <td>—</td>
@@ -251,29 +262,33 @@
         </section>
         <section class="compliance-card" aria-labelledby="complianceTitle">
           <header class="compliance-top">
-            <h2 id="complianceTitle">Student visa hours</h2>
+            <h2 class="finance-title" id="complianceTitle">Student visa hours</h2>
             <span id="status" class="status" role="status"></span>
           </header>
           <div id="complianceActive">
             <div id="complianceMeter" class="compliance-meter">
-              <div class="compliance-info">
+              <div class="compliance-gauge">
+                <svg
+                  class="visa-ring"
+                  viewBox="0 0 100 100"
+                  role="progressbar"
+                  aria-label="Hours in the busiest in-session fortnight"
+                  aria-valuemin="0"
+                  aria-valuemax="48"
+                  id="bar"
+                >
+                  <circle cx="50" cy="50" r="45" />
+                  <circle cx="50" cy="50" r="45" pathLength="100" transform="rotate(-90 50 50)" id="barFill" />
+                </svg>
                 <div class="compliance-total">
                   <strong id="complianceHours"></strong> <span>/ 48 h</span>
                 </div>
-                <span id="remaining"></span>
               </div>
-              <div
-                class="bar"
-                role="progressbar"
-                aria-label="Hours in the busiest in-session fortnight"
-                aria-valuemin="0"
-                aria-valuemax="48"
-                id="bar"
-              >
-                <div id="barFill"></div>
+              <div class="compliance-info">
+                <strong id="remaining"></strong>
+                <div id="complianceBreakdown" class="small"></div>
+                <p id="complianceNote"></p>
               </div>
-              <div id="complianceBreakdown" class="small"></div>
-              <p id="complianceNote"></p>
               <div id="workedWarning" class="small risk-text" hidden></div>
             </div>
             <p id="complianceBreakNote" class="note" hidden></p>

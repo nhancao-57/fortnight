@@ -143,24 +143,22 @@ function renderPaySummary(pay) {
 function renderBreakdown(pay) {
   const t = $('breakdown');
   t.replaceChildren();
-  function addRow(values, heading = false) {
-    const tr = node('tr');
-    values.forEach((value, i) => {
-      const cell = node(heading && i === 0 ? 'th' : 'td', '', value);
-      if (cell.tagName === 'TH') cell.scope = 'row';
-      tr.append(cell);
-    });
-    if (heading) tr.className = 'breakdown-job';
+  function addRow(label, detail, amount, className) {
+    const tr = node('tr', className);
+    const title = node('th', '', label);
+    title.scope = 'row';
+    tr.append(title, node('td', '', detail), node('td', '', money(amount)));
     t.append(tr);
   }
   for (const { job, groups, allowance, hours, gross } of pay.jobPay) {
-    addRow([job.name, hrs(hours), money(gross)], true);
+    addRow(job.name, hrs(hours), gross, 'breakdown-job');
     for (const group of groups) {
-      addRow([group.label + ' · ' + money(group.hourlyRate) + '/h', hrs(group.hours), money(group.amount)]);
+      addRow(group.label, `${hrs(group.hours)} · ${money(group.hourlyRate)}/h`, group.amount);
     }
-    if (allowance) addRow(['Allowance', '—', money(allowance)]);
+    if (allowance) addRow('Allowance', '—', allowance, 'allowance-row');
   }
-  addRow(['Gross wage', hrs(pay.hours), money(pay.gross)]);
+  $('breakdownHours').textContent = hrs(pay.hours);
+  $('breakdownGross').textContent = money(pay.gross);
   $('breakdownWithholding').textContent = pay.withholding === null ? '—' : money(-pay.withholding || 0);
   $('breakdownTakeHome').textContent = pay.takeHome === null ? '—' : money(pay.takeHome);
   $('breakdownSuper').textContent = money(pay.superGross);

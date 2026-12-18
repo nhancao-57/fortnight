@@ -145,7 +145,8 @@ function renderCompliance(periodEnd, drafts) {
   const windows = visaWindows(start, periodEnd, { drafts });
   const { worst, workedOver, review, warnings, mixedRisk } = visaSummary(windows);
   const risk = worst?.hours > visaLimit;
-  st.className = 'status' + (risk || mixedRisk ? ' risk' : review || !worst ? ' off' : '');
+  const near = worst && worst.hours >= 42;
+  st.className = 'status' + (risk || mixedRisk ? ' risk' : review || near ? ' caution' : !worst ? ' break' : '');
   st.textContent = workedOver ? 'Over limit' : risk ? 'Projected over limit' : mixedRisk ? 'Review 48 h limit' : review ? 'Review'
     : !worst ? 'Scheduled break' : worst.hours === visaLimit ? 'At limit' : 'Within limit';
 
@@ -155,8 +156,9 @@ function renderCompliance(periodEnd, drafts) {
   $('complianceMeter').hidden = !worst;
   if (worst) {
     const breakdown = visaBreakdown(worst);
-    $('barFill').style.width = Math.min((worst.hours / visaLimit) * 100, 100) + '%';
-    $('barFill').className = risk ? 'risk' : worst.hours >= 42 ? 'near' : '';
+    const percent = Math.min((worst.hours / visaLimit) * 100, 100);
+    $('barFill').setAttribute('stroke-dasharray', `${percent} 100`);
+    $('barFill').style.visibility = percent ? 'visible' : 'hidden';
     $('bar').setAttribute('aria-valuenow', Math.min(worst.hours, visaLimit));
     $('bar').setAttribute('aria-valuetext', `${visaHoursText(worst.hours)} of ${visaLimit} h · ${breakdown}`);
     $('complianceHours').textContent = visaHoursText(worst.hours);
