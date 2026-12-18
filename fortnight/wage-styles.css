@@ -1732,11 +1732,12 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     align-items: center;
     flex-wrap: nowrap;
     gap: 12px;
-    min-height: 64px;
+    min-height: 52px;
     padding: 12px 0;
-    font-size: var(--type-nav);
-    font-weight: 400;
-    letter-spacing: -0.02em;
+    font-size: var(--type-body);
+    font-weight: var(--row-weight);
+    line-height: var(--row-line-height);
+    letter-spacing: var(--row-tracking);
     border-radius: 0;
     border-bottom: 1px solid var(--line);
     outline-offset: -3px;
@@ -1753,10 +1754,15 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     display: flex;
     align-items: center;
     gap: 9px;
-    min-height: 58px;
+    min-height: 48px;
     padding: 12px 0;
-    font-size: 15px;
-    letter-spacing: -0.015em;
+  }
+  #appearanceValue,
+  .app-menu-footer .saved {
+    font-size: var(--type-detail);
+    font-weight: 400;
+    line-height: var(--row-line-height);
+    letter-spacing: normal;
   }
   .saved svg {
     width: 16px;
