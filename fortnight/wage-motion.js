@@ -192,25 +192,31 @@ window.addEventListener('popstate', event => {
   }
 });
 
-// The software keyboard can resize either viewport after the browser has focused
-// the field. Follow the resulting editor size without scrolling the page.
-if (window.ResizeObserver) {
-  const editorResize = new ResizeObserver(([entry]) => {
-    const body = entry.target;
-    const field = document.activeElement;
-    if (!body.contains(field) || !compactScreen.matches || window.visualViewport?.scale > 1.01) return;
+function trackEditorField(event) {
+  const field = event.target;
+  if (!compactScreen.matches || !field.matches('.form-row > input')) return;
+  const body = event.currentTarget;
+  // Keep a bottom sheet steady when its live preview changes height while typing.
+  if (body.closest('.sheet')) body.style.setProperty('--editing-height', `${body.scrollHeight}px`);
+
+  // The keyboard can shrink either viewport after focus. Scroll only the editor,
+  // and leave the user's scroll position alone when the keyboard closes.
+  let previousHeight = Infinity;
+  const resize = new ResizeObserver(() => {
     const bounds = body.getBoundingClientRect();
+    const shrinking = bounds.height < previousHeight;
+    previousHeight = bounds.height;
+    if (!shrinking || !compactScreen.matches || window.visualViewport?.scale > 1.01) return;
     const input = field.getBoundingClientRect();
     const gap = Math.min(16, Math.max(0, (bounds.height - input.height) / 2));
     if (input.bottom > bounds.bottom) body.scrollTop += input.bottom - bounds.bottom + gap;
     else if (input.top < bounds.top) body.scrollTop += input.top - bounds.top - gap;
   });
-  document.addEventListener('focusin', event => {
-    if (event.target.matches('.form-row > input')) {
-      editorResize.observe(event.target.closest('.modal-body'));
-    }
-  });
-  document.addEventListener('focusout', () => editorResize.disconnect());
+  resize.observe(body);
+  field.addEventListener('blur', () => {
+    resize.disconnect();
+    body.style.removeProperty('--editing-height');
+  }, { once: true });
 }
 
 function prepareEditor(dialog) {
@@ -222,6 +228,7 @@ function prepareEditor(dialog) {
   compact.setAttribute('aria-hidden', 'true');
   title.before(compact);
   body.prepend(title);
+  if (window.ResizeObserver) body.addEventListener('focusin', trackEditorField);
   body.addEventListener('scroll', () => {
     const view = editorStack.find(entry => entry.dialog === dialog);
     if (view && dialog.open) view.route.scroll = body.scrollTop;

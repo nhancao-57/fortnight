@@ -204,7 +204,7 @@ html:has(dialog[open]) { overflow: hidden; }
     box-shadow: 0 -6px 26px var(--shadow);
   }
   .sheet form { height: auto; }
-  .sheet .modal-body { flex: 1 1 auto; }
+  .sheet .modal-body { flex: 1 1 var(--editing-height, auto); }
   .sheet .modal-head {
     padding-top: 17px;
     touch-action: pinch-zoom;
