@@ -192,6 +192,27 @@ window.addEventListener('popstate', event => {
   }
 });
 
+// The software keyboard can resize either viewport after the browser has focused
+// the field. Follow the resulting editor size without scrolling the page.
+if (window.ResizeObserver) {
+  const editorResize = new ResizeObserver(([entry]) => {
+    const body = entry.target;
+    const field = document.activeElement;
+    if (!body.contains(field) || !compactScreen.matches || window.visualViewport?.scale > 1.01) return;
+    const bounds = body.getBoundingClientRect();
+    const input = field.getBoundingClientRect();
+    const gap = Math.min(16, Math.max(0, (bounds.height - input.height) / 2));
+    if (input.bottom > bounds.bottom) body.scrollTop += input.bottom - bounds.bottom + gap;
+    else if (input.top < bounds.top) body.scrollTop += input.top - bounds.top - gap;
+  });
+  document.addEventListener('focusin', event => {
+    if (event.target.matches('.form-row > input')) {
+      editorResize.observe(event.target.closest('.modal-body'));
+    }
+  });
+  document.addEventListener('focusout', () => editorResize.disconnect());
+}
+
 function prepareEditor(dialog) {
   const head = dialog.querySelector('.modal-head');
   const body = dialog.querySelector('.modal-body');

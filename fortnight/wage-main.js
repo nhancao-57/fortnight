@@ -76,7 +76,9 @@ function showEditor(dialog) {
 document.addEventListener('pointerdown', (event) => {
   document.documentElement.classList.toggle('touch-input', event.pointerType === 'touch');
 }, true);
-document.addEventListener('keydown', () => {
+document.addEventListener('keydown', (event) => {
+  // Typing on a software keyboard shouldn't switch a tapped field to a keyboard ring.
+  if (event.key !== 'Tab' && event.target.matches?.('.account-field input, .form-row > input')) return;
   document.documentElement.classList.remove('touch-input');
 }, true);
 
@@ -131,11 +133,10 @@ $('jumpForm').onsubmit = (e) => {
 if (window.visualViewport) {
   const viewport = window.visualViewport;
   const positionMobileDialogs = () => {
-    const inset = viewport.scale === 1
-      ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
-      : 0;
-    document.documentElement.style.setProperty('--keyboard-inset', `${inset}px`);
-    const offsetTop = viewport.scale === 1 ? viewport.offsetTop : 0;
+    // Bound both offsets during keyboard animation and elastic overscroll.
+    const covered = viewport.scale === 1 ? Math.max(0, window.innerHeight - viewport.height) : 0;
+    const offsetTop = Math.min(covered, Math.max(0, viewport.offsetTop));
+    document.documentElement.style.setProperty('--keyboard-inset', `${covered - offsetTop}px`);
     document.documentElement.style.setProperty('--settings-viewport-top', `${offsetTop}px`);
     document.documentElement.classList.toggle('is-zoomed', viewport.scale > 1.01);
   };

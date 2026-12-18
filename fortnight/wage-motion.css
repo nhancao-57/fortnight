@@ -22,8 +22,10 @@
 .shift-preview, .compliance-card, #calculatedHours, .form-row, .week-summary {
   font-variant-numeric: tabular-nums;
 }
-button, summary, .check, .compact-picker, .form-choice, .theme-option {
+button, summary, .check, .compact-picker, .form-choice, .theme-option, .account-field, .form-row {
   -webkit-tap-highlight-color: transparent;
+}
+button, summary, .check, .compact-picker, .form-choice, .theme-option {
   -webkit-user-select: none;
   user-select: none;
 }
@@ -167,6 +169,15 @@ html:has(dialog[open]) { overflow: hidden; }
 @media screen and (max-width: 700px),
   screen and (max-width: 1100px) and (hover: none) and (pointer: coarse) {
   html { scroll-padding-top: calc(60px + env(safe-area-inset-top)); }
+  .touch-input :is(.account-field input, .form-row > input):focus {
+    caret-color: var(--green);
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+  }
+  .touch-input .account-field input:focus { border-color: var(--green); }
+  .touch-input .form-row > input:focus {
+    box-shadow: inset 0 -2px var(--green);
+  }
   .app-bar {
     position: sticky;
     top: 0;
@@ -248,9 +259,6 @@ html:has(dialog[open]) { overflow: hidden; }
     background: var(--danger-bg);
     color: var(--red);
   }
-}
-@media screen and (max-height: 420px) {
-  .modal-body > h2 { font-size: var(--type-heading); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
