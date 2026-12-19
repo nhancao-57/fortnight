@@ -1764,6 +1764,13 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     --line: #3a3a3c;
     --red: #ff6259;
   }
+  :root[data-theme='dark'] .settings-screen {
+    --bg: #1c1c1e;
+    --surface: #2c2c2e;
+    --line: #48484a;
+    --subtle: #3a3a3c;
+    --muted: #b7b7bd;
+  }
   .app-menu-panel svg {
     display: block;
     flex: none;
@@ -1940,9 +1947,6 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     font-size: var(--type-caption);
     font-weight: 400;
     font-variant-numeric: tabular-nums;
-  }
-  .week-picker button[aria-pressed='false'] span {
-    color: var(--ink);
   }
   #calendar[data-week='1'] > #calendarWeek2,
   #calendar[data-week='2'] > #calendarWeek1,

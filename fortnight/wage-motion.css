@@ -323,6 +323,7 @@ html:has(dialog[open]) { overflow: hidden; }
   }
   .settings-screen.sheet {
     --entry: translateY(calc(50dvh + 50%));
+    height: fit-content;
   }
   .modal-head { padding-top: 14px; }
 }
