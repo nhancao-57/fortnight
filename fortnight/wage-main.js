@@ -27,6 +27,7 @@ function render() {
   const pay = calculate(start);
   $('jobSetup').hidden = data.jobs.some((job) => !job.archived);
   $('periodTitle').textContent = range(start, pay.periodEnd);
+  $('compactPeriod').textContent = $('periodTitle').textContent;
   $('periodLabel').textContent = start === periodFor(today()) ? 'Current pay period' : 'Pay period';
   $('prev').disabled = start <= firstTrackerDate;
   $('next').disabled = pay.periodEnd >= lastTrackerDate;
@@ -121,7 +122,15 @@ $('prev').onclick = () => {
   showPeriod(date < firstTrackerDate ? firstTrackerDate : date);
 };
 $('next').onclick = () => showPeriod(add(start, 14));
-$('current').onclick = () => showPeriod(today());
+$('current').onclick = () => {
+  showPeriod(today());
+  if (compactScreen.matches) {
+    $('calendar').querySelector('.day.today')?.scrollIntoView({
+      block: 'nearest',
+      behavior: reducedMotion.matches ? 'instant' : 'smooth'
+    });
+  }
+};
 $('jump').onclick = () => {
   $('jumpDate').value = start < firstTrackerDate ? firstTrackerDate : start;
   showEditor($('jumpDialog'));

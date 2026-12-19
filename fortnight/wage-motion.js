@@ -261,6 +261,6 @@ if (document.documentElement) {
   document.querySelectorAll('.metric .amount').forEach(watchAmount);
   const bar = document.querySelector('.app-bar');
   window.addEventListener('scroll', () => {
-    updateCompactTitle(bar, window.scrollY, 32);
+    updateCompactTitle(bar, window.scrollY, compactScreen.matches ? 56 : 32);
   }, { passive: true });
 }

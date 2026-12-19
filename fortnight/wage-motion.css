@@ -204,10 +204,28 @@ html:has(dialog[open]) { overflow: hidden; }
     margin-top: calc(-1 * max(6px, env(safe-area-inset-top)));
     padding-bottom: 4px;
   }
-  .app-brand { transform-origin: center left; }
-  .app-bar.compact .app-brand { transform: scale(.72); }
+  .app-brand strong { transform-origin: center left; }
+  .app-bar.compact .app-brand strong { transform: scale(.8); }
+  .app-bar:not(.compact) #compactPeriod { transform: translateY(5px); }
   .app-bar.compact { box-shadow: 0 1px 0 var(--line); }
   .app-menu-panel { inset-block-start: calc(100% + 2px); }
+  /* List rows highlight in place, keeping the tap target under the finger. */
+  :is(.day, .app-menu-panel, .settings-group, .week-picker, .shift-actions) button:enabled:active {
+    scale: none;
+  }
+  .modal-head .settings-nav[type=submit] {
+    justify-content: center;
+    padding-inline: 15px;
+    border-block: 4px solid transparent;
+    border-radius: 22px;
+    background-color: var(--primary);
+    background-clip: padding-box;
+    color: white;
+    font-size: 16px;
+  }
+  .modal-head .settings-nav[type=submit]:enabled:active {
+    background-color: var(--primary-pressed);
+  }
   /* Keep the moving surface opaque. Only the backdrop fades on mobile. */
   .settings-screen {
     --entry: translateX(100%);
@@ -287,8 +305,30 @@ html:has(dialog[open]) { overflow: hidden; }
   }
 }
 
+/* On larger touch screens, keep the form near the centre of the available viewport. */
+@media screen and (min-width: 701px) and (hover: none) and (pointer: coarse) {
+  .settings-screen,
+  .settings-screen.sheet {
+    inset: var(--settings-viewport-top, 0px) 0 var(--keyboard-inset, 0px);
+    width: min(600px, 100% - 48px);
+    max-height: calc(100dvh - 48px - var(--keyboard-inset, 0px) - var(--settings-viewport-top, 0px));
+    margin: auto;
+    border-radius: 24px;
+    box-shadow: 0 24px 80px var(--dialog-shadow);
+  }
+  .settings-screen:not(.sheet) {
+    --entry: translateY(18px) scale(.98);
+    --entry-opacity: 0;
+    height: 840px;
+  }
+  .settings-screen.sheet {
+    --entry: translateY(calc(50dvh + 50%));
+  }
+  .modal-head { padding-top: 14px; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .compact-title, .app-brand {
+  .compact-title, .app-brand strong, #compactPeriod {
     transition: transform var(--motion-normal) var(--ease-spring),
       opacity var(--motion-quick) var(--ease-smooth);
   }

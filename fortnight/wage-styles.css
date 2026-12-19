@@ -363,6 +363,9 @@ a {
 .app-brand img {
   border-radius: 8px;
 }
+#compactPeriod {
+  display: none;
+}
 .app-brand strong {
   color: var(--green);
   font-size: 19px;
@@ -1690,6 +1693,29 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     border: 0;
     margin: 0 -6px 6px 0;
   }
+  .app-brand {
+    display: grid;
+    min-width: 0;
+  }
+  .app-brand strong,
+  #compactPeriod {
+    grid-area: 1 / 1;
+  }
+  #compactPeriod {
+    display: block;
+    font-size: clamp(14px, 4vw, 17px);
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    opacity: 0;
+  }
+  .app-bar.compact #compactPeriod {
+    opacity: 1;
+  }
+  .app-bar.compact .app-brand strong {
+    opacity: 0;
+  }
   .app-brand img {
     display: none;
   }
@@ -1853,6 +1879,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     background: var(--pale);
     color: var(--green);
     font-size: var(--type-body);
+    flex-shrink: 0;
   }
   #addToday span {
     font-size: var(--type-heading);
@@ -1889,7 +1916,9 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   }
   .week-picker button {
     border: 0;
+    padding: 6px 2px;
     font-size: 15px;
+    line-height: 1.25;
     font-weight: 400;
     outline-offset: -3px;
   }
@@ -1905,14 +1934,15 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   .week-picker button:enabled:active {
     opacity: 0.6;
   }
-  /* Retain the date ranges in each segment's accessible name. */
   .week-picker span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    overflow: hidden;
+    display: block;
+    margin-top: 2px;
+    font-size: var(--type-caption);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  .week-picker button[aria-pressed='false'] span {
+    color: var(--ink);
   }
   #calendar[data-week='1'] > #calendarWeek2,
   #calendar[data-week='2'] > #calendarWeek1,
@@ -2154,6 +2184,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     gap: 8px;
     min-height: 78px;
     padding: 11px 0;
+    scroll-margin-block: 12px;
   }
   .day + .day {
     border-top: 1px solid var(--line);
@@ -2290,14 +2321,18 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   }
   .day .add::after {
     content: '';
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
     box-sizing: border-box;
     border: 1.5px solid;
     border-radius: 50%;
     background:
-      linear-gradient(currentColor 0 0) center / 8px 1.5px no-repeat,
-      linear-gradient(currentColor 0 0) center / 1.5px 8px no-repeat;
+      linear-gradient(currentColor 0 0) center / 10px 1.5px no-repeat,
+      linear-gradient(currentColor 0 0) center / 1.5px 10px no-repeat;
+  }
+  /* Empty days have one action, so the date is a tap target too. */
+  .day:not(:has(.day-shifts)) .add {
+    grid-column: 1 / -1;
   }
   /* On occupied days the date column adds another shift. */
   .day:has(.day-shifts) .day-top {
@@ -2311,6 +2346,14 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   .day .add:enabled:active {
     background: transparent;
     opacity: 0.5;
+  }
+  .day:not(:has(.day-shifts)):has(.add:enabled:active),
+  .day:has(.shift:only-child .edit:enabled:active) {
+    background: var(--pressed-bg);
+    box-shadow: 12px 0 var(--pressed-bg), -12px 0 var(--pressed-bg);
+  }
+  .shift:only-child .edit:enabled:active {
+    background: transparent;
   }
 }
 
