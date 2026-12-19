@@ -1,6 +1,9 @@
 'use strict';
 
 const $ = (id) => document.getElementById(id);
+const compactScreen = matchMedia(
+  'screen and (max-width: 700px), screen and (hover: none) and (pointer: coarse)'
+);
 let start;
 let selectedWeek = 1;
 let toastTimer;

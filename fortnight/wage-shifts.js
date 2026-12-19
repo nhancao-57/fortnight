@@ -1,8 +1,5 @@
 'use strict';
 
-const mobileLayout = matchMedia(
-  'screen and (max-width: 700px), screen and (hover: none) and (pointer: coarse)'
-);
 let activeShift = null;
 let activeDate = null;
 let activeRosterDraft = null;
@@ -54,7 +51,7 @@ function openShift(d, x = null, rosterUpdate = null) {
   $('shiftError').textContent = '';
   shiftPreview();
   showEditor($('shiftDialog'));
-  if (!mobileLayout.matches) $(x?.timing ? 'shiftStart' : 'shiftHours').focus();
+  if (!compactScreen.matches) $(x?.timing ? 'shiftStart' : 'shiftHours').focus();
 }
 $('useRosterUpdate').onclick = () => {
   const saved = data.shifts.find((shift) => shift.id === activeShift);

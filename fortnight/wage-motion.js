@@ -1,9 +1,6 @@
 'use strict';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const compactScreen = matchMedia(
-  'screen and (max-width: 700px), screen and (max-width: 1100px) and (hover: none) and (pointer: coarse)'
-);
 
 // CSS and gesture-driven animations share their timing and settling curves.
 function animateUI(element, frames, speed = 'settle', curve = 'spring') {

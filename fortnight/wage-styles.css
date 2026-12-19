@@ -324,6 +324,8 @@ a {
   .account-screen {
     place-items: start center;
   }
+}
+@media (max-width: 680px), screen and (hover: none) and (pointer: coarse) {
   .account-card {
     grid-template-columns: minmax(0, 1fr);
     width: min(100%, 440px);
@@ -1644,7 +1646,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   }
 }
 @media screen and (max-width: 700px),
-  screen and (max-width: 1100px) and (hover: none) and (pointer: coarse) {
+  screen and (hover: none) and (pointer: coarse) {
   :root {
     --bg: #f2f2f7;
     --type-body: 17px;
@@ -2136,23 +2138,8 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     overflow-x: hidden;
     touch-action: pan-y pinch-zoom;
   }
-}
 
-/* Touch tablets keep the week switcher and use the wider space for the summaries. */
-@media screen and (min-width: 701px) and (max-width: 1100px) and (hover: none) and (pointer: coarse) {
-  .shell {
-    padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right));
-  }
-  .bottom-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
-  }
-}
-
-/* Phones and portrait tablets show one grouped list for the selected week. */
-@media screen and (max-width: 700px),
-  screen and (max-width: 1100px) and (hover: none) and (pointer: coarse) and (orientation: portrait),
-  screen and (max-width: 999px) and (hover: none) and (pointer: coarse) {
+  /* Phones and tablets show one grouped list for the selected week. */
   .week-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
@@ -2327,14 +2314,14 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   }
 }
 
-@media screen and (min-width: 1000px) and (orientation: landscape) and (hover: none) and (pointer: coarse),
-  screen and (min-width: 1101px) and (hover: none) and (pointer: coarse) {
-  .shift button:not(.edit) {
-    display: none;
+/* Keep the mobile calendar and use the extra tablet width for summaries. */
+@media screen and (min-width: 701px) and (hover: none) and (pointer: coarse) {
+  .shell {
+    padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right));
   }
-  .shift .edit,
-  .day .add {
-    min-height: 44px;
+  .bottom-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
   }
 }
 

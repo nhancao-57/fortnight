@@ -4,7 +4,7 @@
   const storageKey = 'fortnight-appearance';
   const systemTheme = matchMedia('(prefers-color-scheme: dark)');
   const compact = matchMedia(
-    'screen and (max-width: 700px), screen and (max-width: 1100px) and (hover: none) and (pointer: coarse)'
+    'screen and (max-width: 700px), screen and (hover: none) and (pointer: coarse)'
   );
   const themeColor = document.querySelector('meta[name="theme-color"]');
 
