@@ -1669,6 +1669,15 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     --picker-bg: #1c1c1e;
     --segment: #2b493e;
   }
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input,
+  textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
   .shell {
     padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
       max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
