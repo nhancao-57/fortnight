@@ -562,6 +562,9 @@ a {
   border-radius: 50%;
   background: var(--red);
 }
+.app-menu:not([open]) > .app-menu-panel {
+  display: none;
+}
 .app-menu-panel {
   position: absolute;
   inset-block-start: 100%;

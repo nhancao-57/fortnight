@@ -153,10 +153,7 @@ async function loadReports(restoreScroll) {
   }
 }
 
-$('reportsBtn').onclick = () => {
-  closeAppMenu();
-  openReports();
-};
+$('reportsBtn').onclick = () => openFromAppMenu(openReports);
 $('settingsReports').onclick = openReports;
 $('retryReports').onclick = () => void loadReports();
 $('reportYear').onchange = event => {

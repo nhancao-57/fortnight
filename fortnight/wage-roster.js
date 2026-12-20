@@ -158,12 +158,11 @@ async function refreshHumanforce(account, newUrl) {
   }
 }
 
-$('humanforceButton').onclick = () => {
-  closeAppMenu();
+$('humanforceButton').onclick = () => openFromAppMenu(() => {
   const account = trackerAccount;
   updateRosterStatus(account);
   showEditor($('humanforceDialog'));
-};
+});
 
 $('humanforceForm').onsubmit = (event) => {
   event.preventDefault();

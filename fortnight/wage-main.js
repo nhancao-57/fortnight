@@ -92,14 +92,18 @@ function closeAppMenu() {
   appMenu.open = false;
   appMenuToggle.focus({ preventScroll: true });
 }
-$('settingsBtn').onclick = () => {
+function openFromAppMenu(show) {
+  const wasOpen = appMenu.open;
   closeAppMenu();
-  openSettings();
-};
-$('appearanceButton').onclick = () => {
-  closeAppMenu();
-  showEditor($('appearanceDialog'));
-};
+  if (!wasOpen || restoringRoute) return show();
+  const account = trackerAccount;
+  // Paint the closed menu before pushState captures the back-swipe preview.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (account === trackerAccount && !appMenu.open && !editorStack.length) show();
+  }));
+}
+$('settingsBtn').onclick = () => openFromAppMenu(openSettings);
+$('appearanceButton').onclick = () => openFromAppMenu(() => showEditor($('appearanceDialog')));
 document.addEventListener('click', (event) => {
   if (appMenu.open && !appMenu.contains(event.target)) appMenu.open = false;
 });

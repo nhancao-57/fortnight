@@ -55,6 +55,7 @@ button, summary { min-width: 44px; min-height: 44px; }
     transition: scale var(--motion-normal) var(--ease-spring),
       background-color var(--motion-quick) var(--ease-smooth);
   }
+  .app-menu:not([open]) > summary { transition-property: scale; }
   button:enabled:active, summary:active, .theme-option:active {
     scale: .97;
     transition-duration: var(--motion-press);
