@@ -311,7 +311,7 @@ html:not(.touch-input) .report-picker:has(:focus-visible) {
   #reportMonth { justify-content: center; flex-direction: column; }
   #reportMonth strong { margin-left: 0; }
 }
-@media screen and (min-width: 390px) {
+@media screen and (min-width: 370px) {
   .report-tick::after { content: attr(data-rest); }
 }
 @media screen and (min-width: 701px) and (hover: hover) and (pointer: fine) {

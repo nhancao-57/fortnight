@@ -173,7 +173,6 @@ function renderReport(years, report, payments) {
   $('reportEmpty').hidden = Boolean(payments.length);
   for (const section of $('reportContent').querySelectorAll('section, #reportFootnote'))
     section.hidden = !payments.length;
-  if (!payments.length) return;
   $('reportGross').textContent = money(report.gross);
   renderReportChart(months, report);
   const summary = $('reportSummary');
@@ -225,7 +224,8 @@ function renderPaymentRows(payments) {
     const date = node('time', 'report-day');
     date.dateTime = p.pay_date;
     date.setAttribute('aria-hidden', 'true');
-    date.append(node('span', '', fmt(p.pay_date, { month: 'short' })), node('b', '', Number(p.pay_date.slice(-2))));
+    const monthLabel = fmt(p.pay_date, { month: 'short' }).slice(0, 3);
+    date.append(node('span', '', monthLabel), node('b', '', Number(p.pay_date.slice(-2))));
     const amount = node('strong', '', p.takeHome === null ? '—' : money(p.takeHome));
     const status = actual ? 'Actual' : 'Estimated';
     const detail = fmt(p.pay_date, { weekday: 'short' }) + ' · ' + status;
