@@ -314,9 +314,11 @@ function renderReportChart(report, series) {
     reportRoute.metric = picker.value;
     const { months, total } = series[picker.value];
     const peak = Math.max(0, ...months);
+    const label = picker.selectedOptions[0].textContent;
+    $('reportMetricLabel').textContent = label;
     $('reportChartTotal').textContent = reportAmount(total);
     $('reportEstimate').textContent = total === null ? 'PAYG unavailable' : picker.value === 'gross' ? '' : 'Estimated';
-    bars.setAttribute('aria-label', picker.selectedOptions[0].textContent + ' by month');
+    bars.setAttribute('aria-label', label + ' by month');
     months.forEach((amount, index) => {
       const button = bars.children[index];
       const value = amount === null ? 'unavailable' : money(amount);

@@ -373,12 +373,13 @@
             <section class="report-chart" aria-label="Monthly pay chart">
               <div class="report-chart-head">
                 <label class="report-metric">
+                  <span id="reportMetricLabel" aria-hidden="true"></span>
+                  <span class="chevron chevron-down" aria-hidden="true"></span>
                   <select id="reportMetric" aria-label="Chart amount">
                     <option value="gross">Gross pay</option>
                     <option value="takeHome">Take-home pay</option>
                     <option value="withholding">Tax withheld</option>
                   </select>
-                  <span class="chevron chevron-down" aria-hidden="true"></span>
                 </label>
                 <span id="reportEstimate" class="muted"></span>
               </div>
