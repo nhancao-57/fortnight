@@ -36,18 +36,47 @@
           </div>
         </div>
         <section class="account-panel" aria-labelledby="accountTitle">
-          <h1 id="accountTitle">Sign in</h1>
+          <h1 id="accountTitle">Sign in<span class="account-mobile"> to continue</span></h1>
+          <svg class="account-mobile account-spinner" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2v4" />
+            <path d="M19 5l-2.8 2.8" opacity=".3" />
+            <path d="M22 12h-4" opacity=".4" />
+            <path d="M19 19l-2.8-2.8" opacity=".5" />
+            <path d="M12 22v-4" opacity=".6" />
+            <path d="M5 19l2.8-2.8" opacity=".7" />
+            <path d="M2 12h4" opacity=".8" />
+            <path d="M5 5l2.8 2.8" opacity=".9" />
+          </svg>
           <p id="accountStatus" class="account-message" role="status">Checking session…</p>
           <form id="loginForm" hidden>
             <div class="account-field">
-              <label for="loginEmail">Email address</label>
-              <input id="loginEmail" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+              <label for="loginEmail">
+                <svg class="account-mobile" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="2" y="5" width="20" height="14" rx="3" />
+                  <path d="m3 6 8 6a1.7 1.7 0 0 0 2 0l8-6" />
+                </svg>
+                Email address
+              </label>
+              <input id="loginEmail" name="email" type="email" placeholder="Email address" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" required />
             </div>
             <div class="account-field">
-              <label for="loginPassword">Password</label>
+              <label for="loginPassword">
+                <svg class="account-mobile" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="5" y="10" width="14" height="11" rx="2.5" />
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" />
+                </svg>
+                Password
+              </label>
               <div class="account-password">
-                <input id="loginPassword" name="password" type="password" autocomplete="current-password" required />
-                <button id="togglePassword" type="button" aria-controls="loginPassword" aria-label="Show password">Show</button>
+                <input id="loginPassword" name="password" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="none" spellcheck="false" enterkeyhint="go" required />
+                <button id="togglePassword" type="button" aria-controls="loginPassword" aria-label="Show password">
+                  <span id="passwordAction">Show</span>
+                  <svg class="account-mobile" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    <path class="eye-slash" d="M3 3l18 18" />
+                  </svg>
+                </button>
               </div>
             </div>
             <button id="loginButton" type="submit" class="primary">Sign in</button>

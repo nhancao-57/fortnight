@@ -106,11 +106,18 @@ async function signOut() {
 
 function setPasswordVisibility(visible) {
   $('loginPassword').type = visible ? 'text' : 'password';
-  $('togglePassword').textContent = visible ? 'Hide' : 'Show';
+  $('passwordAction').textContent = visible ? 'Hide' : 'Show';
   $('togglePassword').setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
 }
 
 $('togglePassword').onclick = () => setPasswordVisibility($('loginPassword').type === 'password');
+
+$('loginEmail').addEventListener('keydown', (event) => {
+  if (compactScreen.matches && event.key === 'Enter' && !event.isComposing) {
+    event.preventDefault();
+    $('loginPassword').focus();
+  }
+});
 
 $('loginForm').onsubmit = async (event) => {
   event.preventDefault();
@@ -118,6 +125,7 @@ $('loginForm').onsubmit = async (event) => {
   const button = $('loginButton');
   button.disabled = true;
   button.textContent = 'Signing in…';
+  $('accountStatus').textContent = button.textContent;
   try {
     const { data: auth, error } = await cloud.auth.signInWithPassword({
       email: $('loginEmail').value.trim(),
@@ -126,6 +134,7 @@ $('loginForm').onsubmit = async (event) => {
     if (error) throw error;
     applySession(auth.session);
   } catch (error) {
+    $('accountStatus').textContent = '';
     $('accountError').textContent = error.code === 'invalid_credentials'
       ? 'Check the email address and password.'
       : 'Could not sign in. Check the connection and try again.';
