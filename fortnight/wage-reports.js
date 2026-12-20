@@ -242,7 +242,7 @@ function renderPaymentRows(payments) {
     date.setAttribute('aria-hidden', 'true');
     const monthLabel = fmt(p.pay_date, { month: 'short' }).slice(0, 3);
     date.append(node('span', '', monthLabel), node('b', '', Number(p.pay_date.slice(-2))));
-    const amount = node('strong', '', p.takeHome === null ? '—' : money(p.takeHome));
+    const amount = node('strong', '', reportAmount(p.takeHome));
     const status = actual ? 'Actual' : 'Estimated';
     const detail = fmt(p.pay_date, { weekday: 'short' }) + ' · ' + status;
     const spokenAmount = p.takeHome === null ? 'Take-home pay unavailable' : 'Take-home pay ' + amount.textContent;

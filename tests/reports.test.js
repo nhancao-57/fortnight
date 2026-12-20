@@ -45,8 +45,12 @@ test('payment dates group July through June, with PAYG calculated for each payme
   const result = app.reportBreakdown(report, rows);
   assert.equal(result.months[0], 1900.25);
   assert.equal(result.months[11], 2012.75);
-  assert.equal(result.withholding, rows.reduce((total, row) => total +
-    app.fortnightlyWithholding(row.gross, row.pay_date, row.withholding_scale), 0));
+  const [a, b, june] = rows.map(row =>
+    app.fortnightlyWithholding(row.gross, row.pay_date, row.withholding_scale));
+  assert.equal(result.withholding, a + b + june);
+  assert.equal(result.takeHome, report.gross - result.withholding);
+  assert.deepEqual([...result.monthlyWithholding], [a + b, ...Array(10).fill(0), june]);
+  assert.deepEqual([...result.monthlyTakeHome], [1900.25 - a - b, ...Array(10).fill(0), 2012.75 - june]);
   assert.deepEqual(Array.from(result.paymentRows, row => row.takeHome), rows.map(row =>
     row.gross - app.fortnightlyWithholding(row.gross, row.pay_date, row.withholding_scale)));
   assert.equal(result.paymentRows.reduce((total, row) => total + row.takeHome, 0), report.gross - result.withholding);
@@ -66,6 +70,11 @@ test('empty YTD starts at zero and an unavailable PAYG scale period stays unknow
     { job_id: 'a', pay_date: '2024-06-30', gross: 810, hours: 30, withholding_scale: '2' }
   ]);
   assert.equal(old.withholding, null);
+  assert.equal(old.takeHome, null);
+  assert.equal(old.monthlyTakeHome[11], null);
+  assert.equal(old.monthlyWithholding[11], null);
+  assert.equal(old.monthlyWithholding[10], 0);
+  assert.equal(old.months[11], 810);
   assert.equal(old.paymentRows[0].takeHome, null);
 });
 
