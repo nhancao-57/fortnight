@@ -121,13 +121,14 @@ function calculateJob(job, paid, periodEnd, terms) {
   const groups = [...buckets.values()];
   const allowance = terms.allowanceMode === 'none' ? 0 : terms.allowance;
   const gross = round(sum(groups, (g) => g.amount) + allowance);
-  const withholding = fortnightlyWithholding(gross, periodEnd, terms.withholdingScale);
+  const payDate = job.payDates?.[add(periodEnd, -13)] ?? periodEnd;
+  const withholding = fortnightlyWithholding(gross, payDate, terms.withholdingScale);
   const superAmount = groups.reduce((n, g) => n + g.amount * g.superRate, 0) +
     (terms.includeAllowance ? allowance * terms.superRate : 0);
   const percentages = new Set(groups.map((g) => g.superRate));
   if (terms.includeAllowance && allowance) percentages.add(terms.superRate);
   return {
-    job, groups, allowance, gross, withholding, superGross: round(superAmount / 100),
+    job, groups, allowance, gross, payDate, withholding, superGross: round(superAmount / 100),
     superRate: percentages.size === 1 ? [...percentages][0] : null, hours: sum(paid, (x) => x.hours)
   };
 }
@@ -155,9 +156,16 @@ function renderBreakdown(pay) {
     title.scope = 'row';
     tr.append(title, node('td', '', detail), node('td', '', money(amount)));
     t.append(tr);
+    return title;
   }
-  for (const { job, groups, allowance, hours, gross } of pay.jobPay) {
-    addRow(job.name, hrs(hours), gross, 'breakdown-job');
+  for (const { job, groups, allowance, hours, gross, payDate } of pay.jobPay) {
+    const title = addRow(job.name, hrs(hours), gross, 'breakdown-job');
+    const edit = node('button', 'pay-date-link', job.payDates?.[start] ? 'Pay date ' + rateDate(payDate) : 'Set pay date');
+    edit.type = 'button';
+    edit.setAttribute('aria-haspopup', 'dialog');
+    edit.setAttribute('aria-label', 'Edit pay date for ' + job.name + ', ' + rateDate(payDate));
+    edit.onclick = () => openPayDate(job.id, start);
+    title.append(edit);
     for (const group of groups) {
       addRow(group.label, `${hrs(group.hours)} · ${money(group.hourlyRate)}/h`, group.amount);
     }

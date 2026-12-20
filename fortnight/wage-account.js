@@ -11,8 +11,8 @@ async function loadAccount(account) {
   try {
     const rows = await readCloud(account);
     if (account !== trackerAccount) return;
-    const draft = readDraft(account);
     account.base = rows;
+    const draft = readDraft(account);
     account.pending = draft?.data ?? null;
     account.conflict = Boolean(draft && !canResume(draft.base, rows, toRows(account.id, draft.data)));
     if (account.conflict) account.base = draft.base;

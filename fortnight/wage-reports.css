@@ -1,0 +1,196 @@
+.pay-date-link {
+  display: block;
+  border: 0;
+  padding: 5px 0;
+  background: transparent;
+  color: var(--green);
+  font-size: var(--type-detail);
+  font-weight: 500;
+  text-align: left;
+}
+#payDatePeriod {
+  margin: 3px 0 18px;
+  font-size: var(--type-detail);
+}
+#reportsForm {
+  font-variant-numeric: tabular-nums;
+}
+#reportsForm .modal-head {
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+}
+#reportsForm .settings-nav {
+  white-space: nowrap;
+  width: max-content;
+}
+#reportMessage {
+  margin: 0;
+  padding-block: 20px;
+  color: var(--muted);
+}
+.report-picker, .report-year, #reportMonth, #reportSummary > div, .report-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.report-year {
+  position: relative;
+  color: var(--green);
+  font-size: var(--type-heading);
+  font-weight: 600;
+  letter-spacing: -.025em;
+  min-height: 44px;
+}
+.report-year .chevron {
+  color: inherit;
+  width: 8px;
+  height: 8px;
+  margin-right: 3px;
+}
+#reportYear {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 17px;
+}
+.report-year:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  border-radius: 5px;
+}
+#reportStatus {
+  padding: 5px 10px;
+  border-radius: 20px;
+  color: var(--green);
+  background: var(--pale);
+  font-size: var(--type-caption);
+  font-weight: 600;
+}
+#reportStatus.finalised {
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+#reportRange {
+  margin: -2px 0 16px;
+  font-size: var(--type-detail);
+}
+.report-chart {
+  border-radius: 18px;
+  padding: 16px;
+  background: var(--surface);
+}
+#reportContent .report-summary {
+  margin-top: 20px;
+}
+.report-caption, #reportMonth {
+  color: var(--muted);
+  font-size: var(--type-detail);
+  font-weight: 500;
+}
+#reportGross {
+  display: block;
+  font-size: clamp(26px, 7.6vw, 34px);
+  line-height: 1.3;
+  letter-spacing: -.035em;
+}
+#reportBars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  margin: 15px -6px 10px;
+  background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 32px);
+  background-size: 100% 96px;
+  background-repeat: no-repeat;
+}
+#reportBars button {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: 96px 24px;
+  justify-items: center;
+  align-items: end;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  outline-offset: 0;
+}
+.report-bar {
+  width: 66%;
+  min-height: 3px;
+  border-radius: 5px 5px 1px 1px;
+  background: color-mix(in srgb, var(--green) 43%, var(--surface));
+}
+#reportBars button[aria-pressed=true], #reportMonth strong {
+  color: var(--green);
+  font-weight: 700;
+}
+#reportBars button[aria-pressed=true] .report-bar {
+  background: var(--green);
+  min-height: 5px;
+}
+#reportBars button:disabled .report-bar {
+  background: var(--line);
+}
+#reportMonth {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+#reportSummary {
+  margin: 0;
+}
+#reportSummary > div {
+  min-height: 44px;
+  padding-block: 9px;
+}
+#reportSummary dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 500;
+}
+#reportSummary .report-net, #reportSummary .report-net dd {
+  font-weight: 650;
+  color: var(--green);
+}
+.report-row {
+  padding-block: 12px;
+}
+.report-row strong {
+  margin-left: auto;
+  text-align: right;
+  font-weight: 550;
+}
+.report-row .job-row-details {
+  gap: 2px;
+}
+#reportPayments .report-row {
+  min-height: 68px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .report-bar { transition: background-color var(--motion-quick); }
+}
+@media screen and (max-width: 349px) {
+  #reportBars { margin-inline: -16px; }
+}
+@media screen and (min-width: 500px) {
+  .report-tick::after { content: attr(data-rest); }
+}
+@media screen and (min-width: 701px) and (hover: hover) and (pointer: fine) {
+  #reportsDialog { height: min(840px, 100dvh - 48px); }
+  #reportsForm { height: 100%; }
+  #reportsForm .modal-body { flex: 1; }
+  .report-chart {
+    border-radius: 10px;
+    background: var(--subtle);
+  }
+  #reportSummary > div { min-height: 34px; padding-block: 5px; }
+  #reportPayments .report-row { min-height: 56px; }
+  .report-row { padding-block: 8px; }
+  .pay-date-link:hover { text-decoration: underline; }
+  #reportBars button:enabled:hover .report-bar { background: var(--green); }
+}
+@media print {
+  .pay-date-link { display: none; }
+}

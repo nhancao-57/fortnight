@@ -19,7 +19,8 @@ async function fetchCloudRequest(input, init) {
       !cloudPublishableKey.startsWith('sb_publishable_')) return response;
 
   const url = new URL(input);
-  if (url.origin !== cloudOrigin || !trackerTables.some((t) => url.pathname === `/rest/v1/${t}`) ||
+  if (url.origin !== cloudOrigin || ![...trackerTables, 'financial_year_reports', 'financial_year_payments']
+      .some((t) => url.pathname === `/rest/v1/${t}`) ||
       url.searchParams.has('apikey')) return response;
   const error = await response.clone().json().catch(() => null);
   if (error?.message !== 'No API key found in request') return response;
@@ -46,16 +47,19 @@ function saveFailureMessage(error) {
   return `Cloud save failed${suffix}. Unsynced edits are still in this tab.`;
 }
 
-async function readTable(account, table) {
+async function readTable(account, table, year) {
   const rows = [];
   let expected;
-  const order = table === 'user_settings' ? 'user_id' :
-    table === 'dismissed_roster_drafts' ? 'roster_event_id' : 'id';
+  const order = {
+    user_settings: ['user_id'], dismissed_roster_drafts: ['roster_event_id'],
+    financial_year_reports: ['fy_start_year'], financial_year_payments: ['period_start', 'job_id']
+  }[table] ?? ['id'];
   // Use the server count even when the project's row cap is below our page size.
   do {
-    const { data: page, count, error, status } = await cloud.from(table)
-      .select('*', { count: 'exact' }).eq('user_id', account.id)
-      .order(order).range(rows.length, rows.length + 499);
+    let query = cloud.from(table).select('*', { count: 'exact' }).eq('user_id', account.id);
+    if (year != null) query = query.eq('fy_start_year', year);
+    for (const column of order) query = query.order(column);
+    const { data: page, count, error, status } = await query.range(rows.length, rows.length + 499);
     if (error) throw cloudRequestError(error, status);
     if (expected !== undefined && count !== expected) throw Error('Tracker changed while loading.');
     expected = count;
@@ -75,6 +79,14 @@ async function readCloud(account) {
 function readDraft(account) {
   try {
     const draft = JSON.parse(sessionStorage.getItem(account.draftKey));
+    // A draft from before pay dates were supported never edited those rows.
+    if (draft?.base && !('job_pay_dates' in draft.base)) {
+      draft.base.job_pay_dates = account.base.job_pay_dates;
+      for (const job of draft.data.jobs) {
+        job.payDates = Object.fromEntries(account.base.job_pay_dates
+          .filter(row => row.job_id === job.id).map(row => [row.period_start, row.pay_date]));
+      }
+    }
     if (!draft || !trackerTables.every((t) => Array.isArray(draft.base?.[t]) &&
         draft.base[t].every((row) => row.user_id === account.id))) return null;
     // Like the cloud load, allow old conflicts while the user fixes them one by one.
@@ -195,9 +207,9 @@ function planChanges(base, wanted) {
   // so a rejected shift cannot change the rate for other shifts on that date.
   const steps = [
     ['shifts', 'remove'],
-    ...['user_settings', 'jobs', 'job_pay_rates', 'shifts', 'rate_overrides',
+    ...['user_settings', 'jobs', 'job_pay_rates', 'shifts', 'rate_overrides', 'job_pay_dates',
       'course_breaks', 'dismissed_roster_drafts'].map((table) => [table, 'save']),
-    ...['rate_overrides', 'job_pay_rates', 'jobs', 'course_breaks', 'dismissed_roster_drafts']
+    ...['rate_overrides', 'job_pay_dates', 'job_pay_rates', 'jobs', 'course_breaks', 'dismissed_roster_drafts']
       .map((table) => [table, 'remove'])
   ];
   return steps.flatMap(([table, action]) =>
@@ -251,6 +263,7 @@ async function savePending(account) {
     account.retryWhenIdle = false;
     if (account === trackerAccount) {
       $('signOut').disabled = false;
+      if ($('reportsDialog').open) void loadReports();
       if (retry) void savePending(account);
       else {
         const message = account.overlap ? 'Another worked shift overlaps these times. Export local edits before loading the cloud copy.'

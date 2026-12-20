@@ -76,7 +76,7 @@ const editorRoutes = [];
 let restoringRoute = false;
 function editorSnapshot(dialog) {
   // Appearance changes are applied and persisted as soon as a choice is made.
-  if (dialog.id === 'appearanceDialog') return '';
+  if (dialog.id === 'appearanceDialog' || dialog.id === 'reportsDialog') return '';
   const values = Array.from(dialog.querySelectorAll('input:not([type=file]), select'), input => {
     if (input.type === 'password') return Boolean(input.value);
     if (input.type === 'checkbox') return input.checked;
@@ -107,6 +107,7 @@ function editorRoute(dialog) {
   const date = activeDate;
   const shiftId = activeShift;
   const account = trackerAccount;
+  const payment = activePayment;
   return {
     key: newId(),
     scroll: 0,
@@ -114,6 +115,8 @@ function editorRoute(dialog) {
       if (!account || account !== trackerAccount) return;
       switch (dialog.id) {
         case 'settingsDialog': openSettings(); break;
+        case 'reportsDialog': openReports(); break;
+        case 'payDateDialog': if (payment) openPayDate(payment.jobId, payment.period); break;
         case 'jobDialog': {
           const job = jobId && jobFor(jobId);
           if (!jobId || job) openJob(job || null);

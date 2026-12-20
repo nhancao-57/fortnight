@@ -75,6 +75,9 @@ $('settingsForm').onsubmit = (e) => {
   e.preventDefault();
   const settings = { anchor: $('anchor').value, compliance: $('compliance').checked, courseBreaks: settingsBreaks };
   try {
+    if (periodFor(settings.anchor) !== settings.anchor &&
+        data.jobs.some(job => Object.keys(job.payDates).some(date => periodFor(date) === date)) &&
+        !confirm('Changing the fortnight boundaries will stop matching saved pay dates. Reports will use the new period ends until you enter matching dates. Continue?')) return;
     data = validate({ ...data, settings });
     const focus = calendarFocus(start, selectedWeek, today());
     persist();
@@ -205,7 +208,7 @@ $('jobForm').onsubmit = (event) => {
   const rates = (original?.rates ?? []).filter((r) => r.effectiveFrom !== $('rateHistory').value);
   const job = {
     id: original?.id ?? newId(), name, startDate: $('jobStart').value, endDate: $('jobEnd').value || null,
-    rates: [...rates, entry], rateOverrides: original?.rateOverrides ?? {}
+    rates: [...rates, entry], rateOverrides: original?.rateOverrides ?? {}, payDates: original?.payDates ?? {}
   };
   try {
     const jobs = original ? data.jobs.map((profile) => profile.id === job.id ? job : profile) : [...data.jobs, job];

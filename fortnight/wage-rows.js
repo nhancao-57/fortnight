@@ -4,7 +4,7 @@
 // across feed refreshes, while the database uses UUIDs for saved shifts.
 const trackerTables = [
   'user_settings', 'jobs', 'job_pay_rates', 'rate_overrides',
-  'shifts', 'course_breaks', 'dismissed_roster_drafts'
+  'shifts', 'course_breaks', 'dismissed_roster_drafts', 'job_pay_dates'
 ];
 
 function rowKey(table, row) {
@@ -12,6 +12,9 @@ function rowKey(table, row) {
     case 'user_settings': return row.user_id;
     case 'job_pay_rates': return row.job_id + ':' + row.effective_from;
     case 'rate_overrides': return row.job_id + ':' + row.work_date;
+    case 'job_pay_dates':
+    case 'financial_year_payments': return row.job_id + ':' + row.period_start;
+    case 'financial_year_reports': return row.fy_start_year;
     case 'dismissed_roster_drafts': return row.roster_event_id;
     default: return row.id;
   }
@@ -33,6 +36,8 @@ function toRows(userId, model) {
     }))),
     rate_overrides: jobs.flatMap((job) => Object.entries(job.rateOverrides).map(([date, hourly_rate]) =>
       ({ job_id: job.id, work_date: date, hourly_rate }))),
+    job_pay_dates: jobs.flatMap((job) => Object.entries(job.payDates ?? {}).map(([period_start, pay_date]) =>
+      ({ job_id: job.id, period_start, pay_date }))),
     shifts: shifts.map((x) => ({
       id: x.dbId ?? x.id, job_id: x.jobId ?? null, work_date: x.date, shift_type: x.type,
       status: x.scheduled ? 'scheduled' : 'worked', source: x.rosterSlot ? 'humanforce' : 'manual',
@@ -57,7 +62,7 @@ function fromRows(rows) {
   const settings = rows.user_settings[0];
   const jobs = new Map(rows.jobs.map((j) => [j.id, {
     id: j.id, name: j.name, startDate: j.start_date, endDate: j.end_date,
-    ...(j.is_archived && { archived: true }), rates: [], rateOverrides: {}
+    ...(j.is_archived && { archived: true }), rates: [], rateOverrides: {}, payDates: {}
   }]));
   for (const r of rows.job_pay_rates) {
     jobs.get(r.job_id).rates.push({
@@ -68,6 +73,7 @@ function fromRows(rows) {
     });
   }
   for (const r of rows.rate_overrides) jobs.get(r.job_id).rateOverrides[r.work_date] = r.hourly_rate;
+  for (const r of rows.job_pay_dates) jobs.get(r.job_id).payDates[r.period_start] = r.pay_date;
   // Keep pre-migration conflicts accessible so they can be corrected in the calendar.
   return validate({
     settings: {

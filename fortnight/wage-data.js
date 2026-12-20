@@ -65,6 +65,10 @@ const isDate = (s) =>
   s <= lastTrackerDate &&
   Number.isFinite(dateNumber(s)) &&
   dateISO(dateNumber(s)) === s;
+// The first fortnight can start up to 13 days before the first tracker date.
+function isPeriodStart(date) {
+  return isDate(date) || (/^1899-12-(19|2\d|3[01])$/.test(date));
+}
 const clockTime = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
 
 function isRosterSlot(slot) {
@@ -180,9 +184,13 @@ function validateJob(job) {
     if (!isDate(date) || !Number.isFinite(rate) || rate < 0 || rate > 10000 || round(rate) !== rate)
       throw Error('Invalid exception pay rate in backup.');
   }
+  const payDates = job.payDates ?? {};
+  if (typeof payDates !== 'object' || Array.isArray(payDates) ||
+      Object.entries(payDates).some(([period, date]) => !isPeriodStart(period) || !isDate(date)))
+    throw Error('Invalid pay date in backup.');
   return {
     id: isUuid(job.id) ? job.id : newId(), name: job.name.trim(), startDate, endDate, rates,
-    rateOverrides: { ...rateOverrides }, ...(job.archived && { archived: true })
+    rateOverrides: { ...rateOverrides }, payDates: { ...payDates }, ...(job.archived && { archived: true })
   };
 }
 
