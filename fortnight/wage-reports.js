@@ -57,7 +57,7 @@ function reportBreakdown(report, payments) {
   const months = Array(12).fill(0);
   const jobs = new Map();
   let withholding = 0;
-  for (const payment of payments) {
+  const paymentRows = payments.map(payment => {
     const gross = Number(payment.gross);
     const index = financialMonth(payment.pay_date);
     months[index] = round(months[index] + gross);
@@ -67,11 +67,12 @@ function reportBreakdown(report, payments) {
     jobs.set(job.id, job);
     const tax = fortnightlyWithholding(gross, payment.pay_date, payment.withholding_scale);
     withholding = tax === null || withholding === null ? null : withholding + tax;
-  }
+    return { ...payment, takeHome: tax === null ? null : round(gross - tax) };
+  });
   // A concurrent edit can change the two views between requests.
   if (payments.length !== Number(report.payment_count) || sum(months, n => n) !== Number(report.gross))
     throw Error('Report changed while loading.');
-  return { months, jobs: [...jobs.values()].sort((a, b) => b.gross - a.gross), withholding };
+  return { months, jobs: [...jobs.values()].sort((a, b) => b.gross - a.gross), withholding, paymentRows };
 }
 
 function reportNotice(message, retry = false) {
@@ -127,7 +128,7 @@ $('reportYear').onchange = event => {
 };
 
 function renderReport(years, report, payments) {
-  const { months, jobs, withholding } = reportBreakdown(report, payments);
+  const { months, jobs, withholding, paymentRows } = reportBreakdown(report, payments);
   const ytd = report.status === 'ytd';
   selectedReportYear = report.fy_start_year;
   const picker = $('reportYear');
@@ -165,14 +166,14 @@ function renderReport(years, report, payments) {
     row.append(reportRowLabel(job.id, hrs(job.hours)), node('strong', '', money(job.gross)));
     return row;
   }));
-  $('reportPayments').replaceChildren(...payments.map(p => {
+  $('reportPayments').replaceChildren(...paymentRows.map(p => {
     const row = node('button', 'report-row');
     row.type = 'button';
     const actual = p.actual_pay_date ?? undefined;
     const job = jobFor(p.job_id);
     const editable = job && periodFor(p.period_start) === p.period_start && job.payDates[p.period_start] === actual;
     row.append(reportRowLabel(p.job_id, rateDate(p.pay_date) + (actual ? '' : ' · Estimated')),
-      node('strong', '', money(p.gross)));
+      node('strong', '', p.takeHome === null ? '—' : money(p.takeHome)));
     if (editable) {
       row.setAttribute('aria-haspopup', 'dialog');
       row.append(node('span', 'chevron chevron-right'));

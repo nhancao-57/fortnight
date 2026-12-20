@@ -47,6 +47,9 @@ test('payment dates group July through June, with PAYG calculated for each payme
   assert.equal(result.months[11], 2012.75);
   assert.equal(result.withholding, rows.reduce((total, row) => total +
     app.fortnightlyWithholding(row.gross, row.pay_date, row.withholding_scale), 0));
+  assert.deepEqual(Array.from(result.paymentRows, row => row.takeHome), rows.map(row =>
+    row.gross - app.fortnightlyWithholding(row.gross, row.pay_date, row.withholding_scale)));
+  assert.equal(result.paymentRows.reduce((total, row) => total + row.takeHome, 0), report.gross - result.withholding);
   assert.deepEqual(structuredClone(result.jobs), [
     { id: 'a', gross: 3213, hours: 59.5 }, { id: 'b', gross: 700, hours: 10 }
   ]);
@@ -63,6 +66,7 @@ test('empty YTD starts at zero and an unavailable PAYG scale period stays unknow
     { job_id: 'a', pay_date: '2024-06-30', gross: 810, hours: 30, withholding_scale: '2' }
   ]);
   assert.equal(old.withholding, null);
+  assert.equal(old.paymentRows[0].takeHome, null);
 });
 
 test('a saved July payday changes June payroll and removing it restores the estimate', () => {
