@@ -3,6 +3,7 @@
 let activePayment;
 let reportRequest = 0;
 let selectedReportYear;
+let reportRoute;
 
 function openPayDate(jobId, period) {
   const job = jobFor(jobId);
@@ -28,7 +29,7 @@ function savePayDate(date) {
   if ($('reportsDialog').open) {
     const payday = paydayFor(job, period);
     if (payday <= today()) selectedReportYear = financialYearStart(payday);
-    reportNotice('Saving pay date…');
+    setReportBusy(true);
   }
   persist();
   render();
@@ -75,27 +76,42 @@ function reportBreakdown(report, payments) {
   return { months, jobs: [...jobs.values()].sort((a, b) => b.gross - a.gross), withholding, paymentRows };
 }
 
+function setReportBusy(busy) {
+  $('reportContent').setAttribute('aria-busy', String(busy));
+  $('reportProgress').hidden = !busy || $('reportContent').hidden;
+}
+
 function reportNotice(message, retry = false) {
   $('reportContent').hidden = true;
+  setReportBusy(false);
   $('reportNotice').hidden = false;
   $('reportMessage').textContent = message;
   $('retryReports').hidden = !retry;
 }
 
 function openReports() {
-  selectedReportYear = undefined;
+  reportNotice('Loading report…');
   showEditor($('reportsDialog'));
-  void loadReports();
+  // Keep year and chart selection with this history entry, never across accounts.
+  reportRoute = editorStack.at(-1).route;
+  selectedReportYear = reportRoute.year;
+  void loadReports(reportRoute.scroll);
 }
 
-async function loadReports() {
+async function loadReports(restoreScroll) {
   const account = trackerAccount;
   const request = ++reportRequest;
   const current = () => request === reportRequest && account === trackerAccount && $('reportsDialog').open;
-  if (account.saving) return reportNotice('Waiting for changes to sync…');
+  if (account.saving) {
+    if ($('reportContent').hidden) reportNotice('Waiting for changes to sync…');
+    else setReportBusy(true);
+    return;
+  }
   if (account.pending) return reportNotice('Reports need saved changes. Close Reports and check sync in the app menu.', true);
-  const changingYear = document.activeElement === $('reportYear');
-  reportNotice('Loading report…');
+  // Keep the last complete report in place during a refresh. Never pair its
+  // totals with a different year label or allow edits against stale rows.
+  if ($('reportContent').hidden) reportNotice('Loading report…');
+  else setReportBusy(true);
   try {
     const years = await readTable(account, 'financial_year_reports');
     if (!current()) return;
@@ -104,11 +120,24 @@ async function loadReports() {
     if (!report) throw Error('Missing report.');
     const payments = await readTable(account, 'financial_year_payments', report.fy_start_year);
     if (!current()) return;
-    payments.sort((a, b) => b.pay_date.localeCompare(a.pay_date));
+    payments.sort((a, b) => b.pay_date.localeCompare(a.pay_date) || b.period_start.localeCompare(a.period_start));
+    const body = $('reportsDialog').querySelector('.modal-body');
+    const sameYear = reportRoute.year === report.fy_start_year;
+    const scroll = sameYear ? restoreScroll ?? body.scrollTop : 0;
+    const focused = document.activeElement;
+    const paymentKey = focused.dataset.paymentKey;
+    if (!sameYear) reportRoute.month = undefined;
     renderReport(years, report, payments);
+    reportRoute.year = report.fy_start_year;
     $('reportNotice').hidden = true;
     $('reportContent').hidden = false;
-    if (changingYear) $('reportYear').focus({ preventScroll: true });
+    setReportBusy(false);
+    body.scrollTop = scroll;
+    if (paymentKey && sameYear) {
+      const replacement = Array.from($('reportPayments').querySelectorAll('button'))
+        .find(button => button.dataset.paymentKey === paymentKey);
+      (replacement ?? $('reportsTitle')).focus({ preventScroll: true });
+    } else if (focused === $('retryReports') || paymentKey) $('reportsTitle').focus({ preventScroll: true });
   } catch (error) {
     if (current()) reportNotice(error.code === 'PGRST205' || error.code === '42P01'
       ? 'The financial year views are missing. Check the Supabase migration.'
@@ -137,6 +166,7 @@ function renderReport(years, report, payments) {
   )));
   picker.value = selectedReportYear;
   $('reportYearLabel').textContent = reportYearLabel(selectedReportYear);
+  $('reportsDialog').querySelector('.compact-title').textContent = reportYearLabel(selectedReportYear);
   $('reportStatus').textContent = ytd ? 'Year to date' : 'Finalised';
   $('reportStatus').classList.toggle('finalised', !ytd);
   $('reportRange').textContent = rateDate(report.fy_start) + ' – ' + rateDate(report.report_through);
@@ -166,26 +196,46 @@ function renderReport(years, report, payments) {
     row.append(reportRowLabel(job.id, hrs(job.hours)), node('strong', '', money(job.gross)));
     return row;
   }));
-  $('reportPayments').replaceChildren(...paymentRows.map(p => {
-    const row = node('button', 'report-row');
-    row.type = 'button';
-    const actual = p.actual_pay_date ?? undefined;
-    const job = jobFor(p.job_id);
-    const editable = job && periodFor(p.period_start) === p.period_start && job.payDates[p.period_start] === actual;
-    row.append(reportRowLabel(p.job_id, rateDate(p.pay_date) + (actual ? '' : ' · Estimated')),
-      node('strong', '', p.takeHome === null ? '—' : money(p.takeHome)));
-    if (editable) {
-      row.setAttribute('aria-haspopup', 'dialog');
-      row.append(node('span', 'chevron chevron-right'));
-      row.onclick = () => openPayDate(p.job_id, p.period_start);
-    } else row.disabled = true;
-    return row;
-  }));
+  renderPaymentRows(paymentRows);
   const estimates = Number(report.estimated_date_count);
   $('reportFootnote').textContent = (estimates
     ? `${estimates} ${estimates === 1 ? 'payment uses' : 'payments use'} the job’s scheduled payday. `
-    : '') + (payments.length ? 'Tap a payment to change its date. ' : '') +
+    : '') + (payments.length ? 'Select a payment to edit its date. ' : '') +
     (ytd ? 'Only payments through today are included.' : 'Corrections still update this finalised year.');
+}
+
+function renderPaymentRows(payments) {
+  const list = document.createDocumentFragment();
+  let month, group;
+  for (const p of payments) {
+    if (month !== p.pay_date.slice(0, 7)) {
+      month = p.pay_date.slice(0, 7);
+      const title = node('h4', '', fmt(p.pay_date, { month: 'long', year: 'numeric' }));
+      group = node('div', 'settings-group');
+      list.append(title, group);
+    }
+    const row = node('button', 'report-row');
+    row.type = 'button';
+    row.dataset.paymentKey = p.job_id + ':' + p.period_start;
+    const actual = p.actual_pay_date ?? undefined;
+    const job = jobFor(p.job_id);
+    const editable = job && periodFor(p.period_start) === p.period_start && job.payDates[p.period_start] === actual;
+    const date = node('time', 'report-day');
+    date.dateTime = p.pay_date;
+    date.append(node('span', '', fmt(p.pay_date, { weekday: 'short' })), node('b', '', Number(p.pay_date.slice(-2))));
+    const amount = node('strong', '', p.takeHome === null ? '—' : money(p.takeHome));
+    if (p.takeHome === null) amount.setAttribute('aria-label', 'Take-home pay unavailable');
+    row.append(date, reportRowLabel(p.job_id, actual ? 'Actual pay date' : 'Estimated pay date'), amount);
+    if (editable) {
+      row.setAttribute('aria-haspopup', 'dialog');
+      row.append(node('span', 'chevron chevron-right'));
+      row.onclick = () => {
+        if ($('reportProgress').hidden) openPayDate(p.job_id, p.period_start);
+      };
+    } else row.disabled = true;
+    group.append(row);
+  }
+  $('reportPayments').replaceChildren(list);
 }
 
 function reportRowLabel(id, detail) {
@@ -198,16 +248,37 @@ function renderReportChart(months, report) {
   const bars = $('reportBars');
   const peak = Math.max(...months);
   const last = financialMonth(report.report_through);
+  const first = report.fy_start + 'T00:00:00Z';
+  const dates = months.map((_, i) => {
+    const date = new Date(first);
+    date.setUTCMonth(date.getUTCMonth() + i);
+    return date.toISOString().slice(0, 10);
+  });
   function selectMonth(index) {
-    const month = (index + 6) % 12 + 1;
-    const date = (report.fy_start_year + Number(index >= 6)) + '-' + String(month).padStart(2, '0') + '-01';
-    for (const [i, bar] of Array.from(bars.children).entries())
+    if (index < 0 || index > last) return;
+    reportRoute.month = index;
+    for (const [i, bar] of Array.from(bars.children).entries()) {
       bar.setAttribute('aria-pressed', i === index);
-    $('reportMonth').replaceChildren(node('span', '', fmt(date, { month: 'long', year: 'numeric' })),
+      bar.tabIndex = i === index ? 0 : -1;
+    }
+    $('previousReportMonth').disabled = index === 0;
+    $('nextReportMonth').disabled = index === last;
+    $('reportMonth').replaceChildren(node('span', '', fmt(dates[index], { month: 'long', year: 'numeric' })),
       node('strong', '', money(months[index])));
   }
+  $('previousReportMonth').onclick = () => selectMonth(reportRoute.month - 1);
+  $('nextReportMonth').onclick = () => selectMonth(reportRoute.month + 1);
+  bars.onkeydown = event => {
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    const index = { ArrowLeft: reportRoute.month - 1, ArrowRight: reportRoute.month + 1,
+      Home: 0, End: last }[event.key];
+    if (index === undefined) return;
+    event.preventDefault();
+    selectMonth(index);
+    bars.children[reportRoute.month].focus({ preventScroll: true });
+  };
   bars.replaceChildren(...months.map((amount, index) => {
-    const name = fmt('2000-' + String((index + 6) % 12 + 1).padStart(2, '0') + '-01', { month: 'short' });
+    const name = fmt(dates[index], { month: 'long' });
     const button = node('button');
     button.type = 'button';
     button.disabled = index > last;
@@ -220,5 +291,5 @@ function renderReportChart(months, report) {
     button.onclick = () => selectMonth(index);
     return button;
   }));
-  selectMonth(last);
+  selectMonth(Math.min(reportRoute.month ?? last, last));
 }
