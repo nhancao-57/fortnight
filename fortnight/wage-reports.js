@@ -8,13 +8,13 @@ function openPayDate(jobId, period) {
   const job = jobFor(jobId);
   if (!job || periodFor(period) !== period) return;
   activePayment = { jobId, period };
-  const end = add(period, 13);
+  const scheduled = scheduledPayday(period, job.paydayDelayDays);
   const actual = job.payDates[period];
   $('payDateJob').textContent = job.name;
-  $('payDatePeriod').textContent = range(period, end);
-  $('actualPayDate').value = actual ?? end;
+  $('payDatePeriod').textContent = range(period, add(period, 13));
+  $('actualPayDate').value = actual ?? scheduled;
   $('clearPayDate').hidden = !actual;
-  $('clearPayDate').textContent = 'Use period end (' + rateDate(end) + ')';
+  $('clearPayDate').textContent = 'Use scheduled payday (' + rateDate(scheduled) + ')';
   showEditor($('payDateDialog'));
 }
 
@@ -26,7 +26,7 @@ function savePayDate(date) {
   if (date) job.payDates[period] = date;
   else delete job.payDates[period];
   if ($('reportsDialog').open) {
-    const payday = date ?? add(period, 13);
+    const payday = paydayFor(job, period);
     if (payday <= today()) selectedReportYear = financialYearStart(payday);
     reportNotice('Saving pay date…');
   }
@@ -182,7 +182,7 @@ function renderReport(years, report, payments) {
   }));
   const estimates = Number(report.estimated_date_count);
   $('reportFootnote').textContent = (estimates
-    ? `${estimates} ${estimates === 1 ? 'payment uses' : 'payments use'} the fortnight end as the estimated pay date. `
+    ? `${estimates} ${estimates === 1 ? 'payment uses' : 'payments use'} the job’s scheduled payday. `
     : '') + (payments.length ? 'Tap a payment to change its date. ' : '') +
     (ytd ? 'Only payments through today are included.' : 'Corrections still update this finalised year.');
 }

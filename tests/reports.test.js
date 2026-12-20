@@ -2,6 +2,36 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { tracker } = require('./tracker');
 
+test('a job can pay eight calendar days after Sunday, including over New Year', () => {
+  const app = tracker();
+  const job = app.data.jobs[0];
+  const period = '2026-12-14';
+  assert.equal(app.paydayFor(job, period), '2026-12-27');
+  job.paydayDelayDays = 8;
+  assert.equal(app.calculate(period).jobPay[0].payDate, '2027-01-04');
+  assert.equal(app.paydayFor(job, '2026-12-28'), '2027-01-18');
+  job.payDates = { [period]: '2026-12-31' };
+  assert.equal(app.paydayFor(job, period), '2026-12-31');
+  delete job.payDates[period];
+  assert.equal(app.paydayFor(job, period), '2027-01-04');
+});
+
+test('payday delay survives cloud and backup round trips and rejects invalid days', () => {
+  const app = tracker();
+  const model = app.validate(app.data);
+  const job = model.jobs[0];
+  assert.equal(job.paydayDelayDays, 0);
+  job.paydayDelayDays = 8;
+  const rows = app.toRows('owner', model);
+  assert.equal(rows.jobs[0].payday_delay_days, 8);
+  assert.equal(app.fromRows(rows).jobs[0].paydayDelayDays, 8);
+  assert.equal(app.validate(JSON.parse(JSON.stringify(model))).jobs[0].paydayDelayDays, 8);
+  for (const days of [-1, 1.5, '8', 32768]) {
+    job.paydayDelayDays = days;
+    assert.throws(() => app.validate(model), /whole days/);
+  }
+});
+
 test('payment dates group July through June, with PAYG calculated for each payment', () => {
   const app = tracker();
   assert.equal(app.financialYearStart('2026-06-30'), 2025);
@@ -54,6 +84,13 @@ test('a saved July payday changes June payroll and removing it restores the esti
   assert.equal(app.planChanges(saved, base)[0].next, null);
   delete job.payDates[period];
   assert.equal(app.calculate(period).withholding, before.withholding);
+  job.paydayDelayDays = 8;
+  const delayed = app.calculate(period);
+  assert.equal(delayed.jobPay[0].payDate, '2026-07-08');
+  assert.equal(delayed.withholding, after.withholding);
+  assert.equal(delayed.gross, before.gross);
+  assert.equal(delayed.superGross, before.superGross);
+  assert.equal(delayed.hours, before.hours);
 });
 
 test('legacy drafts preserve synced pay dates and invalid dates are rejected', () => {

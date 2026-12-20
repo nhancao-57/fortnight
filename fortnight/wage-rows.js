@@ -26,7 +26,7 @@ function toRows(userId, model) {
     user_settings: [{ payroll_anchor: settings.anchor, compliance_enabled: settings.compliance }],
     jobs: jobs.map((job) => ({
       id: job.id, name: job.name, start_date: job.startDate, end_date: job.endDate,
-      is_archived: Boolean(job.archived)
+      is_archived: Boolean(job.archived), payday_delay_days: job.paydayDelayDays ?? 0
     })),
     job_pay_rates: jobs.flatMap((job) => job.rates.map((r) => ({
       job_id: job.id, effective_from: r.effectiveFrom, weekday_rate: r.weekday,
@@ -62,6 +62,7 @@ function fromRows(rows) {
   const settings = rows.user_settings[0];
   const jobs = new Map(rows.jobs.map((j) => [j.id, {
     id: j.id, name: j.name, startDate: j.start_date, endDate: j.end_date,
+    paydayDelayDays: j.payday_delay_days,
     ...(j.is_archived && { archived: true }), rates: [], rateOverrides: {}, payDates: {}
   }]));
   for (const r of rows.job_pay_rates) {

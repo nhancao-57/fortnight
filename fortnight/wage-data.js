@@ -184,13 +184,17 @@ function validateJob(job) {
     if (!isDate(date) || !Number.isFinite(rate) || rate < 0 || rate > 10000 || round(rate) !== rate)
       throw Error('Invalid exception pay rate in backup.');
   }
+  const { paydayDelayDays = 0 } = job;
+  if (!Number.isInteger(paydayDelayDays) || paydayDelayDays < 0 || paydayDelayDays > 32767)
+    throw Error('Enter a valid number of whole days after the period ends.');
   const payDates = job.payDates ?? {};
   if (typeof payDates !== 'object' || Array.isArray(payDates) ||
       Object.entries(payDates).some(([period, date]) => !isPeriodStart(period) || !isDate(date)))
     throw Error('Invalid pay date in backup.');
   return {
     id: isUuid(job.id) ? job.id : newId(), name: job.name.trim(), startDate, endDate, rates,
-    rateOverrides: { ...rateOverrides }, payDates: { ...payDates }, ...(job.archived && { archived: true })
+    rateOverrides: { ...rateOverrides }, paydayDelayDays, payDates: { ...payDates },
+    ...(job.archived && { archived: true })
   };
 }
 
@@ -309,6 +313,12 @@ function validate(obj, { allowExistingOverlaps = false } = {}) {
 function periodFor(d) {
   const a = data.settings.anchor;
   return add(a, Math.floor((dateNumber(d) - dateNumber(a)) / 14) * 14);
+}
+function scheduledPayday(periodStart, delayDays = 0) {
+  return add(periodStart, 13 + delayDays);
+}
+function paydayFor(job, periodStart) {
+  return job.payDates?.[periodStart] ?? scheduledPayday(periodStart, job.paydayDelayDays);
 }
 function kind(d) {
   return dow(d) === 0 ? 'sunday' : dow(d) === 6 ? 'saturday' : 'weekday';

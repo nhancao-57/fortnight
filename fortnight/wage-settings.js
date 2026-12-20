@@ -77,7 +77,7 @@ $('settingsForm').onsubmit = (e) => {
   try {
     if (periodFor(settings.anchor) !== settings.anchor &&
         data.jobs.some(job => Object.keys(job.payDates).some(date => periodFor(date) === date)) &&
-        !confirm('Changing the fortnight boundaries will stop matching saved pay dates. Reports will use the new period ends until you enter matching dates. Continue?')) return;
+        !confirm('Changing the fortnight boundaries will stop matching saved pay dates. Reports will use each job’s scheduled payday until you enter matching dates. Continue?')) return;
     data = validate({ ...data, settings });
     const focus = calendarFocus(start, selectedWeek, today());
     persist();
@@ -119,6 +119,8 @@ function openJob(job = null) {
   $('jobName').value = job?.name ?? '';
   $('jobStart').value = job?.startDate ?? today();
   $('jobEnd').value = job?.endDate ?? '';
+  $('paydayDelayDays').value = job?.paydayDelayDays ?? 0;
+  previewPayday();
   $('removeJob').hidden = !job;
   const rates = job?.rates ?? [];
   const selected = job && (rateAt(job, today()) ?? rates[0]);
@@ -130,6 +132,18 @@ function openJob(job = null) {
   showRate(selected?.effectiveFrom ?? '');
   showEditor($('jobDialog'));
 }
+
+function previewPayday() {
+  const field = $('paydayDelayDays');
+  $('paydayPreview').hidden = !field.validity.valid;
+  if (!field.validity.valid) return;
+  const payday = scheduledPayday(start, field.valueAsNumber);
+  $('paydayExamplePeriod').textContent = 'Period · ' + range(start, add(start, 13));
+  $('paydayExampleDate').textContent = 'Payday · ' + fmt(payday, {
+    weekday: 'long', day: 'numeric', month: 'short', year: 'numeric'
+  });
+}
+$('paydayDelayDays').oninput = previewPayday;
 
 function showRate(date) {
   const job = jobFor(editingJobId);
@@ -208,6 +222,7 @@ $('jobForm').onsubmit = (event) => {
   const rates = (original?.rates ?? []).filter((r) => r.effectiveFrom !== $('rateHistory').value);
   const job = {
     id: original?.id ?? newId(), name, startDate: $('jobStart').value, endDate: $('jobEnd').value || null,
+    paydayDelayDays: $('paydayDelayDays').valueAsNumber,
     rates: [...rates, entry], rateOverrides: original?.rateOverrides ?? {}, payDates: original?.payDates ?? {}
   };
   try {

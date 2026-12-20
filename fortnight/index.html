@@ -293,7 +293,7 @@
           </table>
           <p class="note" id="totalPackage"></p>
           <p class="note">
-            Take-home pay estimates PAYG for each job using its pay date, or the period end if unset.
+            Take-home pay estimates PAYG using each job’s scheduled payday or the actual date you enter.
             It excludes study loan withholding, tax offsets, family Medicare adjustments and other payslip deductions.
           </p>
         </section>
@@ -414,7 +414,7 @@
           </div>
           <p class="note">This date determines the financial year and estimated PAYG. Future payments appear in reports on payday.</p>
           <div class="settings-group form-actions">
-            <button type="button" id="clearPayDate" class="settings-action">Use period end</button>
+            <button type="button" id="clearPayDate" class="settings-action">Use scheduled payday</button>
           </div>
         </div>
       </form>
@@ -591,6 +591,21 @@
               </div>
             </div>
           </section>
+          <section aria-labelledby="paydayTitle">
+            <h3 id="paydayTitle">Payday</h3>
+            <div class="settings-group">
+              <div class="form-row">
+                <label for="paydayDelayDays">Days after period end</label>
+                <input id="paydayDelayDays" type="number" inputmode="numeric" min="0" max="32767" step="1"
+                  required aria-describedby="paydayHelp" />
+              </div>
+              <output id="paydayPreview" for="paydayDelayDays" class="job-row-details">
+                <span class="small muted" id="paydayExamplePeriod"></span>
+                <strong class="job-row-name" id="paydayExampleDate"></strong>
+              </output>
+            </div>
+            <p class="note" id="paydayHelp">Count calendar days. Use 0 for the last day of the fortnight. This applies to past and future periods unless you’ve set an actual pay date.</p>
+          </section>
           <section aria-labelledby="rateTitle">
             <h3 id="rateTitle">Pay rate history</h3>
             <div class="settings-group">
@@ -682,7 +697,7 @@
             <details class="note settings-help">
               <summary>How pay is calculated</summary>
               <div>
-                <p>Hourly pay and super use the shift date. Allowance and PAYG use your last day of employment in each fortnight.</p>
+                <p>Hourly pay and super use the shift date. Your last employed day in the fortnight determines the allowance and withholding scale. The pay date determines the PAYG rates and financial year.</p>
                 <p>ATO Schedule 1 estimates cover 1 July 2024 to 30 June 2027.</p>
               </div>
             </details>

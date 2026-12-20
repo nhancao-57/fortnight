@@ -1489,6 +1489,13 @@ h3 {
   min-width: 0;
   gap: 5px;
 }
+#paydayPreview {
+  padding-block: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#paydayExampleDate {
+  color: var(--green);
+}
 /* Settings, jobs and course breaks share the calendar's row hierarchy. */
 .settings-screen:not(.sheet) .modal-body {
   line-height: var(--row-line-height);
@@ -1561,6 +1568,9 @@ h3 {
   text-overflow: ellipsis;
 }
 @media screen and (max-width: 400px) {
+  #paydayDelayDays {
+    flex-basis: 3.5em;
+  }
   #jobForm .form-row:has(#jobName, .form-choice) {
     display: block;
     padding-top: 10px;

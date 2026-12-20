@@ -314,6 +314,11 @@ button:enabled:active, summary:active, .theme-option:active { scale: none; }
 #jobForm .form-row:has(#jobName, #withholdingScale), #jobForm .check,
 #shiftTiming :is(.row-help, output) { grid-column: 1 / -1; }
 #jobForm :is(.settings-action, .check) { justify-self: start; }
+#paydayPreview {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--subtle);
+}
 #jobForm [aria-labelledby=hourlyTitle] .settings-group {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }

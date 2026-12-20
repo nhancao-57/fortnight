@@ -18,7 +18,7 @@ function payForShifts(periodStart, periodEnd, paid) {
     if (lastDay < periodStart || lastDay < job.startDate) continue;
     const terms = rateAt(job, lastDay);
     if (jobShifts.length || (terms?.allowanceMode === 'every_fortnight' && (!job.archived || job.endDate)))
-      jobPay.push(calculateJob(job, jobShifts, periodEnd, terms));
+      jobPay.push(calculateJob(job, jobShifts, periodStart, terms));
   }
   const gross = sum(jobPay, (pay) => pay.gross);
   const withholding = jobPay.some((pay) => pay.withholding === null)
@@ -97,7 +97,7 @@ function dailyWages(job, date, hours) {
   return round(round(hours) * rate(date, job));
 }
 
-function calculateJob(job, paid, periodEnd, terms) {
+function calculateJob(job, paid, periodStart, terms) {
   const buckets = new Map();
   const labels = { weekday: 'Weekday', saturday: 'Saturday', sunday: 'Sunday' };
   const days = new Map();
@@ -121,7 +121,7 @@ function calculateJob(job, paid, periodEnd, terms) {
   const groups = [...buckets.values()];
   const allowance = terms.allowanceMode === 'none' ? 0 : terms.allowance;
   const gross = round(sum(groups, (g) => g.amount) + allowance);
-  const payDate = job.payDates?.[add(periodEnd, -13)] ?? periodEnd;
+  const payDate = paydayFor(job, periodStart);
   const withholding = fortnightlyWithholding(gross, payDate, terms.withholdingScale);
   const superAmount = groups.reduce((n, g) => n + g.amount * g.superRate, 0) +
     (terms.includeAllowance ? allowance * terms.superRate : 0);
@@ -160,7 +160,8 @@ function renderBreakdown(pay) {
   }
   for (const { job, groups, allowance, hours, gross, payDate } of pay.jobPay) {
     const title = addRow(job.name, hrs(hours), gross, 'breakdown-job');
-    const edit = node('button', 'pay-date-link', job.payDates?.[start] ? 'Pay date ' + rateDate(payDate) : 'Set pay date');
+    const label = job.payDates?.[start] ? 'Pay date' : 'Expected payday';
+    const edit = node('button', 'pay-date-link', label + ' · ' + rateDate(payDate));
     edit.type = 'button';
     edit.setAttribute('aria-haspopup', 'dialog');
     edit.setAttribute('aria-label', 'Edit pay date for ' + job.name + ', ' + rateDate(payDate));

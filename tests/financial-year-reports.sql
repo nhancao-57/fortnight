@@ -42,8 +42,16 @@ begin
   assert report.hours = 4 and report.gross = 178.01 and report.employer_super = 20.24;
 
   -- Only A's June fortnight moves to July. B also has one allowance-only fortnight.
+  update public.jobs set payday_delay_days = 8 where id = a;
+  assert (select pay_date from public.financial_year_payments where job_id = a) = date '2024-07-08';
+  select * into strict report from public.financial_year_reports where fy_start_year = 2024;
+  assert report.gross = 158.01 and report.estimated_date_count = 2;
+  assert (select gross from public.financial_year_reports where fy_start_year = 2023) = 26;
+
+  -- A manual payday overrides the schedule, including across the FY boundary.
   insert into public.job_pay_dates (job_id, period_start, pay_date)
     values (a, '2024-06-17', '2024-07-01');
+  assert (select pay_date from public.financial_year_payments where job_id = a) = date '2024-07-01';
   select * into strict report from public.financial_year_reports where fy_start_year = 2024;
   assert report.gross = 158.01 and report.allowances = 18 and report.estimated_date_count = 1;
   assert (select gross from public.financial_year_reports where fy_start_year = 2023) = 26;
@@ -55,6 +63,12 @@ begin
   update public.shifts set manual_hours = 3 where job_id = a and work_date = date '2024-06-30';
   select * into strict report from public.financial_year_reports where fy_start_year = 2023;
   assert report.gross = 233.01 and report.estimated_date_count = 1 and report.status = 'finalised';
+  delete from public.job_pay_dates where job_id = a;
+  assert (select pay_date from public.financial_year_payments where job_id = a) = date '2024-07-08';
+  assert (select gross from public.financial_year_reports where fy_start_year = 2023) = 26;
+  -- Keep a private row for the account isolation checks below.
+  insert into public.job_pay_dates (job_id, period_start, pay_date)
+    values (a, '2024-06-17', '2024-06-30');
 end;
 $$;
 
