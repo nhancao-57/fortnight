@@ -125,7 +125,7 @@ async function loadReports(restoreScroll) {
     const sameYear = reportRoute.year === report.fy_start_year;
     const scroll = sameYear ? restoreScroll ?? body.scrollTop : 0;
     const focused = document.activeElement;
-    const paymentKey = focused.dataset.paymentKey;
+    const paymentKey = focused?.dataset.paymentKey;
     if (!sameYear) reportRoute.month = undefined;
     renderReport(years, report, payments);
     reportRoute.year = report.fy_start_year;
@@ -170,6 +170,10 @@ function renderReport(years, report, payments) {
   $('reportStatus').textContent = ytd ? 'Year to date' : 'Finalised';
   $('reportStatus').classList.toggle('finalised', !ytd);
   $('reportRange').textContent = rateDate(report.fy_start) + ' – ' + rateDate(report.report_through);
+  $('reportEmpty').hidden = Boolean(payments.length);
+  for (const section of $('reportContent').querySelectorAll('section, #reportFootnote'))
+    section.hidden = !payments.length;
+  if (!payments.length) return;
   $('reportGross').textContent = money(report.gross);
   renderReportChart(months, report);
   const summary = $('reportSummary');
@@ -189,8 +193,6 @@ function renderReport(years, report, payments) {
   $('reportTax').textContent = withholding === null
     ? 'PAYG rates are unavailable for some payments. Take-home pay cannot be estimated for the full period.'
     : 'Take-home pay is gross pay less estimated PAYG for each job and fortnight.';
-  $('reportEmpty').hidden = Boolean(payments.length);
-  $('reportJobSection').hidden = $('reportPaymentSection').hidden = !payments.length;
   $('reportJobs').replaceChildren(...jobs.map(job => {
     const row = node('div', 'report-row');
     row.append(reportRowLabel(job.id, hrs(job.hours)), node('strong', '', money(job.gross)));
@@ -200,7 +202,7 @@ function renderReport(years, report, payments) {
   const estimates = Number(report.estimated_date_count);
   $('reportFootnote').textContent = (estimates
     ? `${estimates} ${estimates === 1 ? 'payment uses' : 'payments use'} the job’s scheduled payday. `
-    : '') + (payments.length ? 'Select a payment to edit its date. ' : '') +
+    : '') + 'Select a payment to edit its date. ' +
     (ytd ? 'Only payments through today are included.' : 'Corrections still update this finalised year.');
 }
 
@@ -222,10 +224,14 @@ function renderPaymentRows(payments) {
     const editable = job && periodFor(p.period_start) === p.period_start && job.payDates[p.period_start] === actual;
     const date = node('time', 'report-day');
     date.dateTime = p.pay_date;
-    date.append(node('span', '', fmt(p.pay_date, { weekday: 'short' })), node('b', '', Number(p.pay_date.slice(-2))));
+    date.setAttribute('aria-hidden', 'true');
+    date.append(node('span', '', fmt(p.pay_date, { month: 'short' })), node('b', '', Number(p.pay_date.slice(-2))));
     const amount = node('strong', '', p.takeHome === null ? '—' : money(p.takeHome));
-    if (p.takeHome === null) amount.setAttribute('aria-label', 'Take-home pay unavailable');
-    row.append(date, reportRowLabel(p.job_id, actual ? 'Actual pay date' : 'Estimated pay date'), amount);
+    const status = actual ? 'Actual' : 'Estimated';
+    const detail = fmt(p.pay_date, { weekday: 'short' }) + ' · ' + status;
+    const spokenAmount = p.takeHome === null ? 'Take-home pay unavailable' : 'Take-home pay ' + amount.textContent;
+    row.setAttribute('aria-label', `${job?.name ?? 'Unknown job'}, ${status} pay date ${rateDate(p.pay_date)}, ${spokenAmount}`);
+    row.append(date, reportRowLabel(p.job_id, detail), amount);
     if (editable) {
       row.setAttribute('aria-haspopup', 'dialog');
       row.append(node('span', 'chevron chevron-right'));
