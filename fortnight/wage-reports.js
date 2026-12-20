@@ -56,8 +56,8 @@ function reportYearLabel(year) {
 // One PAYG calculation per job and fortnight, even for two payments on the same date.
 function reportBreakdown(report, payments) {
   const months = Array(12).fill(0);
+  const monthlyWithholding = Array(12).fill(0);
   const jobs = new Map();
-  let withholding = 0;
   const paymentRows = payments.map(payment => {
     const gross = Number(payment.gross);
     const index = financialMonth(payment.pay_date);
@@ -67,13 +67,21 @@ function reportBreakdown(report, payments) {
     job.hours = round(job.hours + Number(payment.hours));
     jobs.set(job.id, job);
     const tax = fortnightlyWithholding(gross, payment.pay_date, payment.withholding_scale);
-    withholding = tax === null || withholding === null ? null : withholding + tax;
+    const prior = monthlyWithholding[index];
+    monthlyWithholding[index] = tax === null || prior === null ? null : prior + tax;
     return { ...payment, takeHome: tax === null ? null : round(gross - tax) };
   });
   // A concurrent edit can change the two views between requests.
   if (payments.length !== Number(report.payment_count) || sum(months, n => n) !== Number(report.gross))
     throw Error('Report changed while loading.');
-  return { months, jobs: [...jobs.values()].sort((a, b) => b.gross - a.gross), withholding, paymentRows };
+  const withholding = monthlyWithholding.includes(null) ? null : sum(monthlyWithholding, n => n);
+  const monthlyTakeHome = months.map((gross, i) =>
+    monthlyWithholding[i] === null ? null : round(gross - monthlyWithholding[i]));
+  const takeHome = withholding === null ? null : round(report.gross - withholding);
+  return {
+    months, monthlyWithholding, monthlyTakeHome, withholding, takeHome,
+    jobs: [...jobs.values()].sort((a, b) => b.gross - a.gross), paymentRows
+  };
 }
 
 function setReportBusy(busy) {
@@ -156,8 +164,13 @@ $('reportYear').onchange = event => {
   void loadReports();
 };
 
+function reportAmount(amount) {
+  return amount === null ? '—' : money(amount);
+}
+
 function renderReport(years, report, payments) {
-  const { months, jobs, withholding, paymentRows } = reportBreakdown(report, payments);
+  const { months, monthlyWithholding, monthlyTakeHome, jobs, withholding, takeHome, paymentRows } =
+    reportBreakdown(report, payments);
   const ytd = report.status === 'ytd';
   selectedReportYear = report.fy_start_year;
   const picker = $('reportYear');
@@ -173,8 +186,11 @@ function renderReport(years, report, payments) {
   $('reportEmpty').hidden = Boolean(payments.length);
   for (const section of $('reportContent').querySelectorAll('section, #reportFootnote'))
     section.hidden = !payments.length;
-  $('reportGross').textContent = money(report.gross);
-  renderReportChart(months, report);
+  renderReportChart(report, {
+    gross: { months, total: report.gross },
+    takeHome: { months: monthlyTakeHome, total: takeHome },
+    withholding: { months: monthlyWithholding, total: withholding }
+  });
   const summary = $('reportSummary');
   summary.replaceChildren();
   function metric(label, value, cls) {
@@ -184,8 +200,8 @@ function renderReport(years, report, payments) {
   }
   metric('Wages', money(report.wages));
   metric('Allowances', money(report.allowances));
-  metric('Estimated PAYG', withholding === null ? '—' : money(withholding));
-  metric('Take-home pay', withholding === null ? '—' : money(round(report.gross - withholding)), 'report-net');
+  metric('Estimated PAYG', reportAmount(withholding));
+  metric('Take-home pay', reportAmount(takeHome), 'report-net');
   metric('Employer super', money(report.employer_super));
   metric('Paid hours', hrs(Number(report.hours)));
   metric('Paid shifts', report.shift_count);
@@ -250,12 +266,12 @@ function reportRowLabel(id, detail) {
   return label;
 }
 
-function renderReportChart(months, report) {
+function renderReportChart(report, series) {
+  const picker = $('reportMetric');
   const bars = $('reportBars');
-  const peak = Math.max(...months);
   const last = financialMonth(report.report_through);
   const first = report.fy_start + 'T00:00:00Z';
-  const dates = months.map((_, i) => {
+  const dates = series.gross.months.map((_, i) => {
     const date = new Date(first);
     date.setUTCMonth(date.getUTCMonth() + i);
     return date.toISOString().slice(0, 10);
@@ -270,7 +286,7 @@ function renderReportChart(months, report) {
     $('previousReportMonth').disabled = index === 0;
     $('nextReportMonth').disabled = index === last;
     $('reportMonth').replaceChildren(node('span', '', fmt(dates[index], { month: 'long', year: 'numeric' })),
-      node('strong', '', money(months[index])));
+      node('strong', '', reportAmount(series[reportRoute.metric].months[index])));
   }
   $('previousReportMonth').onclick = () => selectMonth(reportRoute.month - 1);
   $('nextReportMonth').onclick = () => selectMonth(reportRoute.month + 1);
@@ -283,19 +299,35 @@ function renderReportChart(months, report) {
     selectMonth(index);
     bars.children[reportRoute.month].focus({ preventScroll: true });
   };
-  bars.replaceChildren(...months.map((amount, index) => {
-    const name = fmt(dates[index], { month: 'long' });
+  const names = dates.map(date => fmt(date, { month: 'long' }));
+  bars.replaceChildren(...names.map((name, index) => {
     const button = node('button');
     button.type = 'button';
     button.disabled = index > last;
-    button.setAttribute('aria-label', name + (button.disabled ? ', upcoming' : ', ' + money(amount)));
-    const bar = node('span', 'report-bar');
-    bar.style.height = (peak ? 100 * amount / peak : 0) + '%';
     const tick = node('span', 'report-tick', name[0]);
     tick.dataset.rest = name.slice(1, 3);
-    button.append(bar, tick);
+    button.append(node('span', 'report-bar'), tick);
     button.onclick = () => selectMonth(index);
     return button;
   }));
-  selectMonth(Math.min(reportRoute.month ?? last, last));
+  function selectMetric() {
+    reportRoute.metric = picker.value;
+    const { months, total } = series[picker.value];
+    const peak = Math.max(0, ...months);
+    $('reportChartTotal').textContent = reportAmount(total);
+    $('reportEstimate').textContent = total === null ? 'PAYG unavailable' : picker.value === 'gross' ? '' : 'Estimated';
+    bars.setAttribute('aria-label', picker.selectedOptions[0].textContent + ' by month');
+    months.forEach((amount, index) => {
+      const button = bars.children[index];
+      const value = amount === null ? 'unavailable' : money(amount);
+      button.setAttribute('aria-label', names[index] + ', ' + (button.disabled ? 'upcoming' : value));
+      const bar = button.firstElementChild;
+      bar.hidden = amount === null;
+      bar.style.height = (peak && amount ? 100 * amount / peak : 0) + '%';
+    });
+    selectMonth(Math.min(reportRoute.month ?? last, last));
+  }
+  picker.value = reportRoute.metric ?? 'gross';
+  picker.onchange = selectMetric;
+  selectMetric();
 }

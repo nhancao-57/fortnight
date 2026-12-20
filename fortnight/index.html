@@ -370,10 +370,20 @@
               <span id="reportRange" class="muted"></span>
               <select id="reportYear" aria-label="Financial year" aria-describedby="reportRange"></select>
             </label>
-            <section class="report-chart" aria-label="Gross pay by month">
-              <div class="report-caption">Gross pay</div>
-              <strong id="reportGross"></strong>
-              <div id="reportBars" role="group" aria-label="Monthly gross pay"></div>
+            <section class="report-chart" aria-label="Monthly pay chart">
+              <div class="report-chart-head">
+                <label class="report-metric">
+                  <select id="reportMetric" aria-label="Chart amount">
+                    <option value="gross">Gross pay</option>
+                    <option value="takeHome">Take-home pay</option>
+                    <option value="withholding">Tax withheld</option>
+                  </select>
+                  <span class="chevron chevron-down" aria-hidden="true"></span>
+                </label>
+                <span id="reportEstimate" class="muted"></span>
+              </div>
+              <strong id="reportChartTotal" aria-live="polite"></strong>
+              <div id="reportBars" role="group"></div>
               <div class="report-month-nav">
                 <button type="button" id="previousReportMonth" aria-label="Previous month">
                   <span class="chevron chevron-left" aria-hidden="true"></span>
