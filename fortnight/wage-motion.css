@@ -50,6 +50,7 @@ button, summary { min-width: 44px; min-height: 44px; }
 .app-menu-panel button { background-color: transparent; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .account-spinner { animation: signing-in .8s steps(8) infinite; }
   button, summary, .theme-option {
     transition: scale var(--motion-normal) var(--ease-spring),
       background-color var(--motion-quick) var(--ease-smooth);
@@ -86,6 +87,9 @@ button, summary { min-width: 44px; min-height: 44px; }
   .visa-ring #barFill {
     transition: stroke-dasharray var(--motion-settle) var(--ease-smooth);
   }
+}
+@keyframes signing-in {
+  to { transform: rotate(1turn); }
 }
 @keyframes pop-in {
   from { transform: translateY(-4px) scale(.96); opacity: 0; }
@@ -192,7 +196,6 @@ html:has(dialog[open]) { overflow: hidden; }
     outline: 2px solid transparent;
     outline-offset: -2px;
   }
-  .touch-input .account-field input:focus { border-color: var(--green); }
   .touch-input .form-row > input:focus {
     box-shadow: inset 0 -2px var(--green);
   }
