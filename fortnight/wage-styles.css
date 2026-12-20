@@ -349,13 +349,13 @@ a {
   }
   .account-wordmark {
     flex-direction: column;
-    gap: 16px;
+    gap: clamp(8px, 2dvh, 16px);
   }
   .account-wordmark img {
-    width: 84px;
-    height: 84px;
+    width: clamp(52px, 12dvh, 84px);
+    height: auto;
     border: 0;
-    border-radius: 20px;
+    border-radius: 24%;
     box-shadow: 0 5px 14px var(--shadow);
   }
   .account-wordmark strong {
@@ -392,7 +392,7 @@ a {
     stroke-linejoin: round;
   }
   #loginForm {
-    margin-top: 30px;
+    margin-top: clamp(16px, 4dvh, 30px);
   }
   .account-field {
     grid-template-columns: 46px minmax(0, 1fr);
@@ -406,8 +406,9 @@ a {
     border-radius: 0 0 16px 16px;
   }
   .account-field label {
-    display: grid;
-    place-items: center;
+    display: flex;
+    justify-content: center;
+    align-items: center;
     padding-left: 4px;
     color: var(--muted);
     font-size: 0;
@@ -496,8 +497,8 @@ a {
     stroke-width: 2.5;
   }
 }
-@media screen and (max-width: 700px) and (min-height: 440px),
-  screen and (hover: none) and (pointer: coarse) and (min-height: 440px) {
+@media screen and (max-width: 700px) and (min-height: 360px),
+  screen and (hover: none) and (pointer: coarse) and (min-height: 360px) {
   .account-panel:has(.account-message:not(:empty)):has(.error:empty) .account-actions {
     position: absolute;
     inset: auto 0 max(16px, env(safe-area-inset-bottom));
