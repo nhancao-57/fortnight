@@ -213,6 +213,12 @@ html:has(dialog[open]) { overflow: hidden; }
   .app-bar:not(.compact) #compactPeriod { transform: translateY(5px); }
   .app-bar.compact { box-shadow: 0 1px 0 var(--line); }
   .app-menu-panel { inset-block-start: calc(100% + 2px); }
+  /* Touch browsers can keep :active on the trigger after a quick menu selection. */
+  .touch-input .app-menu:not([open]) > summary {
+    background-color: transparent;
+    scale: none;
+    transition: none;
+  }
   /* List rows highlight in place, keeping the tap target under the finger. */
   :is(.day, .app-menu-panel, .settings-group, .week-picker, .shift-actions) button:enabled:active {
     scale: none;
