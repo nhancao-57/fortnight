@@ -136,13 +136,17 @@ for (const engine of [chromium, webkit]) {
           await page.locator('#appMenuToggle').click();
           await page.locator('#settingsBtn').click();
           const body = page.locator('#settingsDialog .modal-body');
-          await body.waitFor();
+          // Let WebKit finish scrolling the autofocus heading into view.
+          const waitForLayout = async () => {
+            await body.waitFor();
+            await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+          };
+          await waitForLayout();
           await body.evaluate(element => { element.scrollTop = 180; });
           await page.waitForFunction(() => editorStack.at(-1)?.route.scroll === 180);
           await page.goBack();
           await page.goForward();
-          await body.waitFor();
-          await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+          await waitForLayout();
           assert.equal(await body.evaluate(element => element.scrollTop), 180);
         }
         assert.deepEqual(errors, []);
