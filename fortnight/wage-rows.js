@@ -4,12 +4,13 @@
 // across feed refreshes, while the database uses UUIDs for saved shifts.
 const trackerTables = [
   'user_settings', 'jobs', 'job_pay_rates', 'rate_overrides',
-  'shifts', 'course_breaks', 'dismissed_roster_drafts', 'job_pay_dates'
+  'shifts', 'course_breaks', 'dismissed_roster_drafts', 'job_pay_dates', 'tax_brackets'
 ];
 
 function rowKey(table, row) {
   switch (table) {
     case 'user_settings': return row.user_id;
+    case 'tax_brackets': return row.fy_start_year + ':' + row.threshold;
     case 'job_pay_rates': return row.job_id + ':' + row.effective_from;
     case 'rate_overrides': return row.job_id + ':' + row.work_date;
     case 'job_pay_dates':
@@ -24,6 +25,8 @@ function toRows(userId, model) {
   const { settings, jobs, shifts, dismissedRosterDrafts } = model;
   const rows = {
     user_settings: [{ payroll_anchor: settings.anchor, compliance_enabled: settings.compliance }],
+    tax_brackets: settings.taxBrackets.map(({ year, threshold, rate }) =>
+      ({ fy_start_year: year, threshold, rate_percent: rate })),
     jobs: jobs.map((job) => ({
       id: job.id, name: job.name, start_date: job.startDate, end_date: job.endDate,
       is_archived: Boolean(job.archived), payday_delay_days: job.paydayDelayDays ?? 0
@@ -58,6 +61,11 @@ function toRows(userId, model) {
   return rows;
 }
 
+function taxBracketsFromRows(rows) {
+  return rows.map(({ fy_start_year, threshold, rate_percent }) =>
+    ({ year: fy_start_year, threshold, rate: rate_percent }));
+}
+
 function fromRows(rows) {
   const settings = rows.user_settings[0];
   const jobs = new Map(rows.jobs.map((j) => [j.id, {
@@ -80,6 +88,7 @@ function fromRows(rows) {
     settings: {
       anchor: settings?.payroll_anchor ?? monday(today()),
       compliance: settings?.compliance_enabled ?? true,
+      taxBrackets: taxBracketsFromRows(rows.tax_brackets),
       courseBreaks: rows.course_breaks.map((b) => ({
         id: b.id, start: b.start_date, end: b.end_date, name: b.name
       }))

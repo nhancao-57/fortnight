@@ -403,6 +403,18 @@
               <strong>No payments yet</strong>
               <p>Worked shifts appear here on payday. You can check each job’s expected payday in Wage breakdown.</p>
             </div>
+            <section id="reportTaxSection" aria-labelledby="reportTaxTitle">
+              <h3 id="reportTaxTitle">Income tax estimate</h3>
+              <div class="settings-group tax-estimate">
+                <div id="taxResult" role="status" aria-atomic="true"></div>
+                <button id="reportBrackets" type="button" class="course-breaks" aria-haspopup="dialog" aria-controls="taxBracketDialog">
+                  <span id="reportBracketLabel">Tax brackets</span>
+                  <span class="chevron chevron-right" aria-hidden="true"></span>
+                </button>
+                <button id="retryTax" type="button" class="settings-action" hidden>Retry estimate</button>
+              </div>
+              <p id="taxEstimateNote" class="note"></p>
+            </section>
             <section class="report-summary" aria-labelledby="reportSummaryTitle">
               <h3 id="reportSummaryTitle">Pay summary</h3>
               <dl id="reportSummary" class="settings-group"></dl>
@@ -488,7 +500,12 @@
                 YTD &amp; finalised years
                 <span class="chevron chevron-right" aria-hidden="true"></span>
               </button>
+              <button id="settingsTaxBrackets" class="course-breaks" type="button" aria-haspopup="dialog" aria-controls="taxBracketDialog">
+                Tax brackets
+                <span class="chevron chevron-right" aria-hidden="true"></span>
+              </button>
             </div>
+            <p class="note" id="bracketStatus" role="status"></p>
           </section>
           <section aria-labelledby="visaSettingsTitle">
             <h3 id="visaSettingsTitle">Student visa compliance</h3>
@@ -536,6 +553,63 @@
             <input type="file" accept="application/json,.json" id="importFile" hidden />
             <p class="note">Importing replaces this account’s tracker data.</p>
           </section>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="taxBracketDialog" class="settings-screen" aria-labelledby="taxBracketTitle">
+      <form id="taxBracketForm">
+        <div class="modal-head">
+          <button type="button" class="settings-nav" data-close="taxBracketDialog">Cancel</button>
+          <h2 id="taxBracketTitle" tabindex="-1" autofocus>Tax brackets</h2>
+          <button type="submit" class="settings-nav">Save</button>
+        </div>
+        <p id="bracketError" class="error" role="alert"></p>
+        <div class="modal-body">
+          <label class="report-picker">
+            <span class="report-year" aria-hidden="true">
+              <span id="bracketYearLabel"></span>
+              <span class="chevron chevron-down"></span>
+            </span>
+            <span id="bracketRange" class="muted"></span>
+            <select id="bracketYear" aria-label="Financial year" aria-describedby="bracketRange"></select>
+          </label>
+          <section aria-labelledby="bracketRatesTitle">
+            <h3 id="bracketRatesTitle">Marginal rates</h3>
+            <div class="settings-group">
+              <div class="bracket-grid bracket-head" aria-hidden="true">
+                <span>Income over ($)</span><span>Rate (%)</span>
+              </div>
+              <div id="bracketRows"></div>
+              <button id="addBracket" type="button" class="settings-action">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8 12h8m-4-4v8" />
+                </svg>
+                Add bracket
+              </button>
+            </div>
+            <p class="note">Each rate applies only to income above its threshold, up to the next one. Enter 0% for a tax-free band. The last rate has no upper limit.</p>
+            <template id="bracketTemplate">
+              <div class="bracket-grid" role="group">
+                <span class="form-row">
+                  <input name="threshold" aria-label="Income over, in dollars" placeholder="Threshold" type="number" inputmode="decimal" min="0.01" max="9999999999.99" step="0.01" required />
+                </span>
+                <span class="form-row">
+                  <input name="rate" aria-label="Tax rate, percent" placeholder="Rate" type="number" inputmode="decimal" min="0" max="100" step="0.01" required />
+                </span>
+                <button type="button" class="danger" aria-label="Remove bracket">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" /><path d="M8 12h8" />
+                  </svg>
+                </button>
+              </div>
+            </template>
+          </section>
+          <div class="settings-group form-actions">
+            <button id="copyBrackets" type="button" class="settings-action" hidden></button>
+            <button id="clearBrackets" type="button" class="settings-action danger" hidden>Remove this year’s brackets</button>
+          </div>
         </div>
       </form>
     </dialog>
@@ -960,6 +1034,7 @@
     <script src="wage-rows.js"></script>
     <script src="wage-sync.js"></script>
     <script src="wage-reports.js"></script>
+    <script src="wage-brackets.js"></script>
     <script src="wage-motion.js"></script>
     <script src="wage-gestures.js"></script>
     <script src="wage-account.js"></script>

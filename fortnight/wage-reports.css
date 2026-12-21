@@ -112,7 +112,7 @@
   height: 8px;
   margin-right: 3px;
 }
-#reportYear, #reportMetric {
+#reportYear, #reportMetric, #bracketYear {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -139,7 +139,7 @@ html:not(.touch-input) :is(.report-picker, .report-metric):has(:focus-visible) {
   color: var(--muted);
   box-shadow: inset 0 0 0 1px var(--line);
 }
-#reportRange {
+#reportRange, #bracketRange {
   grid-column: 1 / -1;
   font-size: var(--type-detail);
 }
@@ -148,6 +148,91 @@ html:not(.touch-input) :is(.report-picker, .report-metric):has(:focus-visible) {
   padding: 16px 16px 3px;
   background: var(--surface);
 }
+.bracket-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(68px, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+}
+.bracket-head {
+  padding-block: 13px 8px;
+  font-size: var(--type-detail);
+  color: var(--muted);
+  font-weight: 500;
+}
+#bracketRows .bracket-grid + .bracket-grid {
+  border-top: 1px solid var(--line);
+}
+#bracketRows input {
+  flex: auto;
+  width: 100%;
+  text-align: left;
+}
+#bracketRows input:placeholder-shown {
+  padding-left: 9px;
+  box-shadow: inset 0 0 0 1px var(--field-border);
+}
+#bracketRows input[readonly] {
+  color: var(--muted);
+  background: var(--subtle);
+  padding-left: 9px;
+}
+#bracketRows button {
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 8px;
+}
+#bracketRows svg {
+  width: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+#reportTaxSection { margin-top: 18px; }
+#taxResult {
+  padding-block: 14px;
+}
+.tax-amounts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--type-detail);
+}
+.tax-amounts div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+}
+.tax-amounts dt { color: var(--muted); }
+.tax-amounts dd {
+  margin: 0 0 0 auto;
+  font-weight: 500;
+}
+.tax-amounts :is(.tax-refund, .tax-owing) {
+  margin: -4px -4px 5px;
+  padding: 10px;
+  border-radius: 10px;
+  color: var(--green);
+  background: var(--pale);
+  font-size: var(--type-body);
+  font-weight: 600;
+}
+.tax-amounts .tax-owing {
+  color: var(--red);
+  background: var(--danger-bg);
+}
+.tax-amounts :is(.tax-refund, .tax-owing) dt { color: inherit; }
+.tax-amounts :is(.tax-refund, .tax-owing) dd {
+  font-size: var(--type-heading);
+  letter-spacing: -.025em;
+  font-weight: 650;
+}
+.tax-unavailable { margin: 10px 0 0; }
+#reportBrackets { color: var(--green); }
+#taxEstimateNote:empty { display: none; }
 #reportContent .report-summary {
   margin-top: 20px;
 }
@@ -334,6 +419,13 @@ html:not(.touch-input) :is(.report-picker, .report-metric):has(:focus-visible) {
   .report-tick::after { content: attr(data-rest); }
 }
 @media screen and (min-width: 701px) and (hover: hover) and (pointer: fine) {
+  #settingsTaxBrackets, .tax-estimate #retryTax { margin-top: 6px; }
+  .bracket-head { padding: 0 0 2px; }
+  #bracketRows .bracket-grid + .bracket-grid { border: 0; }
+  #bracketRows input:placeholder-shown { box-shadow: none; }
+  #addBracket { margin-top: 8px; }
+  #taxResult { padding: 0 0 10px; }
+  .tax-amounts :is(.tax-refund, .tax-owing) { margin: 0 0 5px; }
   #reportsDialog { height: min(840px, 100dvh - 48px); }
   #reportsForm { height: 100%; }
   #reportsForm .modal-body { flex: 1; }

@@ -19,7 +19,8 @@ async function fetchCloudRequest(input, init) {
       !cloudPublishableKey.startsWith('sb_publishable_')) return response;
 
   const url = new URL(input);
-  if (url.origin !== cloudOrigin || ![...trackerTables, 'financial_year_reports', 'financial_year_payments']
+  if (url.origin !== cloudOrigin || ![...trackerTables, 'financial_year_reports', 'financial_year_payments',
+      'rpc/estimate_financial_year_tax']
       .some((t) => url.pathname === `/rest/v1/${t}`) ||
       url.searchParams.has('apikey')) return response;
   const error = await response.clone().json().catch(() => null);
@@ -79,6 +80,10 @@ async function readCloud(account) {
 function readDraft(account) {
   try {
     const draft = JSON.parse(sessionStorage.getItem(account.draftKey));
+    if (draft?.base && !('tax_brackets' in draft.base)) {
+      draft.base.tax_brackets = account.base.tax_brackets;
+      draft.data.settings.taxBrackets = taxBracketsFromRows(account.base.tax_brackets);
+    }
     // A draft from before pay dates were supported never edited those rows.
     if (draft?.base && !('job_pay_dates' in draft.base)) {
       draft.base.job_pay_dates = account.base.job_pay_dates;
@@ -208,8 +213,9 @@ function planChanges(base, wanted) {
   const steps = [
     ['shifts', 'remove'],
     ...['user_settings', 'jobs', 'job_pay_rates', 'shifts', 'rate_overrides', 'job_pay_dates',
-      'course_breaks', 'dismissed_roster_drafts'].map((table) => [table, 'save']),
-    ...['rate_overrides', 'job_pay_dates', 'job_pay_rates', 'jobs', 'course_breaks', 'dismissed_roster_drafts']
+      'course_breaks', 'dismissed_roster_drafts', 'tax_brackets'].map((table) => [table, 'save']),
+    ...['rate_overrides', 'job_pay_dates', 'job_pay_rates', 'jobs', 'course_breaks', 'dismissed_roster_drafts',
+      'tax_brackets']
       .map((table) => [table, 'remove'])
   ];
   return steps.flatMap(([table, action]) =>
@@ -222,7 +228,7 @@ async function writeCloud(account, model) {
   // An override-only edit also depends on the shift that opened the editor.
   // Check the starting state before any related writes, then keep per-row
   // version filters to catch races after this read.
-  if (account.recheck || changes.length > 1 || changes[0]?.table === 'rate_overrides') {
+  if (account.recheck || changes.length > 1 || ['rate_overrides', 'tax_brackets'].includes(changes[0]?.table)) {
     const remote = await readCloud(account);
     if (!canResume(account.base, remote, wanted)) {
       account.conflict = true;

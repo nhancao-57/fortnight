@@ -54,6 +54,7 @@ function openSettings() {
   $('anchor').value = s.anchor;
   $('compliance').checked = s.compliance;
   setSettingsBreaks(s.courseBreaks);
+  $('bracketStatus').textContent = 'Set rates for each financial year to estimate your refund or tax owing.';
   renderJobs();
   $('settingsError').textContent = '';
   settingsPageScroll = window.scrollY;
@@ -73,7 +74,7 @@ function calendarFocus(periodStart, week, currentDate) {
 
 $('settingsForm').onsubmit = (e) => {
   e.preventDefault();
-  const settings = { anchor: $('anchor').value, compliance: $('compliance').checked, courseBreaks: settingsBreaks };
+  const settings = { ...data.settings, anchor: $('anchor').value, compliance: $('compliance').checked, courseBreaks: settingsBreaks };
   try {
     if (periodFor(settings.anchor) !== settings.anchor &&
         data.jobs.some(job => Object.keys(job.payDates).some(date => periodFor(date) === date)) &&
@@ -246,7 +247,9 @@ $('removeJob').onclick = () => {
 
 // Backup and printing
 function prepareRestore(contents) {
-  const incoming = validate(JSON.parse(contents));
+  const backup = JSON.parse(contents);
+  const incoming = validate(backup);
+  if (!('taxBrackets' in backup.settings)) incoming.settings.taxBrackets = data.settings.taxBrackets;
   // Backups are portable. UUIDs from another account can already exist in
   // Supabase. Keep local IDs for known records and remap unfamiliar ones.
   const localJobs = new Set(data.jobs.map((job) => job.id));

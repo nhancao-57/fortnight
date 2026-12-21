@@ -116,6 +116,7 @@ function editorRoute(dialog) {
       switch (dialog.id) {
         case 'settingsDialog': openSettings(); break;
         case 'reportsDialog': openReports(); break;
+        case 'taxBracketDialog': openTaxBrackets(this.year); break;
         case 'payDateDialog': if (payment) openPayDate(payment.jobId, payment.period); break;
         case 'jobDialog': {
           const job = jobId && jobFor(jobId);

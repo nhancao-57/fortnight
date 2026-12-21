@@ -86,6 +86,8 @@ function reportBreakdown(report, payments) {
 
 function setReportBusy(busy) {
   $('reportContent').setAttribute('aria-busy', String(busy));
+  $('reportBrackets').disabled = busy;
+  $('retryTax').disabled = busy;
   $('reportProgress').hidden = !busy || $('reportContent').hidden;
 }
 
@@ -135,7 +137,8 @@ async function loadReports(restoreScroll) {
     const focused = document.activeElement;
     const paymentKey = focused?.dataset.paymentKey;
     if (!sameYear) reportRoute.month = undefined;
-    renderReport(years, report, payments);
+    const withholding = renderReport(years, report, payments);
+    void loadTaxEstimate(report, withholding, current);
     reportRoute.year = report.fy_start_year;
     $('reportNotice').hidden = true;
     $('reportContent').hidden = false;
@@ -163,6 +166,75 @@ $('reportYear').onchange = event => {
 
 function reportAmount(amount) {
   return amount === null ? '—' : money(amount);
+}
+
+async function fetchTaxEstimate(report, withholding) {
+  const { data: estimate, error, status } = await cloud.rpc('estimate_financial_year_tax', {
+    p_fy_start_year: report.fy_start_year,
+    p_taxable_income: Number(report.gross),
+    p_payg_withheld: withholding
+  }).single();
+  if (error) throw cloudRequestError(error, status);
+  return estimate;
+}
+
+function taxBalance({ refund, payable }) {
+  if (refund == null || payable == null) return null;
+  if (refund > 0) return { label: 'Estimated refund', amount: refund };
+  if (payable > 0) return { label: 'Estimated tax owing', amount: payable };
+  return { label: 'No balance owing', amount: 0 };
+}
+
+// A slow or unavailable tax calculation must not block the pay report.
+async function loadTaxEstimate(report, withholding, current) {
+  const result = $('taxResult');
+  const note = $('taxEstimateNote');
+  const retry = $('retryTax');
+  const year = reportYearLabel(report.fy_start_year);
+  $('reportTaxSection').hidden = false;
+  $('reportTaxTitle').textContent = report.status === 'ytd' ? 'Income tax estimate · YTD' : 'Income tax estimate';
+  $('reportBracketLabel').textContent = 'Tax brackets';
+  note.textContent = '';
+  retry.hidden = true;
+  if (!Number(report.payment_count)) {
+    result.textContent = 'Your estimate will appear after the first payment.';
+    return;
+  }
+  result.textContent = 'Calculating tax…';
+  let estimate;
+  try {
+    estimate = await fetchTaxEstimate(report, withholding);
+  } catch {
+    if (!current()) return;
+    result.textContent = 'Could not load your tax estimate.';
+    retry.hidden = false;
+    retry.onclick = () => loadTaxEstimate(report, withholding, current);
+    return;
+  }
+  if (!current()) return;
+  if (estimate.income_tax == null) {
+    result.textContent = `Set up ${year} rates to estimate your refund or tax owing.`;
+    $('reportBracketLabel').textContent = 'Set up tax brackets';
+    return;
+  }
+  $('reportBracketLabel').textContent = 'Edit tax brackets';
+  const balance = taxBalance(estimate);
+  const rows = node('dl', 'tax-amounts');
+  function amount(label, value, cls) {
+    const row = node('div', cls);
+    row.append(node('dt', '', label), node('dd', '', reportAmount(value)));
+    rows.append(row);
+  }
+  if (balance) amount(balance.label, balance.amount, estimate.payable > 0 ? 'tax-owing' : 'tax-refund');
+  amount('Gross pay', report.gross);
+  amount('Income tax', estimate.income_tax);
+  amount('Estimated PAYG', withholding);
+  result.replaceChildren(rows);
+  if (!balance) result.append(node('p', 'tax-unavailable', 'Refund or tax owing unavailable because PAYG is incomplete.'));
+  note.textContent = (report.status === 'ytd'
+    ? 'Uses gross pay to date as your full-year income. Future pay can change this estimate.'
+    : 'Uses gross pay for the financial year as taxable income.') +
+    ' Excludes deductions, offsets and levies.';
 }
 
 function renderReport(years, report, payments) {
@@ -216,6 +288,7 @@ function renderReport(years, report, payments) {
     ? `${estimates} ${estimates === 1 ? 'payment uses' : 'payments use'} the job’s scheduled payday. `
     : '') + 'Select a payment to edit its date. ' +
     (ytd ? 'Only payments through today are included.' : 'Corrections still update this finalised year.');
+  return withholding;
 }
 
 function renderPaymentRows(payments) {

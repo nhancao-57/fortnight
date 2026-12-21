@@ -50,7 +50,7 @@ const hrs = (n) => hourNumber(n) + ' h';
 // Tracker state and backup validation
 function emptyTrackerData() {
   return {
-    settings: { anchor: monday(today()), compliance: true, courseBreaks: [] },
+    settings: { anchor: monday(today()), compliance: true, courseBreaks: [], taxBrackets: [] },
     jobs: [],
     shifts: [],
     dismissedRosterDrafts: []
@@ -206,6 +206,24 @@ function rateAt(job, date) {
   return job.rates.findLast((entry) => entry.effectiveFrom <= date);
 }
 
+function validateTaxBrackets(brackets = []) {
+  if (!Array.isArray(brackets)) throw Error('Invalid tax brackets.');
+  const keys = new Set();
+  return brackets.map(entry => {
+    const { year, threshold, rate } = entry ?? {};
+    if (!Number.isInteger(year) || year < 1899 || year > 2099)
+      throw Error('Invalid financial year for tax brackets.');
+    if (!Number.isFinite(threshold) || threshold < 0 || threshold > 9999999999.99 || round(threshold) !== threshold)
+      throw Error('Enter a valid income threshold in dollars and cents.');
+    if (!Number.isFinite(rate) || rate < 0 || rate > 100 || round(rate) !== rate)
+      throw Error('Enter a rate from 0 to 100 with up to two decimal places.');
+    const key = year + ':' + threshold;
+    if (keys.has(key)) throw Error('Each bracket needs a different threshold.');
+    keys.add(key);
+    return { year, threshold, rate };
+  }).sort((a, b) => b.year - a.year || a.threshold - b.threshold);
+}
+
 function validate(obj, { allowExistingOverlaps = false } = {}) {
   if (!obj || typeof obj !== 'object' || !obj.settings || !Array.isArray(obj.shifts))
     throw Error('Invalid tracker backup.');
@@ -282,6 +300,7 @@ function validate(obj, { allowExistingOverlaps = false } = {}) {
     settings: {
       anchor,
       compliance,
+      taxBrackets: validateTaxBrackets(obj.settings.taxBrackets),
       courseBreaks: courseBreaks.map(({ id, start, end, name }) =>
         ({ id: isUuid(id) ? id : newId(), start, end, name: name ?? null }))
         .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end))

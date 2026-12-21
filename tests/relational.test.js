@@ -24,8 +24,9 @@ test('legacy backups get stable database UUIDs and round trip with added pay dat
   const app = blankTracker();
   const model = sample(app);
   model.jobs[0].payDates[date] = '2026-07-15';
+  model.settings.taxBrackets = [{ year: 2026, threshold: 0, rate: 10 }];
   const rows = app.toRows(owner, model);
-  assert.equal(Object.keys(rows).length, 8);
+  assert.equal(Object.keys(rows).length, 9);
   assert.equal(rows.job_pay_dates[0].pay_date, '2026-07-15');
   for (const records of Object.values(rows)) {
     assert.ok(records.length);
