@@ -156,8 +156,13 @@ function presentEditor(dialog) {
   const trigger = document.activeElement;
   editorStack.push({ dialog, route, initial: editorSnapshot(dialog), trigger });
   dialog.showModal();
-  body.scrollTop = route.scroll;
+  const scroll = route.scroll;
+  body.scrollTop = scroll;
   dialog.classList.toggle('compact', body.scrollTop > 28);
+  // WebKit may scroll back to the autofocus heading after showModal returns.
+  if (scroll) requestAnimationFrame(() => {
+    if (dialog.open && editorStack.at(-1)?.route === route && !body.scrollTop) body.scrollTop = scroll;
+  });
 }
 
 function editorClosed() {

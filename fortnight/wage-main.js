@@ -49,23 +49,28 @@ function renderForecast(drafts = visibleRosterDrafts()) {
 }
 
 // The native inputs own the values, validation and picker interactions.
+const pickerDate = new Intl.DateTimeFormat('en-AU', {
+  timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric'
+});
 function updatePickerLabels(root) {
   for (const input of root.querySelectorAll('.compact-picker input')) {
-    const date = input.getAttribute('type') === 'date';
     // Some browsers expose unsupported date/time controls as plain text fields.
     if (input.type === 'text') {
+      const date = input.getAttribute('type') === 'date';
       input.classList.add('picker-text');
       input.placeholder = date ? 'YYYY-MM-DD' : 'HH:MM';
       const valid = date
-        ? isDate(input.value) && input.value >= input.min && input.value <= input.max
+        ? isDate(input.value) && input.value >= input.min && (!input.max || input.value <= input.max)
         : clockTime.test(input.value);
       input.setCustomValidity(!input.value || valid ? '' : 'Enter a valid ' +
         (date ? 'date (YYYY-MM-DD).' : 'time (HH:MM).'));
       continue;
     }
-    input.nextElementSibling.textContent = date
-      ? input.value ? rateDate(input.value) : input.required ? 'Choose date' : 'None'
-      : input.value || 'Set time';
+    let label = input.value || 'Set time';
+    if (input.type === 'date') {
+      label = input.value ? pickerDate.format(input.valueAsDate) : input.required ? 'Choose date' : 'None';
+    }
+    input.nextElementSibling.textContent = label;
   }
   for (const select of root.querySelectorAll('.form-choice select')) {
     select.nextElementSibling.textContent = select.selectedOptions[0]?.textContent ?? '';
@@ -111,12 +116,11 @@ function openFromAppMenu(show) {
 }
 $('settingsBtn').onclick = () => openFromAppMenu(openSettings);
 $('appearanceButton').onclick = () => openFromAppMenu(() => showEditor($('appearanceDialog')));
-document.addEventListener('click', (event) => {
+function closeOutsideMenu(event) {
   if (appMenu.open && !appMenu.contains(event.target)) appMenu.open = false;
-});
-document.addEventListener('focusin', (event) => {
-  if (appMenu.open && !appMenu.contains(event.target)) appMenu.open = false;
-});
+}
+document.addEventListener('click', closeOutsideMenu);
+document.addEventListener('focusin', closeOutsideMenu);
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || !appMenu.open) return;
   event.preventDefault();
