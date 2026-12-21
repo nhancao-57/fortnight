@@ -2,6 +2,9 @@
 <html lang="en-AU">
   <head>
     <meta charset="utf-8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src https://hpmwothzhqgdevtrdviy.supabase.co" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
@@ -49,7 +52,7 @@
             <path d="M5 5l2.8 2.8" opacity=".9" />
           </svg>
           <p id="accountStatus" class="account-message" role="status">Checking session…</p>
-          <form id="loginForm" hidden>
+          <form id="loginForm" method="post" hidden>
             <div class="account-field">
               <label for="loginEmail">
                 <svg class="account-mobile" viewBox="0 0 24 24" aria-hidden="true">
@@ -1020,7 +1023,8 @@
     </dialog>
     <div id="toast" class="toast" role="status" hidden></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="vendor/supabase-2.120.1.min.js"
+      integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7"></script>
     <!-- Shared data uses the tax defaults. Load the account session after all UI handlers. -->
     <script src="wage-tax.js"></script>
     <script src="wage-data.js"></script>

@@ -199,5 +199,7 @@ if (cloud) {
   });
 } else {
   $('accountStatus').textContent = '';
-  $('accountError').textContent = 'Could not load Supabase. Check the connection and reload.';
+  $('accountError').textContent = globalThis.isSecureContext === false
+    ? 'Open Fortnight over HTTPS to sign in securely.'
+    : 'Could not load Supabase. Check the connection and reload.';
 }

@@ -1,0 +1,2 @@
+# Preserve the published browser bundle byte-for-byte for the integrity check.
+fortnight/vendor/*.min.js -text -diff

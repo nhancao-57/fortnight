@@ -2,13 +2,20 @@
 
 const cloudOrigin = 'https://hpmwothzhqgdevtrdviy.supabase.co';
 const cloudPublishableKey = 'sb_publishable_TeHFWVzh52J7MMaMI-SW5w_gKeJqlu3';
-const cloud = globalThis.supabase?.createClient(cloudOrigin, cloudPublishableKey, {
+// Do not start a session or restore saved credentials on an insecure HTTP page.
+const cloud = globalThis.isSecureContext === false ? null : globalThis.supabase?.createClient(cloudOrigin, cloudPublishableKey, {
   auth: { detectSessionInUrl: false },
   global: { fetch: fetchCloudRequest }
 });
 
 async function fetchCloudRequest(input, init) {
-  const callerSignal = init?.signal ?? (input instanceof Request ? input.signal : null);
+  const request = input instanceof Request ? input : null;
+  const url = new URL(request ? request.url : input);
+  if (url.origin !== cloudOrigin || url.protocol !== 'https:' || url.username || url.password)
+    throw Error('Unexpected cloud destination.');
+  // Apply to auth, table, RPC and roster calls, including the very first request.
+  init = { ...init, redirect: 'error', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' };
+  const callerSignal = init.signal ?? request?.signal;
   if (typeof AbortSignal.timeout === 'function' && (!callerSignal || typeof AbortSignal.any === 'function')) {
     const timeout = AbortSignal.timeout(15000);
     init = { ...init, signal: callerSignal ? AbortSignal.any([callerSignal, timeout]) : timeout };
@@ -18,8 +25,7 @@ async function fetchCloudRequest(input, init) {
       (typeof input !== 'string' && !(input instanceof URL)) ||
       !cloudPublishableKey.startsWith('sb_publishable_')) return response;
 
-  const url = new URL(input);
-  if (url.origin !== cloudOrigin || ![...trackerTables, 'financial_year_reports', 'financial_year_payments',
+  if (![...trackerTables, 'financial_year_reports', 'financial_year_payments',
       'rpc/estimate_financial_year_tax']
       .some((t) => url.pathname === `/rest/v1/${t}`) ||
       url.searchParams.has('apikey')) return response;
@@ -29,7 +35,7 @@ async function fetchCloudRequest(input, init) {
   // The gateway rejected the request before it could reach the table.
   // Retry with only the public project key in the URL and keep the session token in the header.
   url.searchParams.set('apikey', cloudPublishableKey);
-  return fetch(url, { ...init, redirect: 'error' });
+  return fetch(url, init);
 }
 
 function cloudRequestError(error, status) {
@@ -62,6 +68,7 @@ async function readTable(account, table, year) {
     for (const column of order) query = query.order(column);
     const { data: page, count, error, status } = await query.range(rows.length, rows.length + 499);
     if (error) throw cloudRequestError(error, status);
+    if (page.some(row => row.user_id !== account.id)) throw Error('Unexpected record owner.');
     if (expected !== undefined && count !== expected) throw Error('Tracker changed while loading.');
     expected = count;
     rows.push(...page);
@@ -185,7 +192,7 @@ async function changeRow(account, table, prev, next) {
     return;
   }
   if (error && !['23505', 'PGRST116'].includes(error.code)) throw cloudRequestError(error, status);
-  if (!saved || error) {
+  if (!saved || error || saved.user_id !== account.id) {
     account.conflict = true;
     return;
   }

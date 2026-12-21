@@ -193,7 +193,7 @@ test('retry after a partially completed save sends only the outstanding change',
 
 test('cloud reads handle lower page limits and reject a changing result set', async () => {
   const app = blankTracker();
-  const rows = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const rows = ['a', 'b', 'c'].map(id => ({ id, user_id: owner }));
   let second = { data: rows.slice(2), count: 3 };
   app.cloud.from = () => ({
     select() { return this; }, eq() { return this; }, order() { return this; },
