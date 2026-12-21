@@ -250,7 +250,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .sheet .modal-body { flex: 1 1 var(--editing-height, auto); }
   .sheet .modal-head {
     padding-top: 17px;
-    touch-action: pinch-zoom;
+    touch-action: var(--sheet-gestures, pinch-zoom);
     -webkit-user-select: none;
     user-select: none;
   }
@@ -266,7 +266,9 @@ html:has(dialog[open]) { overflow: hidden; }
     opacity: .5;
   }
   .sheet::backdrop { background: rgb(0 0 0 / 48%); }
-  html:not(.is-zoomed) :is(#calendar, .week-picker) { touch-action: pan-y pinch-zoom; }
+  html:not(.is-zoomed) :is(#calendar, .week-picker) {
+    touch-action: var(--vertical-gestures, pan-y pinch-zoom);
+  }
   /* A single shift's hit area also covers these labels. */
   .day-content:has(.shift:only-child) :is(.day-today, .day-total) {
     -webkit-user-select: none;

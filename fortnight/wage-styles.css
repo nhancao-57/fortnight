@@ -77,6 +77,15 @@ select,
 summary {
   touch-action: manipulation;
 }
+@media screen and (pointer: coarse) {
+  html, dialog {
+    touch-action: pan-x pan-y;
+  }
+  html {
+    --vertical-gestures: pan-y;
+    --sheet-gestures: none;
+  }
+}
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -574,7 +583,7 @@ a {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: none;
-  touch-action: pan-y pinch-zoom;
+  touch-action: var(--vertical-gestures, pan-y pinch-zoom);
   overflow-wrap: anywhere;
   padding: 5px;
   background: var(--surface);
@@ -2357,7 +2366,7 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   }
   html:not(.is-zoomed) .settings-screen .modal-body {
     overflow-x: hidden;
-    touch-action: pan-y pinch-zoom;
+    touch-action: var(--vertical-gestures, pan-y pinch-zoom);
   }
 
   /* Phones and tablets show one grouped list for the selected week. */

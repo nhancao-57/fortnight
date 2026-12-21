@@ -1,9 +1,25 @@
 'use strict';
 
 // A horizontal drag belongs either to one shift or to the week, never both.
-// Native scrolling, zooming and edge navigation keep priority.
+// Native scrolling and edge navigation keep priority.
 (() => {
   if (!document.documentElement) return;
+  // Match the primary input so resizing a desktop window never locks its zoom.
+  const touchDevice = matchMedia('screen and (pointer: coarse)');
+  const viewport = document.querySelector('meta[name="viewport"]');
+  const defaultViewport = viewport.content;
+  function updateZoom() {
+    viewport.content = touchDevice.matches
+      ? defaultViewport + ', maximum-scale=1, user-scalable=no'
+      : defaultViewport;
+  }
+  updateZoom();
+  touchDevice.addEventListener('change', updateZoom);
+  // Safari can ignore viewport limits. Leave single-finger scrolling native.
+  document.addEventListener('gesturestart', event => {
+    if (touchDevice.matches) event.preventDefault();
+  }, { passive: false });
+
   const calendar = $('calendar');
   const menu = $('shiftActions');
   const revealWidth = 88;

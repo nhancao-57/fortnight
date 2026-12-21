@@ -23,6 +23,14 @@ for (const engine of [chromium, webkit]) {
           return route.fulfill({ path: join(__dirname, '../fortnight', url.pathname) });
         });
         await page.goto('http://localhost/index.html');
+        const viewport = await page.locator('meta[name=viewport]').getAttribute('content');
+        assert.equal(viewport.includes('maximum-scale=1'), touch);
+        assert.equal(viewport.includes('user-scalable=no'), touch);
+        assert.equal(await page.evaluate(() => {
+          const pinch = new Event('gesturestart', { bubbles: true, cancelable: true });
+          document.body.dispatchEvent(pinch);
+          return pinch.defaultPrevented;
+        }), touch);
         await page.evaluate(() => {
           applySession(null);
           trackerAccount = { ready: true, dismissedShiftReminders: new Map() };
@@ -32,6 +40,7 @@ for (const engine of [chromium, webkit]) {
           $('tracker').hidden = false;
         });
         assert.equal(await page.locator('.calendar-week:visible').count(), touch ? 1 : 2);
+        if (touch) assert.equal(await page.locator('#calendar').evaluate(el => getComputedStyle(el).touchAction), 'pan-y');
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.ok(await page.evaluate(() => {
           const row = document.querySelector('.day.today');
