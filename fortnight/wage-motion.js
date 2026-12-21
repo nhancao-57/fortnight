@@ -74,6 +74,39 @@ function watchAmount(element) {
 const editorStack = [];
 const editorRoutes = [];
 let restoringRoute = false;
+
+function pushView(key) {
+  try {
+    history.pushState({ ...history.state, fortnightView: key }, '');
+    return key;
+  } catch {
+    // Sandboxed previews can disable same-document navigation.
+    return null;
+  }
+}
+
+function currentMenuRoute() {
+  const route = editorRoutes[0];
+  return route?.menu && history.state?.fortnightView === route.key ? route : null;
+}
+
+// Save the tracker's swipe-back preview before the summary's native click
+// opens the menu. A selected editor takes over this same history entry.
+appMenuToggle.addEventListener('click', () => {
+  if (!compactScreen.matches || appMenu.open || editorStack.length || currentMenuRoute()) return;
+  const key = pushView(newId());
+  if (key) editorRoutes.splice(0, editorRoutes.length, {
+    key, menu: true,
+    reopen() { appMenu.open = true; }
+  });
+});
+
+// A toggle event runs after the click that may have opened an editor.
+function releaseMenuRoute() {
+  if (!appMenu.open && currentMenuRoute()) history.back();
+}
+appMenu.addEventListener('toggle', releaseMenuRoute);
+
 function editorSnapshot(dialog) {
   // Appearance changes are applied and persisted as soon as a choice is made.
   if (dialog.id === 'appearanceDialog' || dialog.id === 'reportsDialog') return '';
@@ -145,13 +178,8 @@ function presentEditor(dialog) {
   const depth = editorStack.length;
   const route = restoringRoute ? editorRoutes[depth] : editorRoute(dialog);
   if (!restoringRoute) {
+    route.key = currentMenuRoute()?.key ?? pushView(route.key);
     editorRoutes.splice(depth, editorRoutes.length, route);
-    try {
-      history.pushState({ ...history.state, fortnightView: route.key }, '');
-    } catch {
-      // Sandboxed previews can disable same-document navigation.
-      route.key = null;
-    }
   }
   const trigger = document.activeElement;
   editorStack.push({ dialog, route, initial: editorSnapshot(dialog), trigger });
@@ -183,6 +211,7 @@ function editorClosed() {
 window.addEventListener('popstate', event => {
   const key = event.state?.fortnightView;
   const depth = key ? editorRoutes.findIndex(route => route.key === key) + 1 : 0;
+  if (appMenu.open && !depth) closeAppMenu();
   if (depth < editorStack.length) {
     const leaving = editorStack.slice(depth).reverse();
     if (leaving.some(hasUnsavedEdits) && !confirm('Discard unsaved changes?')) {

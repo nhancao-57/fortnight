@@ -105,19 +105,8 @@ function closeAppMenu() {
   appMenuToggle.focus({ preventScroll: true });
 }
 function openFromAppMenu(show) {
-  const wasOpen = appMenu.open;
   closeAppMenu();
-  if (!wasOpen || restoringRoute) return show();
-  const account = trackerAccount;
-  const open = () => {
-    if (account === trackerAccount && !appMenu.open && !editorStack.length) show();
-  };
-  // Frame callbacks run before paint. On mobile let the closed menu and its
-  // backdrop finish painting before pushState records the swipe-back preview.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (compactScreen.matches) setTimeout(open, 0);
-    else open();
-  }));
+  show();
 }
 $('settingsBtn').onclick = () => openFromAppMenu(openSettings);
 $('appearanceButton').onclick = () => openFromAppMenu(() => showEditor($('appearanceDialog')));

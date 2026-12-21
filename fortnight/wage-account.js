@@ -74,6 +74,7 @@ function applySession(session) {
   $('accountStatus').textContent = '';
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   editorClosed();
+  releaseMenuRoute();
   editorRoutes.length = 0;
   $('toast').hidden = true;
   pendingBackupImport = undefined;
