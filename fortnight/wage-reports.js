@@ -87,6 +87,7 @@ function reportBreakdown(report, payments) {
 function setReportBusy(busy) {
   $('reportContent').setAttribute('aria-busy', String(busy));
   $('reportBrackets').disabled = busy;
+  $('paymentMonth').disabled = busy;
   $('retryTax').disabled = busy;
   $('reportProgress').hidden = !busy || $('reportContent').hidden;
 }
@@ -102,7 +103,7 @@ function reportNotice(message, retry = false) {
 function openReports() {
   reportNotice('Loading report…');
   showEditor($('reportsDialog'));
-  // Keep year and chart selection with this history entry, never across accounts.
+  // Keep report selections with this history entry, never across accounts.
   reportRoute = editorStack.at(-1).route;
   selectedReportYear = reportRoute.year;
   void loadReports(reportRoute.scroll);
@@ -136,7 +137,10 @@ async function loadReports(restoreScroll) {
     const scroll = sameYear ? restoreScroll ?? body.scrollTop : 0;
     const focused = document.activeElement;
     const paymentKey = focused?.dataset.paymentKey;
-    if (!sameYear) reportRoute.month = undefined;
+    if (!sameYear) {
+      reportRoute.month = undefined;
+      reportRoute.paymentMonth = '';
+    }
     const withholding = renderReport(years, report, payments);
     void loadTaxEstimate(report, withholding, current);
     reportRoute.year = report.fy_start_year;
@@ -145,9 +149,9 @@ async function loadReports(restoreScroll) {
     setReportBusy(false);
     body.scrollTop = scroll;
     if (paymentKey && sameYear) {
-      const replacement = Array.from($('reportPayments').querySelectorAll('button'))
+      const replacement = Array.from($('reportPayments').querySelectorAll('.settings-group:not([hidden]) button'))
         .find(button => button.dataset.paymentKey === paymentKey);
-      (replacement ?? $('reportsTitle')).focus({ preventScroll: true });
+      (replacement ?? (payments.length ? $('paymentMonth') : $('reportsTitle'))).focus({ preventScroll: true });
     } else if (focused === $('retryReports') || paymentKey) $('reportsTitle').focus({ preventScroll: true });
   } catch (error) {
     if (current()) reportNotice(error.code === 'PGRST205' || error.code === '42P01'
@@ -282,29 +286,28 @@ function renderReport(years, report, payments) {
     row.append(reportRowLabel(job.id, hrs(job.hours)), node('strong', '', money(job.gross)));
     return row;
   }));
-  renderPaymentRows(paymentRows);
-  const estimates = Number(report.estimated_date_count);
-  $('reportFootnote').textContent = (estimates
-    ? `${estimates} ${estimates === 1 ? 'payment uses' : 'payments use'} the job’s scheduled payday. `
-    : '') + 'Select a payment to edit its date. ' +
-    (ytd ? 'Only payments through today are included.' : 'Corrections still update this finalised year.');
+  renderPaymentRows(paymentRows, ytd);
   return withholding;
 }
 
-function renderPaymentRows(payments) {
+function renderPaymentRows(payments, ytd) {
+  const picker = $('paymentMonth');
+  const months = new Map();
   const list = document.createDocumentFragment();
-  let month, group;
   for (const p of payments) {
-    if (month !== p.pay_date.slice(0, 7)) {
-      month = p.pay_date.slice(0, 7);
+    const month = p.pay_date.slice(0, 7);
+    if (!months.has(month)) {
       const title = node('h4', '', fmt(p.pay_date, { month: 'long', year: 'numeric' }));
-      group = node('div', 'settings-group');
+      const group = node('div', 'settings-group');
+      months.set(month, { title, group, estimates: 0 });
       list.append(title, group);
     }
+    const entry = months.get(month);
     const row = node('button', 'report-row');
     row.type = 'button';
     row.dataset.paymentKey = p.job_id + ':' + p.period_start;
     const actual = p.actual_pay_date ?? undefined;
+    if (!actual) entry.estimates++;
     const job = jobFor(p.job_id);
     const editable = job && periodFor(p.period_start) === p.period_start && job.payDates[p.period_start] === actual;
     const date = node('time', 'report-day');
@@ -325,9 +328,35 @@ function renderPaymentRows(payments) {
         if ($('reportProgress').hidden) openPayDate(p.job_id, p.period_start);
       };
     } else row.disabled = true;
-    group.append(row);
+    entry.group.append(row);
   }
   $('reportPayments').replaceChildren(list);
+  picker.replaceChildren(new Option('All months', ''),
+    ...Array.from(months, ([month, entry]) => new Option(entry.title.textContent, month)));
+  picker.value = months.has(reportRoute.paymentMonth) ? reportRoute.paymentMonth : '';
+
+  // Filter the existing groups locally, independently of the chart and annual totals.
+  function filterPayments() {
+    const selected = picker.value;
+    reportRoute.paymentMonth = selected;
+    $('paymentMonthLabel').textContent = picker.selectedOptions[0].textContent;
+    let count = 0, estimates = 0;
+    for (const [month, { title, group, estimates: scheduled }] of months) {
+      title.hidden = Boolean(selected);
+      group.hidden = Boolean(selected) && month !== selected;
+      if (!group.hidden) {
+        count += group.childElementCount;
+        estimates += scheduled;
+      }
+    }
+    $('paymentCount').textContent = `${count} payment${count === 1 ? '' : 's'}`;
+    $('reportFootnote').textContent = (estimates
+      ? `${estimates} ${estimates === 1 ? 'payment uses' : 'payments use'} the job’s scheduled payday. `
+      : '') + 'Select a payment to edit its date. ' +
+      (ytd ? 'Only payments through today are included.' : 'Corrections still update this finalised year.');
+  }
+  picker.onchange = filterPayments;
+  filterPayments();
 }
 
 function reportRowLabel(id, detail) {
