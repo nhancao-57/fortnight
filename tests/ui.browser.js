@@ -4,6 +4,35 @@ const assert = require('node:assert/strict');
 const { join } = require('node:path');
 const { chromium, webkit } = require('playwright');
 
+async function checkMenuReturn(page) {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // Check the state saved for Back as well as the live page after dismissal.
+  await page.evaluate(() => {
+    const push = history.pushState;
+    const resting = getComputedStyle(appMenuToggle).backgroundColor;
+    window.menuAtNavigation = [];
+    history.pushState = function (...args) {
+      const style = getComputedStyle(appMenuToggle);
+      window.menuAtNavigation.push(!appMenu.open && !appMenu.querySelector('.app-menu-panel').offsetWidth &&
+        style.backgroundColor === resting && style.scale === 'none');
+      return push.apply(this, args);
+    };
+  });
+  for (const name of ['settings', 'reports']) {
+    await page.locator('#appMenuToggle').tap();
+    // Select during the opening animation, before the touch highlight expires.
+    await page.locator('#' + name + 'Btn').tap({ force: true });
+    const dialog = page.locator('#' + name + 'Dialog');
+    await dialog.waitFor();
+    if (name === 'settings') await page.goBack();
+    else await page.locator('#reportsForm [type=submit]').tap();
+    await page.waitForFunction(() => !editorStack.length && !history.state?.fortnightView);
+    assert.equal(await page.locator('.app-menu-panel').isVisible(), false);
+    await dialog.waitFor({ state: 'hidden' });
+  }
+  assert.deepEqual(await page.evaluate(() => window.menuAtNavigation), [true, true]);
+}
+
 async function checkPaymentFilter(page) {
   await page.evaluate(() => {
     const dates = ['2025-09-19', '2026-01-09', '2026-01-23'];
@@ -131,6 +160,7 @@ for (const engine of [chromium, webkit]) {
         await page.locator('#current').click();
         assert.ok(await page.locator('.day.today').isVisible());
         await checkPaymentFilter(page);
+        if (touch) await checkMenuReturn(page);
 
         if (!touch) {
           await page.locator('#appMenuToggle').click();
