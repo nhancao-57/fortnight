@@ -428,7 +428,15 @@
               <div id="reportJobs" class="settings-group"></div>
             </section>
             <section id="reportPaymentSection" aria-labelledby="reportPaymentsTitle">
-              <h3 id="reportPaymentsTitle">Payments <span>Take-home pay</span></h3>
+              <div class="report-payment-head">
+                <h3 id="reportPaymentsTitle">Payments <span>Take-home pay</span></h3>
+                <label class="report-metric">
+                  <span id="paymentMonthLabel" aria-hidden="true">All months</span>
+                  <span class="chevron chevron-down" aria-hidden="true"></span>
+                  <select id="paymentMonth" aria-label="Filter payments by month" aria-controls="reportPayments"></select>
+                </label>
+              </div>
+              <span id="paymentCount" class="visually-hidden" role="status"></span>
               <div id="reportPayments"></div>
             </section>
             <p class="note" id="reportFootnote"></p>
