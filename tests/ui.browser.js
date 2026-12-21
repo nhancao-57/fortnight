@@ -4,6 +4,59 @@ const assert = require('node:assert/strict');
 const { join } = require('node:path');
 const { chromium, webkit } = require('playwright');
 
+async function checkPaymentFilter(page) {
+  await page.evaluate(() => {
+    const dates = ['2025-09-19', '2026-01-09', '2026-01-23'];
+    const payments = dates.map((pay_date, i) => ({
+      pay_date, period_start: periodFor(add(pay_date, -14)), job_id: 'sample',
+      actual_pay_date: i ? null : pay_date, gross: 500, hours: 10, withholding_scale: '2'
+    }));
+    data.jobs.push({ id: 'sample', name: 'Sample job', payDates: { [payments[0].period_start]: dates[0] } });
+    const years = [2025, 2024].map(year => ({
+      fy_start_year: year, fy_start: year + '-07-01', report_through: (year + 1) + '-06-30',
+      status: 'finalised', payment_count: year === 2025 ? 3 : 0, gross: year === 2025 ? 1500 : 0,
+      hours: year === 2025 ? 30 : 0
+    }));
+    readTable = async (_, table, year) => table === 'financial_year_reports' ? years : year === 2025 ? payments : [];
+    fetchTaxEstimate = async () => ({ income_tax: null });
+    openReports();
+  });
+  const picker = page.getByRole('combobox', { name: 'Filter payments by month' });
+  const rows = page.locator('#reportPayments button:visible');
+  await picker.waitFor();
+  assert.deepEqual(await picker.locator('option').allTextContents(), ['All months', 'January 2026', 'September 2025']);
+  assert.equal(await picker.inputValue(), '');
+  assert.equal(await rows.count(), 3);
+  const annual = await page.locator('#reportSummary').textContent();
+  const chart = await page.locator('#reportMonth').textContent();
+  await picker.focus();
+  await picker.selectOption('2025-09');
+  assert.equal(await rows.count(), 1);
+  assert.equal(await rows.locator('time').getAttribute('datetime'), '2025-09-19');
+  assert.equal(await page.locator('#paymentCount').textContent(), '1 payment');
+  assert.doesNotMatch(await page.locator('#reportFootnote').textContent(), /scheduled payday/);
+  assert.equal(await page.locator('#reportSummary').textContent(), annual);
+  assert.equal(await page.locator('#reportMonth').textContent(), chart);
+  assert.ok(await picker.evaluate(el => el.offsetHeight >= 44 && el.closest('dialog').scrollTop === 0));
+  await rows.click();
+  await page.locator('[data-close=payDateDialog]').click();
+  await page.waitForFunction(() => history.state?.fortnightView === reportRoute.key);
+  await page.evaluate(() => loadReports());
+  assert.equal(await picker.inputValue(), '2025-09');
+  await picker.selectOption('');
+  assert.equal(await rows.count(), 3);
+  await picker.selectOption('2026-01');
+  assert.equal(await rows.count(), 2);
+  await page.locator('#reportYear').selectOption('2024');
+  await page.locator('#reportEmpty').waitFor();
+  assert.equal(await picker.isVisible(), false);
+  await page.locator('#reportYear').selectOption('2025');
+  await picker.waitFor();
+  assert.equal(await picker.inputValue(), '');
+  await page.locator('#reportsForm [type=submit]').click();
+  await page.waitForFunction(() => !editorStack.length && !history.state?.fortnightView);
+}
+
 for (const engine of [chromium, webkit]) {
   test(engine.name() + ' tracker navigation', async t => {
     const browser = await engine.launch(engine === chromium ? { channel: process.env.CHROME_CHANNEL } : {});
@@ -75,6 +128,7 @@ for (const engine of [chromium, webkit]) {
         assert.ok(await page.locator('[data-add-date="2024-02-29"]').isVisible());
         await page.locator('#current').click();
         assert.ok(await page.locator('.day.today').isVisible());
+        await checkPaymentFilter(page);
 
         if (!touch) {
           await page.locator('#appMenuToggle').click();

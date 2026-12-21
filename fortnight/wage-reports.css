@@ -358,6 +358,8 @@ html:not(.touch-input) :is(.report-picker, .report-metric):has(:focus-visible) {
 .report-row .job-row-details {
   gap: 2px;
 }
+/* Keep the screen reader status inside the scrollable report body. */
+#reportPaymentSection { position: relative; }
 .report-payment-head {
   flex-wrap: wrap;
   gap: 0 10px;
