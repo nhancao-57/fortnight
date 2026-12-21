@@ -340,6 +340,12 @@ button:enabled:active, summary:active, .theme-option:active { scale: none; }
 }
 #shiftTiming .form-row { grid-template-columns: minmax(0, 1fr); }
 #calculatedHours { padding: 0; }
+#shiftNotes {
+  padding: 7px 10px;
+  border: 1px solid var(--field-border);
+  border-radius: 6px;
+  resize: vertical;
+}
 .shift-preview { border-radius: 6px; padding: 10px 12px; }
 #shiftDate { margin-bottom: 10px; font-size: 14px; }
 #shiftEstimate { font-size: 14px; }

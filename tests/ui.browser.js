@@ -4,6 +4,35 @@ const assert = require('node:assert/strict');
 const { join } = require('node:path');
 const { chromium, webkit } = require('playwright');
 
+async function checkShiftNotes(page) {
+  await page.evaluate(() => {
+    writeCloud = async (account, model) => { account.base = toRows('sample', model); };
+  });
+  const note = page.getByRole('textbox', { name: 'Shift note (optional)' });
+  const save = async expected => {
+    await page.locator('#saveShift').click();
+    await page.waitForFunction(() => !editorStack.length && !history.state?.fortnightView);
+    assert.equal(await page.evaluate(() => trackerAccount.base.shifts.find(row => row.manual_hours === 3).notes), expected);
+  };
+  await page.locator('.day.today .add').click();
+  assert.equal(await note.inputValue(), '');
+  await page.locator('#shiftHours').fill('3');
+  const text = 'Covered reception\nHanded keys to Sam';
+  await note.fill(text);
+  await save(text);
+
+  const edit = page.locator('.day.today .edit').filter({ hasText: '3 h' });
+  await edit.click();
+  assert.equal(await note.inputValue(), text);
+  await note.fill('Updated note');
+  assert.ok(await page.evaluate(() => hasUnsavedEdits(editorStack.at(-1))));
+  await save('Updated note');
+  await edit.click();
+  assert.equal(await note.inputValue(), 'Updated note');
+  await note.fill('');
+  await save(null);
+}
+
 async function checkMenuReturn(page) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   // The swipe preview must be saved before the menu is ever painted.
@@ -168,6 +197,7 @@ for (const engine of [chromium, webkit]) {
         assert.ok(await page.locator('[data-add-date="2024-02-29"]').isVisible());
         await page.locator('#current').click();
         assert.ok(await page.locator('.day.today').isVisible());
+        await checkShiftNotes(page);
         await checkPaymentFilter(page);
         if (touch) await checkMenuReturn(page);
 

@@ -81,6 +81,7 @@ function applySession(session) {
   data = emptyTrackerData();
   activeShift = null;
   activeDate = null;
+  $('shiftNotes').value = '';
   activeRosterDraft = null;
   activeRosterUpdate = null;
   // Clear the previous account's UI, but skip building a hidden calendar on startup.

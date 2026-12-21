@@ -94,7 +94,7 @@ document.addEventListener('pointerdown', (event) => {
 }, true);
 document.addEventListener('keydown', (event) => {
   // Typing on a software keyboard shouldn't switch a tapped field to a keyboard ring.
-  if (event.key !== 'Tab' && event.target.matches?.('.account-field input, .form-row > input')) return;
+  if (event.key !== 'Tab' && event.target.matches?.('.account-field input, .form-row > input, textarea')) return;
   document.documentElement.classList.remove('touch-input');
 }, true);
 

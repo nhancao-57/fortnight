@@ -24,6 +24,7 @@ test('legacy backups get stable database UUIDs and round trip with added pay dat
   const app = blankTracker();
   const model = sample(app);
   model.jobs[0].payDates[date] = '2026-07-15';
+  model.shifts[0].notes = 'Afternoon cover\nKeys returned';
   model.settings.taxBrackets = [{ year: 2026, threshold: 0, rate: 10 }];
   const rows = app.toRows(owner, model);
   assert.equal(Object.keys(rows).length, 9);
@@ -36,6 +37,8 @@ test('legacy backups get stable database UUIDs and round trip with added pay dat
   assert.equal(rows.job_pay_rates[0].job_id, rows.jobs[0].id);
   assert.equal(rows.shifts[0].job_id, rows.jobs[0].id);
   assert.equal(rows.shifts[0].roster_event_id, 'humanforce:example');
+  assert.equal(rows.shifts[0].notes, model.shifts[0].notes);
+  assert.equal(rows.shifts[1].notes, null);
   assert.match(rows.shifts[0].id, /^[0-9a-f-]{36}$/);
   assert.equal(rows.shifts[0].visa_hours_override, 0);
   assert.equal(rows.shifts[1].manual_hours, 1);

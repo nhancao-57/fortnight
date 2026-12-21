@@ -110,7 +110,7 @@ appMenu.addEventListener('toggle', releaseMenuRoute);
 function editorSnapshot(dialog) {
   // Appearance changes are applied and persisted as soon as a choice is made.
   if (dialog.id === 'appearanceDialog' || dialog.id === 'reportsDialog') return '';
-  const values = Array.from(dialog.querySelectorAll('input:not([type=file]), select'), input => {
+  const values = Array.from(dialog.querySelectorAll('input:not([type=file]), select, textarea'), input => {
     if (input.type === 'password') return Boolean(input.value);
     if (input.type === 'checkbox') return input.checked;
     return input.validity.badInput ? null : input.value;
@@ -235,7 +235,7 @@ window.addEventListener('popstate', event => {
 
 function trackEditorField(event) {
   const field = event.target;
-  if (!compactScreen.matches || !field.matches('.form-row > input')) return;
+  if (!compactScreen.matches || !field.matches('.form-row > input, textarea')) return;
   const body = event.currentTarget;
   // Keep a bottom sheet steady when its live preview changes height while typing.
   if (body.closest('.sheet')) body.style.setProperty('--editing-height', `${body.scrollHeight}px`);
@@ -284,7 +284,7 @@ function prepareEditor(dialog) {
   }, { passive: true });
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
-    if (document.activeElement.matches('input:not([type=checkbox], [type=radio]), select')) {
+    if (document.activeElement.matches('input:not([type=checkbox], [type=radio]), select, textarea')) {
       document.activeElement.blur();
       title.focus({ preventScroll: true });
     } else dismissEditor(dialog);

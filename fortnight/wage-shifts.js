@@ -46,6 +46,8 @@ function openShift(d, x = null, rosterUpdate = null) {
   $('shiftEnd').value = x?.timing?.end ?? '';
   $('shiftBreak').value = x?.timing?.breakMinutes ?? 0;
   $('visaHours').value = x && x.type === 'paid' && x.visa !== x.hours ? x.visa : '';
+  // Applying updated roster times keeps the note currently being edited.
+  if (!rosterUpdate) $('shiftNotes').value = x?.notes ?? '';
   $('deleteShift').hidden = !x;
   $('deleteShift').textContent = x?.draft ? 'Remove draft' : 'Remove shift';
   $('shiftError').textContent = '';
@@ -216,9 +218,11 @@ $('shiftForm').onsubmit = (e) => {
     const timing = $('useShiftTimes').checked ? readShiftTiming() : null;
     const hours = timing ? timedHours(timing) : Number($('shiftHours').value);
     const visa = shiftVisaHours(hours);
+    const notes = $('shiftNotes').value;
     const id = activeShift || newId();
     const shift = {
-      id, date: activeDate, type, hours, visa, dbId: original?.dbId, notes: original?.notes,
+      id, date: activeDate, type, hours, visa, dbId: original?.dbId,
+      ...(notes.trim() && { notes }),
       ...(job && { jobId: job.id }),
       ...(timing && { timing }),
       ...(rosterSlot && { rosterSlot }),

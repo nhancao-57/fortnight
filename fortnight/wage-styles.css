@@ -73,6 +73,7 @@
 }
 button,
 input,
+textarea,
 select,
 summary {
   touch-action: manipulation;
@@ -107,11 +108,13 @@ body {
 }
 button,
 input,
+textarea,
 select {
   font: inherit;
 }
 button:focus-visible,
 input:focus-visible,
+textarea:focus-visible,
 select:focus-visible,
 summary:focus-visible,
 a:focus-visible {
@@ -1561,7 +1564,8 @@ h3 {
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
-.form-row input::placeholder {
+.form-row input::placeholder,
+#shiftNotes::placeholder {
   color: var(--muted);
   opacity: 1;
 }
@@ -1765,6 +1769,16 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
   padding-bottom: 12px;
   color: var(--green);
   font-weight: 600;
+}
+#shiftNotes {
+  display: block;
+  width: 100%;
+  padding: 12px 13px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  resize: none;
 }
 .shift-preview {
   background: var(--pale);
