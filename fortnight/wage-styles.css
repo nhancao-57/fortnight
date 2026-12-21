@@ -2327,7 +2327,8 @@ html:not(.touch-input) .compact-picker input:focus-visible + span {
     color: var(--ink);
     margin-top: 12px;
   }
-  html:has(.settings-screen[open]) {
+  /* Keep the tracker at the position shown in the swipe-back preview. */
+  html:has(.app-menu[open], .settings-screen[open]) {
     overflow: hidden;
     overscroll-behavior: none;
   }

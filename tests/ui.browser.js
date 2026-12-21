@@ -6,7 +6,7 @@ const { chromium, webkit } = require('playwright');
 
 async function checkMenuReturn(page) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  // Check the state saved for Back as well as the live page after dismissal.
+  // The swipe preview must be saved before the menu is ever painted.
   await page.evaluate(() => {
     const push = history.pushState;
     const resting = getComputedStyle(appMenuToggle).backgroundColor;
@@ -20,17 +20,26 @@ async function checkMenuReturn(page) {
   });
   for (const name of ['settings', 'reports']) {
     await page.locator('#appMenuToggle').tap();
+    const menuKey = await page.evaluate(() => history.state?.fortnightView);
+    assert.ok(menuKey);
     // Select during the opening animation, before the touch highlight expires.
     await page.locator('#' + name + 'Btn').tap({ force: true });
     const dialog = page.locator('#' + name + 'Dialog');
     await dialog.waitFor();
-    if (name === 'settings') await page.goBack();
-    else await page.locator('#reportsForm [type=submit]').tap();
+    assert.equal(await page.evaluate(() => history.state.fortnightView), menuKey);
+    await page.goBack();
     await page.waitForFunction(() => !editorStack.length && !history.state?.fortnightView);
     assert.equal(await page.locator('.app-menu-panel').isVisible(), false);
     await dialog.waitFor({ state: 'hidden' });
   }
   assert.deepEqual(await page.evaluate(() => window.menuAtNavigation), [true, true]);
+  await page.goForward();
+  await page.locator('#reportsForm [type=submit]').tap();
+  await page.waitForFunction(() => !editorStack.length && !history.state?.fortnightView);
+  await page.locator('#reportsDialog').waitFor({ state: 'hidden' });
+  await page.locator('#appMenuToggle').tap();
+  await page.locator('#appMenuToggle').tap();
+  await page.waitForFunction(() => !appMenu.open && !history.state?.fortnightView);
 }
 
 async function checkPaymentFilter(page) {
