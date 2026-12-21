@@ -1667,7 +1667,7 @@ html:not(.touch-input) .form-choice:has(select:focus-visible) {
   outline-offset: 2px;
   border-radius: 6px;
 }
-html:not(.touch-input) .compact-picker input:focus-visible {
+html:not(.touch-input) .compact-picker input:where(:not(.picker-text)):focus-visible {
   opacity: 1;
   width: auto;
   max-width: none;
