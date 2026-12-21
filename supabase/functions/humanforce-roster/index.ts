@@ -63,7 +63,11 @@ Deno.serve(async (request) => {
   const authorization = request.headers.get('Authorization');
   if (!authorization?.startsWith('Bearer ')) return reply({ message: 'Sign in to refresh Humanforce.' }, 401);
   try {
-    const user = await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/user`, {
+    const authUrl = new URL('/auth/v1/user', Deno.env.get('SUPABASE_URL'));
+    if (authUrl.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]', 'kong'].includes(authUrl.hostname))
+      throw new Error('Expected a secure auth endpoint');
+    const user = await fetch(authUrl, {
+      redirect: 'error',
       headers: { Authorization: authorization, apikey: Deno.env.get('SUPABASE_ANON_KEY')! },
       signal: AbortSignal.timeout(5000),
     });

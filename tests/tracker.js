@@ -11,7 +11,7 @@ const scripts = Array.from(html.matchAll(/<script src="(wage-[^"]+\.js)"/g), ([,
 
 function blankTracker() {
   const context = vm.createContext({
-    crypto: webcrypto, structuredClone,
+    crypto: webcrypto, structuredClone, URL, Request, AbortSignal,
     document: {
       getElementById: () => ({ addEventListener() {} }),
       querySelectorAll: () => [],

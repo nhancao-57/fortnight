@@ -190,7 +190,7 @@ test('incomplete feeds warn until a clean refresh, and moved shifts flag both da
   const app = tracker();
   const account = app.trackerAccount;
   account.ready = true;
-  account.roster.url = 'test';
+  account.roster.url = 'https://example.humanforce.com/calendar';
   app.renderSchedule = app.renderForecast = () => {};
   const review = (date) => app.visaSummary(app.visaWindows(date, date)).review;
   const feed = { entries: [], skipped: 1 };

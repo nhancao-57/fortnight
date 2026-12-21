@@ -50,6 +50,13 @@ async function loadAccount(account) {
 function applySession(session) {
   const id = session?.user?.id;
   if (trackerAccount !== undefined && trackerAccount?.id === id) return;
+  if (trackerAccount) {
+    forgetRosterLink(trackerAccount);
+    $('rosterLink').value = '';
+    $('loginEmail').value = '';
+    $('loginPassword').value = '';
+    setPasswordVisibility(false);
+  }
   trackerAccount = id ? { id, draftKey: `${KEY}:relational-draft:${id}`, dismissedShiftReminders: new Map() } : null;
 
   appMenu.open = false;

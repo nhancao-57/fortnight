@@ -68,6 +68,29 @@ function rosterStorageKey(account) {
   return `${KEY}:humanforce:${account.id}`;
 }
 
+// The full subscription URL grants access to a calendar. Check pasted and
+// remembered links before forwarding either to our roster function.
+function rosterCalendarUrl(value) {
+  try {
+    const url = new URL(value.trim().replace(/^webcal:/i, 'https:'));
+    if (url.protocol !== 'https:' || url.port || url.username || url.password ||
+        (url.hostname !== 'humanforce.com' && !url.hostname.endsWith('.humanforce.com'))) return null;
+    url.hash = '';
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+function forgetRosterLink(account) {
+  try {
+    localStorage.removeItem(rosterStorageKey(account));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function initRoster(account) {
   if (account.roster) return;
   let url = '';
@@ -94,8 +117,14 @@ function updateRosterStatus(account) {
 
 async function refreshHumanforce(account, newUrl) {
   const roster = account?.roster;
-  const url = newUrl ?? roster?.url;
-  if (account !== trackerAccount || !account?.ready || account.signingOut || !url || roster.busy) return;
+  const link = newUrl ?? roster?.url;
+  if (account !== trackerAccount || !account?.ready || account.signingOut || !link || roster.busy) return;
+  const url = rosterCalendarUrl(link);
+  if (!url) {
+    roster.message = 'Use an HTTPS or webcal subscription link from Humanforce.';
+    updateRosterStatus(account);
+    return;
+  }
   roster.busy = true;
   roster.checkedAt = Date.now();
   roster.message = 'Checking Humanforce roster…';
@@ -105,10 +134,14 @@ async function refreshHumanforce(account, newUrl) {
   let changed = false;
   try {
     const { data: feed, error } = await cloud.functions.invoke('humanforce-roster', { body: { url } });
-    if (account !== trackerAccount) return;
+    if (account !== trackerAccount || account.signingOut) return;
     if (error) {
-      const details = await error.context?.json?.().catch(() => null);
-      throw Error(details?.message ?? 'Could not refresh Humanforce. Check the connection and try again.');
+      const status = error.context?.status;
+      if (status === 401) roster.message = 'Sign in again to refresh Humanforce.';
+      else if (status === 400 || status === 502) roster.message = 'Check the calendar link in Humanforce Work and try again.';
+      else roster.message = 'Could not refresh Humanforce. Check the connection and try again.';
+      roster.warning = 'Humanforce refresh failed. Check for missing or outdated shifts.';
+      return;
     }
     if (!Array.isArray(feed?.entries)) throw Error('Humanforce returned an unreadable calendar. Try again.');
     const shifts = new Map();
@@ -131,11 +164,13 @@ async function refreshHumanforce(account, newUrl) {
     if (feed.entries.length && !shifts.size) throw Error('Humanforce returned an unreadable calendar. Try again.');
     if (newUrl) {
       try {
-        localStorage.setItem(rosterStorageKey(account), newUrl);
+        localStorage.setItem(rosterStorageKey(account), url);
       } catch {
-        throw Error('This browser could not save the calendar link.');
+        roster.message = 'This browser could not save the calendar link.';
+        roster.warning = 'Humanforce refresh failed. Check for missing or outdated shifts.';
+        return;
       }
-      roster.url = newUrl;
+      roster.url = url;
       $('rosterLink').value = '';
     }
     changed = roster.shifts.size !== shifts.size ||
@@ -145,8 +180,9 @@ async function refreshHumanforce(account, newUrl) {
       ? `Humanforce refreshed. ${skipped} calendar ${skipped === 1 ? 'entry was' : 'entries were'} skipped.`
       : `Humanforce checked at ${new Intl.DateTimeFormat('en-AU', { timeStyle: 'short' }).format(new Date())}.`;
     roster.warning = skipped ? 'Humanforce skipped calendar entries. Check for missing shifts.' : '';
-  } catch (error) {
-    roster.message = error.message;
+  } catch {
+    // Network and parser exceptions can include the private URL or feed text.
+    roster.message = 'Could not read the Humanforce calendar. Check the link and try again.';
     roster.warning = 'Humanforce refresh failed. Check for missing or outdated shifts.';
   } finally {
     roster.busy = false;
@@ -175,9 +211,7 @@ $('refreshRoster').onclick = () => void refreshHumanforce(trackerAccount);
 $('disconnectRoster').onclick = () => {
   const account = trackerAccount;
   if (!account?.roster || account.roster.busy) return;
-  try {
-    localStorage.removeItem(rosterStorageKey(account));
-  } catch {
+  if (!forgetRosterLink(account)) {
     $('rosterMessage').textContent = 'This browser could not remove the calendar link.';
     return;
   }
