@@ -11,7 +11,9 @@ async function checkPaymentFilter(page) {
       pay_date, period_start: periodFor(add(pay_date, -14)), job_id: 'sample',
       actual_pay_date: i ? null : pay_date, gross: 500, hours: 10, withholding_scale: '2'
     }));
-    data.jobs.push({ id: 'sample', name: 'Sample job', payDates: { [payments[0].period_start]: dates[0] } });
+    data.jobs.push({
+      id: 'sample', name: 'Sample job', rates: [], payDates: { [payments[0].period_start]: dates[0] }
+    });
     const years = [2025, 2024].map(year => ({
       fy_start_year: year, fy_start: year + '-07-01', report_through: (year + 1) + '-06-30',
       status: 'finalised', payment_count: year === 2025 ? 3 : 0, gross: year === 2025 ? 1500 : 0,
