@@ -49,16 +49,23 @@ function renderForecast(drafts = visibleRosterDrafts()) {
 }
 
 // The native inputs own the values, validation and picker interactions.
-const pickerDate = new Intl.DateTimeFormat('en-AU', {
-  timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric'
-});
 function updatePickerLabels(root) {
   for (const input of root.querySelectorAll('.compact-picker input')) {
-    let label = input.value || 'Set time';
-    if (input.type === 'date') {
-      label = input.value ? pickerDate.format(input.valueAsDate) : input.required ? 'Choose date' : 'None';
+    const date = input.getAttribute('type') === 'date';
+    // Some browsers expose unsupported date/time controls as plain text fields.
+    if (input.type === 'text') {
+      input.classList.add('picker-text');
+      input.placeholder = date ? 'YYYY-MM-DD' : 'HH:MM';
+      const valid = date
+        ? isDate(input.value) && input.value >= input.min && input.value <= input.max
+        : clockTime.test(input.value);
+      input.setCustomValidity(!input.value || valid ? '' : 'Enter a valid ' +
+        (date ? 'date (YYYY-MM-DD).' : 'time (HH:MM).'));
+      continue;
     }
-    input.nextElementSibling.textContent = label;
+    input.nextElementSibling.textContent = date
+      ? input.value ? rateDate(input.value) : input.required ? 'Choose date' : 'None'
+      : input.value || 'Set time';
   }
   for (const select of root.querySelectorAll('.form-choice select')) {
     select.nextElementSibling.textContent = select.selectedOptions[0]?.textContent ?? '';
@@ -107,6 +114,9 @@ $('appearanceButton').onclick = () => openFromAppMenu(() => showEditor($('appear
 document.addEventListener('click', (event) => {
   if (appMenu.open && !appMenu.contains(event.target)) appMenu.open = false;
 });
+document.addEventListener('focusin', (event) => {
+  if (appMenu.open && !appMenu.contains(event.target)) appMenu.open = false;
+});
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || !appMenu.open) return;
   event.preventDefault();
@@ -126,8 +136,16 @@ $('prev').onclick = () => {
   showPeriod(date < firstTrackerDate ? firstTrackerDate : date);
 };
 $('next').onclick = () => showPeriod(add(start, 14));
+function showToday() {
+  const date = today();
+  // Reuse the rendered period unless we navigated away or the date rolled over.
+  if ($('calendar').querySelector('.day.today .add')?.dataset.addDate === date) {
+    selectWeek(date < add(start, 7) ? 1 : 2);
+  } else showPeriod(date);
+  return date;
+}
 $('current').onclick = () => {
-  showPeriod(today());
+  showToday();
   if (compactScreen.matches) {
     $('calendar').querySelector('.day.today')?.scrollIntoView({
       block: 'nearest',

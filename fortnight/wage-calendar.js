@@ -166,8 +166,4 @@ function selectWeek(week) {
 
 $('week1Btn').onclick = () => selectWeek(1);
 $('week2Btn').onclick = () => selectWeek(2);
-$('addToday').onclick = () => {
-  const date = today();
-  showPeriod(date);
-  openShift(date);
-};
+$('addToday').onclick = () => openShift(showToday());

@@ -20,7 +20,10 @@ function appendCourseBreakRow({ id, name, start = '', end = '' } = {}) {
   row.breakName = name;
   first.value = start;
   last.value = end;
-  const updateEndMin = () => { last.min = first.value || first.min; };
+  const updateEndMin = () => {
+    last.min = first.value || first.min;
+    if (last.type === 'text') updatePickerLabels(row);
+  };
   first.addEventListener('input', updateEndMin);
   updateEndMin();
   row.querySelector('button').onclick = () => {

@@ -25,26 +25,31 @@ const dateISO = (n) => new Date(n * DAY).toISOString().slice(0, 10);
 const add = (s, n) => dateISO(dateNumber(s) + n);
 const dow = (s) => new Date(dateNumber(s) * DAY).getUTCDay();
 const monday = (s) => add(s, -((dow(s) + 6) % 7));
+const trackerDate = new Intl.DateTimeFormat('en-AU', {
+  timeZone: trackerTimeZone, year: 'numeric', month: '2-digit', day: '2-digit'
+});
 const today = () => {
-  const p = new Intl.DateTimeFormat('en-AU', {
-    timeZone: trackerTimeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).formatToParts(new Date());
+  const p = trackerDate.formatToParts(new Date());
   const v = (k) => p.find((x) => x.type === k).value;
   return `${v('year')}-${v('month')}-${v('day')}`;
 };
-const fmt = (s, opts) =>
-  new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', ...opts }).format(
-    new Date(dateNumber(s) * DAY)
-  );
+// Calendar cells and report rows reuse a small set of date formats.
+const dateFormats = new Map();
+function fmt(s, opts) {
+  const key = JSON.stringify(opts);
+  let formatter = dateFormats.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', ...opts });
+    dateFormats.set(key, formatter);
+  }
+  return formatter.format(dateNumber(s) * DAY);
+}
 const range = (a, b) =>
   `${fmt(a, { day: 'numeric', month: 'short', ...(a.slice(0, 4) !== b.slice(0, 4) ? { year: 'numeric' } : {}) })} – ${fmt(b, { day: 'numeric', month: 'short', year: 'numeric' })}`;
-const money = (n) =>
-  new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' }).format(n);
+const money = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' }).format;
+const formatHours = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 }).format;
 const round = (n) => Math.round((n + Math.abs(n) * Number.EPSILON) * 100) / 100;
-const hourNumber = (n) => round(n).toLocaleString('en-AU', { maximumFractionDigits: 2 });
+const hourNumber = (n) => formatHours(round(n));
 const hrs = (n) => hourNumber(n) + ' h';
 
 // Tracker state and backup validation

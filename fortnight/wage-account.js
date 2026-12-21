@@ -50,6 +50,7 @@ async function loadAccount(account) {
 function applySession(session) {
   const id = session?.user?.id;
   if (trackerAccount !== undefined && trackerAccount?.id === id) return;
+  const previousAccount = trackerAccount;
   if (trackerAccount) {
     forgetRosterLink(trackerAccount);
     $('rosterLink').value = '';
@@ -81,7 +82,8 @@ function applySession(session) {
   activeDate = null;
   activeRosterDraft = null;
   activeRosterUpdate = null;
-  showPeriod(today());
+  // Clear the previous account's UI, but skip building a hidden calendar on startup.
+  if (previousAccount) showPeriod(today());
   if (trackerAccount) void loadAccount(trackerAccount);
 }
 

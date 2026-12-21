@@ -13,7 +13,7 @@ const rosterClock = new Intl.DateTimeFormat('en-AU', {
 
 function visibleRosterDrafts() {
   const roster = trackerAccount?.roster;
-  if (!roster) return [];
+  if (!roster?.shifts.size) return [];
   const hiddenDraftIds = new Set(data.dismissedRosterDrafts);
   for (const shift of data.shifts) hiddenDraftIds.add(shift.id);
   return [...roster.shifts.values()].filter((shift) => !hiddenDraftIds.has(shift.id));
